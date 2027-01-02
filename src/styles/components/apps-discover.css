@@ -33,7 +33,7 @@
 .c-apps-discover__sectiontitle {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -94,7 +94,7 @@
 .c-apps-discover__cardname {
   font-size: var(--font-size-body-lg);
   line-height: var(--line-height-body-lg);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

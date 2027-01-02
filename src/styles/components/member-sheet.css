@@ -36,7 +36,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -55,7 +55,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   color: var(--text-neutral-02);
 }
@@ -126,7 +126,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-member__blind-title {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-member__blind-sub {

@@ -117,7 +117,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
 }
 .c-chatselect-bar__actions { display: flex; align-items: center; gap: var(--spacing-4); flex: none; }

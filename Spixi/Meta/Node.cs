@@ -204,7 +204,7 @@ namespace SPIXI.Meta
                 running = true;
                 IxianHandler.status = NodeStatus.warmUp;
 
-                UpdateVerify.start();
+                if (AppEdition.IsStoreSpixi) UpdateVerify.start();   // the file that it reads holds the version of Spixi
 
                 if (!storage.prepareStorage(false))
                 {
@@ -1058,7 +1058,11 @@ namespace SPIXI.Meta
                     UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel); SAgentWork.answered(friend, channel, friend_message);
                 }
 
-                UIHelpers.shouldRefreshContacts = true;
+                // The row of this chat went out above. Only a message that also changes the directory asks for the whole list.
+                if (ChatRowRule.changesDirectory(type, UnreadRule.isSystemLineId(friend_message.id), friend.approved && (friend.bot || friend.state == FriendState.Approved)))   // a bot room can stay "request sent" after it accepted
+                {
+                    UIHelpers.shouldRefreshContacts = true;
+                }
 
                 /* Only for a new message. An update (an edit, a part of a stream) changes a message that is already here: no
                  * notification, no SSystemAlert.flash and no in-app sound, for my own edit too. */

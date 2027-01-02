@@ -2,30 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Add app</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (mirrors --surface-screen light/dark)
-     so the page doesn't flash white while tokens.css + the bundle load. */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -66,7 +60,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -220,7 +214,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -233,7 +227,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -251,14 +244,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -367,7 +362,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -447,7 +442,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-apps-add__sectiontitle {
   margin: 0 0 var(--spacing-12);
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -494,7 +489,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-apps-add__method-label {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 
@@ -511,7 +506,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-apps-add__label {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-apps-add__inputbox { position: relative; }
@@ -599,7 +594,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   border-radius: var(--radius-8);
   color: var(--text-action-default);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -882,7 +877,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- overlay stack (scrim) for the incoming-call overlay -->
+</style><!-- for the sheets -->
 <style data-src="../styles/components/avatar.css">
 /* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
    11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
@@ -969,7 +964,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -1048,28 +1043,19 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
-</style><!-- caller avatar in the incoming-call overlay -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
-<!-- premium add-app: method tiles + trust caption + URL field -->
+</style><!-- photos in them -->
+<!-- the three ways to add an app -->
 <style>
-  /* Production shell: fill the WebView. app_new.html is loaded by the C# AppNewPage
-     (PUSHED). The premium add-app surface is the c-apps-add component (method tiles +
-     trust caption + revealable URL field), Discover omitted for phase 1. */
+  /* The page fills the WebView. AppNewPage loads it: the component with its three ways (a link, a QR code, a file). No
+     catalogue inside the app. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #topbar-slot { flex: none; }
   #add-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  /* ★ #1359 (Damir 2026-10-12, Add app B): the screen under the topbar sits on the settings ground — the tiles
-     and the field card are white settings cards (dark: ground = surface-screen, unchanged). On the SCROLLER,
-     not on html/body: the build's device ground (scripts/lib/inline.mjs, html,body …!important) owns those. */
+  /* The grey ground below the white cards. On the list and not on the body: the build gives the body its ground
+     (scripts/lib/inline.mjs). */
   #add-scroll { background: var(--surface-settings-ground); }
-  /* W11 (#348, Damir): 640 for BOTH add-screens. This shell capped at 560 and
-     capped UNCONDITIONALLY; contact_new.html capped at 640 behind a gate. They
-     now use the identical rule and the identical value.
-     Unconditional, exactly as this shell always was — only the value moved, 560 -> 640.
-     A review of the first cut found that gating it on width abandoned the cap in the
-     560-700 band (a small landscape phone, a narrow desktop window), which made the two
-     add-screens LESS consistent than the value it replaced. */
+  /* At most 640 px, as in contact_new.html, and without a condition: on a phone the page is narrower anyway. */
   #add-scroll > .c-apps-add { max-width: 640px; margin: 0 auto; }
 </style>
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
@@ -1080,54 +1066,28 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Add-app shell — the redesigned AppNewPage, wired to the REAL C#
-   * MAUI bridge (native.js in the bundle). Reached from the apps surface
-   * (Add mini app → ixian:newapp → C# pushes AppNewPage, which loads this file).
-   * ZERO C# change, frozen bridge.
-   *
-   * Contract (verified bridge-audit-B §11, AppNewPage.xaml.cs):
-   *   JS→C#: ixian:onload · ixian:back · ixian:fetch:<url> (fetch appinfo by URL
-   *            → C# navigates to AppDetailsPage in installing mode) · ixian:quickscan
-   *            (native ScanPage → result via setScannedData) · ixian:selectAppFile
-   *            (native file picker → AppDetailsPage installing mode).
-   *   C#→JS: setScannedData(url) (scan result → prefill the URL field) · showUrlError
-   *            (fetch/file/invalid → clear loading + inline error).
-   *
-   * NOTES / deviations (flagged in the handoff):
-   *   - Fetch = INDEFINITE loading resolved by NAVIGATION: C# navigates to the
-   *     details page on success (this WebView is torn down), or pushes showUrlError
-   *     on failure. Same wedge as add-contact (#185 L1) — a hard failure that
-   *     neither navigates nor errors would leave the button latched; showUrlError
-   *     is the only failure signal C# provides here, so a grace-timeout fallback
-   *     restores the button if nothing arrives.
-   *   - Local length/format gating is minimal (C# validates the fetched package);
-   *     empty URL is caught inline before hitting the bridge (no ixian:error verb
-   *     on this page — divergence #2 precedent, honest inline copy).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page to add a mini app (AppNewPage.xaml.cs). It sends ixian:fetch:<address>, ixian:quickscan (answer:
+     setScannedData) and ixian:selectAppFile. After a success C# opens the page of the app and this one is gone; after a
+     failure it sends showUrlError. */
   const {
     createTopbar, setLoading,
     createAppsAdd, setAddUrl, setAddError,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     applyPushedTheme,
     } = window.Spixi;
   const strings = window.SL || {};
 
-  /* —— bridge transport ———————————————————————————————————————————————————— */
-  const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
-  installExecuteUiCommand();                     // defines window.executeUiCommand for C#
+  const bridge = createNativeBridge();          // sends by location.href = 'ixian:…'
+  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
 
   const topbarSlot = document.getElementById('topbar-slot');
   const scroll = document.getElementById('add-scroll');
@@ -1137,82 +1097,63 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     onBack: () => bridge.send('ixian:back'),
   }));
 
-  /* —— premium add-app surface (c-apps-add) ——————————————————————————————————
-   * Method TILES (Paste link → reveals a URL field · Scan QR · From file), the
-   * "Mini apps are lightweight… only add apps you trust" trust caption. Discover is
-   * OMITTED (discover:false) for phase 1 — no directory feed wired yet. Wired to the
-   * three AppNewPage verbs (bridge-audit-B §11): fetch / quickscan / selectAppFile. */
-  let getBtn = null;      // the field's Get-app c-button (grabbed post-build for loading)
+  /* The three ways: a link, which opens a field, a QR code, a file. ⚠ `discover: false`: no catalogue inside the app. */
+  let getBtn = null;      // the button beside the field, for its wait state
   let fetchGrace = 0;
 
   const addEl = createAppsAdd({
     strings,
     discover: false,
-    // Paste-link "Get app" → ixian:fetch:<url>. Indefinite loading resolved by
-    // NAVIGATION on success (C# → AppDetailsPage, this WebView torn down) or by a
-    // showUrlError(reason) push on failure (★ A4); the grace timeout only unwedges
-    // the rare no-signal case, above C#'s 15 s fetch ceiling.
+    // "Get app": the button waits for the answer; the time limit is only for none at all
     onFetchUrl: (url) => {
       if (!url) { setAddError(addEl, strings.enterAppUrl || 'Enter an app link.'); return; }
-      bridge.send('ixian:fetch:' + encodeURIComponent(url));   // C# decodes each verb once; first, because a broken sign throws
+      bridge.send('ixian:fetch:' + encodeURIComponent(url));   // C# decodes each word once; first, because a broken sign throws
       if (getBtn) setLoading(getBtn, true);
       clearTimeout(fetchGrace);
       fetchGrace = setTimeout(() => {
         if (getBtn) setLoading(getBtn, false);
         setAddError(addEl, strings.fetchMaybeFailed
           || 'If nothing happened, that link may be invalid or unreachable.');
-      }, 20000);   // ★ A4 (Session AD): above C#'s 15 s fetch ceiling — the no-signal belt only
+      }, 20000);   // longer than the 15 s that C# waits
     },
-    // Scan QR → native ScanPage; the decoded URL returns via setScannedData.
+    // C#'s scan; the answer is setScannedData
     onScan: () => bridge.send('ixian:quickscan'),
-    // From file → native file picker → AppDetailsPage installing mode.
+    // C#'s picker, then the page of the app
     onPickFile: () => bridge.send('ixian:selectAppFile'),
   });
-  scroll.replaceChildren(addEl);   // replaces the boot spinner on first render
+  scroll.replaceChildren(addEl);   // takes the place of the turning ring
   getBtn = addEl.querySelector('.c-apps-add__field .c-button');
 
-  /* —————————————————————————————————————————————————————————————————————————
-   * C#→JS handlers — page globals (executeUiCommand resolves bare fnRefs).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The functions that C# calls by name; bridge.exposeAll makes each one a global of the page. */
   const handlers = {
-    /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-     * theme flip, which threw the user back to Chats (N78) and discarded unsaved
-     * input; it pushes now, so this shell must be able to receive one. Shared body
-     * (theme-runtime.js) — never re-derive 'auto' from matchMedia here, the
-     * WebView's prefers-color-scheme can disagree with the app theme. */
+    /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. */
     setTheme(name) { applyPushedTheme(name); },
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage.
-    // QR-scan result → reveal + prefill the URL field (C# already trims the ":ixi…"
-    // suffix + applies its 20<len<128 heuristic before pushing).
+    // the address from the QR code goes into the field
     setScannedData(url) {
       clearTimeout(fetchGrace);
       if (getBtn) setLoading(getBtn, false);
       setAddUrl(addEl, url || '');
     },
-    // fetch / file-pick / invalid-package failure → clear loading + inline error.
-    // ★ A4 (Session AD): the REASON rides the push (url · http · size · timeout · invalid · error · ★ S19 F6: network)
+    // It did not work: free the button and say why. Reasons: url, http, size, timeout, network, invalid, error.
     showUrlError(reason) {
       clearTimeout(fetchGrace);
       const r = String(reason || '');
       if (getBtn) setLoading(getBtn, false);
-      if (r === 'timeout' || r === 'network') { setAddError(addEl, strings.appFetchTimeout || 'The link did not respond. Check your connection and try again.'); return; }   // ★ S19 F6: `network` = DNS / connection
+      if (r === 'timeout' || r === 'network') { setAddError(addEl, strings.appFetchTimeout || 'The link did not respond. Check your connection and try again.'); return; }   // `network` = no connection, or no such name
       if (r === 'http') { setAddError(addEl, strings.appFetchHttp || 'The app could not be downloaded from that link.'); return; }
       if (r === 'size') { setAddError(addEl, strings.appFetchTooLarge || 'That app package is too large.'); return; }
       setAddError(addEl, strings.appUrlInvalid || 'That link or file isn’t a valid mini app.');
     },
   };
 
-  /* ★ L3 (#706): the iOS back signal. One level per gesture — a sheet on the shared
-     stack closes first (the level this shell never had before, docs/swipe-back-spec.md
-     §3.2), otherwise the same verb the topbar arrow sends. Desktop never attaches. */
+  /* Back from the edge on iOS: first an open sheet, then the page. */
   attachEdgeBack({ onBack: () => {
     if (dismissTopOverlay()) return;
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177 load-timing
-   *    invariant): firing during parse races C#'s preset setScannedData push. —— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

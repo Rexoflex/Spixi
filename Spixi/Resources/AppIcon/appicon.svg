@@ -17,12 +17,12 @@
      flattened hexes by hand is never necessary.
 
      ★★ #689 (Damir 2026-08-29) — THE GROUND AND THE STOP OPACITIES MOVED, AND THE REASON
-     IS A MEASUREMENT OF HIS OWN HOME SCREEN, not taste. Sampling all six launcher icons in
-     his screenshot, GROUND ONLY with the white mark excluded:
-         Discord  L* 43.8 / chroma 68.1     Viber  47.8 / 71.3     WhatsApp  68.3 / 65.2
-         Spixi    L* 40.2 / chroma 38.1   <- ours
-     ⚠ THE ICON WAS NOT TOO DARK. Discord sits at essentially our lightness — 43.8 against
-     40.2 — and reads bright because it carries nearly TWICE our chroma. The first fix
+     IS A MEASUREMENT OF A HOME SCREEN, not taste. The icons of three other apps beside ours,
+     GROUND ONLY with the white mark excluded:
+         the others  L* 43.8 / chroma 68.1     47.8 / 71.3     68.3 / 65.2
+         Spixi       L* 40.2 / chroma 38.1   <- ours
+     ⚠ THE ICON WAS NOT TOO DARK. The first of them sits at essentially our lightness — 43.8
+     against 40.2 — and reads bright because it carries nearly TWICE our chroma. The first fix
      tried was "lighten the ground"; rendered in situ it came out DULLER, which is what
      sent the question to the right measurement. And the gradient was eating colour on top
      of that: #0A58A9 is chroma 50.5 alone and 43 after two 50% stops.

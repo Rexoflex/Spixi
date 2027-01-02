@@ -17,6 +17,7 @@
  *              at start from MainActivity.OnCreate; never the folder just created (the prune runs before it exists);
  *   logs     — fixed words + the exception TYPE only; open() never stages; saveFile never touches the provider.
  * Deliberate breaks: see the lane B fix-round report (each key failed for its own reason, then restored). */
+import { EDITION, androidDataFolder } from '../lib/app-edition.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
@@ -42,7 +43,7 @@ export default async function (h) {
   const TM = rd('Spixi/Data/TransferManager.cs');
   const PR = rd('Spixi/Utils/PhotoRules.cs');
   const SR = rd('Spixi/Utils/SafetyRules.cs');
-  const userLeaf = (CONFIG.match(/public static string spixiUserFolder = Path\.Combine\(System\.Environment\.GetFolderPath\(System\.Environment\.SpecialFolder\.Personal\), "([^"]+)"\);/) || [])[1];
+  const userLeaf = androidDataFolder(rd(EDITION), CONFIG);
   const dlLeaf = (TM.match(/downloadsPath = Path\.Combine\(Config\.spixiUserFolder, "([^"]+)"\);/) || [])[1];
   const sentLeaf = (PR.match(/public const string SentFolderName = "([^"]+)";/) || [])[1];
   const shareLeaf = (SR.match(/public const string ShareFolderName = "([^"]+)";/) || [])[1];

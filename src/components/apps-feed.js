@@ -1,24 +1,7 @@
-/**
- * apps-feed — the apps.spixi.io directory CONTRACT (DECISIONS #128④; endpoint confirmed
- * by Damir 2026-07-05): GET https://apps.spixi.io/data/apps.json — CORS `*`, max-age=600,
- * static GitHub Pages. Pure mapping, NO fetching here — the shell owns transport
- * (direct fetch where the WebView allows it; bridge proxy otherwise — the iOS WKWebView
- * http/https whitelist question is logged for BE, §9).
- *
- * Feed entry shape (site repo: ixian-platform/Spixi-Mini-Apps-Website):
- *   { id, name, publisher, description, category, featured, version,
- *     icon (png url), spixiUrl (install url), github, singleUser, multiUser }
- * Top level: { apps: [...], categories: ['All','AI','Games','IoT','Tools','Dev Tools'] }
- * (categories match c-apps-discover's built-in set — feed wins when present).
- *
- * Missing vs the details model — site-schema WISHLIST (Damir owns the repo):
- *   cover, screenshots[], related[], size, verified.
- *
- * feedEntryToApp(entry, state) → app (our model; `installed` resolved against state.apps
- *   so Discover can flag installed apps and route to the installed details, Damir ask)
- * parseAppsFeed(json, state) → { apps, categories } (json string or object; throws on
- *   malformed JSON — caller guards and falls back to the parked view)
- */
+/** The form of the list on apps.spixi.io, and how it becomes our model. Nothing is loaded here.
+ * An entry: { id, name, publisher, description, category, featured, version, icon, spixiUrl, github, singleUser,
+ * multiUser }; the whole: { apps, categories }. feedEntryToApp(entry, state) marks what is installed;
+ * parseAppsFeed(json, state) → { apps, categories } throws on a broken text, and the caller must catch that. */
 
 export const APPS_FEED_URL = 'https://apps.spixi.io/data/apps.json';
 

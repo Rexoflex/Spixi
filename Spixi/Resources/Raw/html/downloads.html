@@ -2,24 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Downloads</title>
@@ -64,7 +59,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -218,7 +213,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -231,7 +226,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -249,14 +243,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -365,7 +361,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -512,7 +508,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -591,7 +587,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
-</style><!-- W-h gate (2026-08-24): createTopbar can render an avatar variant — linked so no topbar variant is ever unstyled here -->
+</style><!-- the title bar can show a photo -->
 <style data-src="../styles/components/overlay.css">
 /* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
    host, not the viewport. */
@@ -858,7 +854,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- c-modal (delete / clear-all confirm) -->
+</style><!-- the questions before a deletion -->
 <style data-src="../styles/components/search-field.css">
 /* c-search-field (docs/chip-search-spec.md). The border is always there and transparent at rest, so that
    nothing moves on hover; the focus gets its second pixel from a shadow. */
@@ -1002,7 +998,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -1064,7 +1060,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -1075,7 +1071,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -1145,7 +1141,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -1333,7 +1329,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -1386,7 +1382,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1559,7 +1555,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1638,7 +1634,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1660,7 +1656,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -1791,7 +1787,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 /* A switch that is off has a clear edge. */
 .c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
-</style><!-- shared row/group/section grammar -->
+</style><!-- the frame of the page, its rows and groups -->
 <style data-src="../styles/components/chip.css">
 /* c-chip in two sizes, with a selected and a disabled state (docs/chip-search-spec.md). */
 
@@ -1805,7 +1801,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-neutral-01);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-weight: var(--chip-weight);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -1942,7 +1938,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   cursor: not-allowed;
 }
 
-</style><!-- ★★ #1107: the From chip (createSettingsDownloads) — the W-h gate caught it -->
+</style><!-- the chip "From" -->
 <style data-src="../styles/components/settings-app.css">
 /* The pages Downloads, Developer, Contributors and About of the settings (settings-app.js). The rows, sections
    and discs come from settings-shell.css. Logical properties, so that it is right from right to left too. */
@@ -1979,7 +1975,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-action-default);
   font: inherit;
   font-size: 15px;                  /* sanctioned: the bar action */
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1998,7 +1994,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the summary figure */
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; }
@@ -2060,7 +2056,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-error);
   font: inherit;
   font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2092,7 +2088,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -2127,7 +2123,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-02);
   font-size: 14px;
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__grid:first-child,
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__files:first-child { margin-block-start: var(--spacing-16); }
@@ -2203,7 +2199,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: #1b2340;                   /* sanctioned: dark ink on the white tag */
   font-size: 9px;
   line-height: 1.4;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: .02em;
 }
 .c-settings-dl__sz {
@@ -2217,7 +2213,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
   font-size: 11px;                  /* sanctioned: the size badge */
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -2312,7 +2308,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .32s;
 }
 .c-settings-dl__selbar[data-on] { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-semibold); }
+.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-medium); }
 .c-settings-dl__selbar button {
   flex: none;
   display: inline-flex;
@@ -2324,7 +2320,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   border-radius: 22px;
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2397,7 +2393,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the heading */
   line-height: 1.2;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-contrib__lead {
@@ -2454,7 +2450,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: 13px;
   line-height: 1;
   font-style: normal;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, .2);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-contrib__initial[data-tone="1"] { background: var(--dc-av-1); }
@@ -2465,7 +2461,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-contrib__name {
   font-size: 15px;
   line-height: 1;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .c-settings-contrib__spark {
@@ -2531,7 +2527,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 15.5px;
   line-height: 1.3;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-contrib__credit-who {
   color: var(--text-neutral-02);
@@ -2549,7 +2545,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-action-default);
   font-size: 12px;
   line-height: 1.3;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 @media (prefers-reduced-motion: reduce) {
   .c-settings-contrib__chip, .c-settings-contrib__chip.is-burst { animation: none; }
@@ -2624,7 +2620,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-display-md);
   line-height: var(--line-height-display-md);
   letter-spacing: -0.6px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 /* desktop's display-md is 44 px — too loud in a pane; the name keeps the pre-banner desktop size there */
@@ -2652,7 +2648,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 }
 .c-settings-about__version-num {
   color: var(--text-accent);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* One entrance: the gradient of the band drifts into place while the icon grows from .92 to 1.
    createSettingsAbout then sets `data-held`, so that a new layout does not play it again. Under reduced motion
@@ -2718,7 +2714,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   flex-direction: column;
   gap: var(--spacing-2);
 }
-.c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
+.c-settings-links__label { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 /* A label that stands directly in a row takes the free width, so that the chevron stays at the end; in the rows
    with a tile the text column does that. */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }
@@ -2750,7 +2746,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   color: var(--text-neutral-02);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-howto__bar {
   flex: 1;
@@ -2832,8 +2828,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-about--hdr > .c-topbar:not([data-solid]) .c-topbar__title,
 .c-settings-contrib--hdr > .c-topbar:not([data-solid]) .c-topbar__title {
   font-size: 22px;
-  font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 2px rgba(0, 20, 70, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  /* A soft shade round the letters: with it they read 4.5:1 on the picture at the top of the page, and the picture stays
+     as it is. */
+  text-shadow: 0 0 4px var(--ab-scrim), 0 0 4px var(--ab-scrim), 0 0 8px var(--ab-scrim), 0 0 8px var(--ab-scrim);
 }
 .c-settings-about--hdr > .c-settings__body,
 .c-settings-contrib--hdr > .c-settings__body { padding-block-start: 0; }
@@ -2859,7 +2856,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -2920,14 +2917,14 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-size: 9px;                   /* sanctioned: the tag with the format */
   line-height: 1.4;
   font-style: normal;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .c-file-name {
   color: var(--text-neutral-01);
   font-size: 15.5px;                /* sanctioned: the name of a file */
   line-height: 1.3;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2938,7 +2935,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   line-height: 1.35;
 }
 
-</style><!-- ★ S20G Q-1 / B-5: the shared file type tile (.c-file-tile) + name / meta type of the Downloads rows (createKindTile) — its own sheet, not all of shared-items.css -->
+</style><!-- the file tile, name and details of a row -->
 <style data-src="../styles/components/typed-bubbles.css">
 /* The cards in a chat for a payment, a mini app and a call; a file; the mark of unread messages. Every card has
    the same parts: the face or the sign at the start, the words, and a round button or a row of buttons. */
@@ -2976,7 +2973,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__app-name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -2984,7 +2981,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__label {
   font-size: var(--tcard-label-size);
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   overflow-wrap: anywhere;
 }
@@ -3026,7 +3023,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
    wraps, "IXI" first and then the number, and never leaves the bubble. */
 .c-tcard__amount {
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--tcard-amount-size);
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -3041,7 +3038,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__amount[data-tone="neutral"] { color: var(--text-neutral-01); }
 .c-tcard__amount[data-tone="void"] { color: var(--text-neutral-02); }
 .c-tcard__amount[data-strike] .c-tcard__num { text-decoration: line-through; text-decoration-thickness: 2px; }
-.c-tcard__unit { font-size: var(--tcard-unit-size); font-weight: var(--font-weight-semibold); letter-spacing: 0; }
+.c-tcard__unit { font-size: var(--tcard-unit-size); letter-spacing: 0; }
 /* Paid: a small tick after the time. A payment that completes while the chat is open draws it once. */
 .c-tcard__tick { display: inline-flex; color: var(--icon-success); }
 @keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -3098,7 +3095,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__app-initial {
   font-size: var(--font-size-label-lg);
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
 /* an open invite: the cover in the colours of the app (its picture's, else its name's: .c-idhue), the sign on it */
@@ -3129,7 +3126,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__cover > .c-tcard__app-icon { position: relative; box-shadow: var(--elevation-2); }
 .c-tcard__cover > .c-tcard__app-icon.c-tcard__app-icon--mono { background: #fff; color: color-mix(in srgb, var(--av-c2), #000 25%); }   /* sanctioned: a white sign, the letter in the app's colour */
 .c-tcard__cover .c-tcard__app-initial { font-size: 26px; text-shadow: none; }
-.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); }
+.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; }
 /* An invite that is over is quiet. */
 .c-tcard[data-void] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
 .c-tcard[data-void] .c-tcard__app-name { color: var(--text-neutral-02); }
@@ -3183,7 +3180,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   white-space: nowrap;
   font-size: 11px;         /* sanctioned: the extension on the tile, smaller than every text size on purpose */
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
@@ -3199,7 +3196,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble__name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3212,7 +3209,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble[data-state="failed"] .c-fbubble__meta { color: var(--text-error); }
 /* the offer's line: the size in the quiet ink, the action in the action ink; a break between the two units */
 .c-fbubble__size, .c-fbubble__go { display: inline-block; }
-.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-semibold); }
+.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-medium); }
 
 /* My file that is not on this device: a compact card that does not answer to a tap. */
 .c-fbubble[data-unavailable] { cursor: default; }
@@ -3288,7 +3285,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-unread-divider > span { min-width: 0; overflow-wrap: anywhere; }   /* one long word of a long translation wraps INSIDE the pill */
 /* same fallback as the day pill — see message-bubble.css. */
@@ -3310,7 +3307,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
 }
@@ -3375,78 +3372,50 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   @media (hover: hover) and (pointer: fine) { .c-bubble-row > .c-fbubble__cancel:hover { color: var(--chat-accent-ink-deep); } }
 }
 
-</style><!-- ★ A3 (#1126): the Downloads rows reuse the chat's file-type tile (.c-fbubble__icon / __ext) -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
+</style><!-- the tile of a file type, as in a chat -->
 <style>
-  /* Production shell: fill the WebView. downloads.html is loaded by the C#
-     DownloadsPage (#264/S8: presented via pushPageLoaded from the Account hub —
-     desktop: detail-column pane · mobile: takeover). createSettingsDownloads
-     provides its own topbar (variant 'view') with a back button. */
+  /* The page fills the WebView. DownloadsPage loads it, in a window in the middle on desktop and over the page on a
+     phone; the component has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #downloads-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #downloads-root > * { flex: 1; min-height: 0; }
-  /* ★ #1166 V-3 (#1154) "Show in Downloads": the row C# named carries a tonal wash (the #136 just-sent wash token),
-     static — no motion, so nothing to reduce. */
+  /* "Show in Downloads" marks one row by its ground, without movement. */
   .c-settings-dl__row[data-highlight] { background-color: var(--surface-action-tonal-default); }
-  /* ★ S9 (#1173 (8), #1246 D = B): the DIALOG presentation — desktop "Show in Downloads" opens this
-     page in a centred native dialog (C#: ≤ 600 × ≤ 640 over a scrim, its own WebView). The chrome is
-     native; the shell's part: the leading ← becomes a trailing ✕ (a dialog closes, it does not go
-     back), the title takes the leading edge. Set by the setPresentation('dialog') push. */
+  /* On desktop this page opens in a window in the middle (setPresentation). The window is C#'s; here the arrow at the
+     left becomes a ✕ at the right, and the title moves to the edge. */
   :root[data-presentation="dialog"] .c-settings-dl .c-topbar[data-variant="view"] { padding-inline-start: var(--spacing-16); }
   :root[data-presentation="dialog"] .c-settings-dl .c-topbar[data-variant="view"] > [data-dl-close] { order: 2; margin-inline-start: auto; }
 </style>
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
-<body class="c-account"><!-- ★ #1080 F2: this shell IS Account — the Account disc + row dials (settings-shell.css) reach every sublevel and sheet -->
+<body class="c-account"><!-- this page belongs to Account: its looks (settings-shell.css) -->
   <div id="downloads-root"><div class="c-page-boot"><div class="c-page-boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Downloads shell — the redesigned received-files list wired to the
-   * REAL C# MAUI bridge (native.js in the bundle). Loaded by DownloadsPage.
-   * ZERO C# change, frozen bridge (bridge-audit-B §6).
-   *
-   * Contract (DownloadsPage.xaml.cs):
-   *   C#→JS: clearFiles() + addFile(name, ctime) per file — pushed WHOLESALE on
-   *          load and re-pushed after any delete. ctime = DateTime.ToString(),
-   *          a LOCALE-OPAQUE string → displayed verbatim, never parsed.
-   *          NOTE: OnAppearing calls onLoad() directly, so pushes can arrive
-   *          before ixian:onload.
-   *   C#→JS (★ S9, 🟡 NEW): setPresentation('dialog'|'page') — the desktop dialog host (#1173 (8)).
-   *   JS→C#: ixian:onload · ixian:back (popPageAsync, #264; ★ S9: also ✕ / Esc in the dialog) · ixian:open:<name>
-   *          (fire-and-forget; C# opens/previews via the OS) · ixian:delete:<name>
-   *          (C# deletes then re-pushes the whole list) · ixian:deleted (clear all).
-   *
-   * SECURITY: file names are UNTRUSTED → the component uses textContent only
-   * (never innerHTML). The `..` traversal gap on ixian:open/delete is C#-side
-   * (bridge-audit-B §6 / §9 flag 5).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The received files (DownloadsPage.xaml.cs). C# sends clearFiles, then addFile(name, time) for each one, and all
+     again after a deletion; this can come before ixian:onload. The time comes in seconds.
+     The page sends ixian:open:<name>, ixian:delete:<name> and ixian:back, which also closes the window on desktop.
+     ⚠ A file name comes from the other side: the component shows it with textContent only. */
   const {
     createSettingsDownloads, setDownloads,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
-    dismissTopOverlay,                   // ★ L3 (Session F): hardware back closes an open confirm first
+    attachEdgeBack,   // Back from the edge on iOS
+    dismissTopOverlay,                   // Back closes an open question first
     attachPressFeedback,
     applyPushedTheme,
     } = window.Spixi;
-  const icon = window.SpixiIcons && window.SpixiIcons.icon;   // ★ S9: the ✕ glyph for the dialog presentation (home.html grammar)
-  /* D-16 r2/r3 (audits C-4 + Opus finding 2): this shell renders the Downloads
-     surface — the FILE rows (.c-settings-dl__open, a press family since r3) and
-     one destructive .c-settings__row — and was the one rows-bearing shell without
-     the shared press mechanism. */
+  const icon = window.SpixiIcons && window.SpixiIcons.icon;   // for the ✕ of the window
+  /* the press look of the rows */
   attachPressFeedback();
   const strings = window.SL || {};
 
@@ -3455,32 +3424,22 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 
   const root = document.getElementById('downloads-root');
 
-  // Build ONCE with an empty list; the wholesale pushes drive it via setDownloads
-  // (rebuilding per push would wipe the search box + scroll position).
+  // Made once, without files. The pushes go into it: a new one each time would lose the search and the scroll position.
   const dlEl = createSettingsDownloads({
     files: [], host: document.body, strings,
     onBack: () => bridge.send('ixian:back'),
-    // Q1 review (#267 loop, MAJOR — same fix as the settings.html sublevel): the name
-    // is PEER-SUPPLIED and rides an URL → encode it. Unencoded, a decoy named
-    // `invoice%2Epdf` survives canonicalization and C#'s UnescapeDataString resolves it
-    // onto `invoice.pdf` — a wrong-file open, and a wrong-file DELETE. `%25` round-trips.
-    onOpenFile: (name) => bridge.send('ixian:open:' + encodeURIComponent(name)),          // fire-and-forget
-    onDeleteFile: (name, ctrl) => { bridge.send('ixian:delete:' + encodeURIComponent(name)); ctrl.done(); }, // C# re-pushes the list
-    // NOTE: no onClearAll — DownloadsPage has NO bulk-delete verb (`ixian:deleted`
-    // is a SettingsPage verb, dead here → a silent no-op destructive button). Omit
-    // the row until the §5 SettingsPage-absorb repoint gives downloads that verb.
-    // Per-file delete is the only real bulk path today (audit MAJOR, Batch 5).
+    // ⚠ Always encode the name, because it comes from the other side and goes into an address: a `%` in it would
+    // otherwise be read as a code and could name another file, also for a deletion. C# decodes it once.
+    onOpenFile: (name) => bridge.send('ixian:open:' + encodeURIComponent(name)),
+    onDeleteFile: (name, ctrl) => { bridge.send('ixian:delete:' + encodeURIComponent(name)); ctrl.done(); }, // C# sends the new list
+    // no "Delete all" here: this page of C# has no word for it
   });
   root.replaceChildren(dlEl);
 
-  /* clearFiles + addFile arrive as a burst (one EvaluateJavaScriptAsync frame per
-   * file). Buffer between the clear and a short settle so a partial list never
-   * paints — then one wholesale setDownloads (contact_details churn precedent). */
+  /* The files come one by one: collect them and draw once a moment after the last one. */
   let buf = null, timer = 0;
-  /* ★ #1166 V-3 (#1154) "Show in Downloads" (chat info): highlightDownload(<the list's own row key = the stored file
-     name>) — set by C# (never a path). Kept for HL_KEEP_MS so the re-push of a second onLoad (OnAppearing + ixian:onload
-     both list the files) is marked too; scrolled into view ONCE. Matched by string equality on the row's dataset (never
-     a selector built from the name). */
+  /* The row that C# wants marked, by the name of the stored file and never by a path. Kept for HL_KEEP_MS, because the
+     list can come twice; scrolled into view once. ⚠ The name is compared as a text and never built into a selector. */
   const HL_KEEP_MS = 4000;
   let hlName = null, hlUntil = 0, hlScrolled = false;
   function applyHighlight() {
@@ -3498,27 +3457,16 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (buf !== null) { setDownloads(dlEl, buf); buf = null; }
-      /* ★★ Session M — THE PRESENT SIGNAL (the #766 generalisation to the DATA pages).
-         The settled list is on glass. Inside the settle rather than beside `root
-         .replaceChildren(dlEl)` above, because that call mounts an EMPTY list: the rows
-         arrive as a burst afterwards, and presenting on the mount would show the page
-         empty and then fill it — the flat 120 ms hold exists precisely to prevent that.
-         An account with NO downloads still reaches here (clearFiles alone opens the
-         settle), and an account whose burst never arrives falls back to the same 120 ms
-         it waits today. Latched. */
+      /* Tells C# that the page can be shown, now that the list is there. Not at the start, where the list is still
+         empty. Without files clearFiles alone brings it here. bridge.painted sends it once. */
       bridge.painted();
-      applyHighlight();   // ★ #1166 V-3 (#1154): the row C# named, on the settled list
+      applyHighlight();   // on the complete list
     }, 80);
   }
 
-  /* ★ S9 (#1173 (8), #1246 D = B) — the dialog presentation (🟡 NEW push `setPresentation(kind)`,
-     kind ∈ 'dialog' | 'page'; anything else is ignored). C# (A3) pushes 'dialog' when it hosts this
-     page in the desktop dialog; an older exe never pushes → the page stays a page. In dialog mode:
-     · the topbar's ← is re-dressed as ✕ "Close" (SAME button, SAME verb ixian:back — C# closes the
-       dialog on it; no new verb);
-     · Esc sends ixian:back when NO confirm is open (a confirm takes Esc first — overlay.js closes it;
-       this listener runs in the capture phase BEFORE overlay.js's and stands aside while one is up).
-     Click-out (the scrim) is native. Esc in page mode is unchanged (nothing). */
+  /* 'dialog' = in a window on desktop, 'page' = as a page; anything else is ignored. In the window the arrow becomes a
+     ✕ and is still the same button with ixian:back, and Esc does the same when no question is open. This listener runs
+     before that of overlay.js, so it asks for that first. A click beside the window is C#'s. */
   let presentation = 'page';
   let backGlyph = null;
   function dlBackButton() {
@@ -3553,8 +3501,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   let escLatch = 0;
   window.addEventListener('keydown', (e) => {
     if (presentation !== 'dialog' || e.key !== 'Escape' || e.repeat || e.defaultPrevented) return;
-    if (document.body.dataset.overlayOpen !== undefined) return;   // a confirm is up — overlay.js closes it
-    if (Date.now() < escLatch) return;                              // one close per press burst
+    if (document.body.dataset.overlayOpen !== undefined) return;   // a question is open: overlay.js closes it
+    if (Date.now() < escLatch) return;                              // held down or pressed twice: once
     escLatch = Date.now() + 600;
     e.preventDefault();
     bridge.send('ixian:back');
@@ -3565,52 +3513,36 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
       const k = String(kind == null ? '' : kind);
       if (k === 'dialog' || k === 'page') applyPresentation(k);
     },
-    /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-     * theme flip, which threw the user back to Chats (N78) and discarded unsaved
-     * input; it pushes now, so this shell must be able to receive one. Shared body
-     * (theme-runtime.js) — never re-derive 'auto' from matchMedia here, the
-     * WebView's prefers-color-scheme can disagree with the app theme. */
+    /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. */
     setTheme(name) { applyPushedTheme(name); },
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage.
-    /* ★★ L3 (Session F) — THE BACK LEVEL THIS SHELL NEVER HAD.
-       This shell emitted ixian:back but never told C# whether an overlay was up, so
-       hardware back POPPED THE PAGE OUT FROM UNDER an open confirm. createSettingsDownloads
-       opens three (settingsConfirm: delete one, delete all, and the destructive row), so
-       this was reachable, not theoretical.
-       Grammar copied verbatim from ContactDetails' cdBack (N50 #370) / home's homeBack
-       (#336) — one implementation of "back closes the top thing", not a third dialect.
-       ★ Self-heal: if nothing was actually open the mirror was stale, so re-sync and let
-       the NEXT back pop the page. Back can never wedge. */
+    // Back of the phone: close an open question. When none is open, tell C# so again, and the next Back closes the
+    // page.
     downloadsBack() {
       if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
       syncDownloadsOverlay();
     },
     clearFiles() { buf = []; settle(); },
-    highlightDownload(name) {   // ★ #1166 V-3 (#1154)
+    highlightDownload(name) {   // "Show in Downloads"
       const n = String(name == null ? '' : name);
       if (!n) return;
       hlName = n; hlUntil = Date.now() + HL_KEEP_MS; hlScrolled = false;
-      settle();   // after the list it follows (the same settle the rows wait on)
+      settle();   // after the list that comes with it
     },
     addFile(name, ctime) {
       if (buf === null) buf = [];
-      buf.push({ name: name || '', time: ctime || '' });   // ctime opaque — verbatim
+      buf.push({ name: name || '', time: ctime || '' });   // in seconds since 1970
       settle();
     },
   };
-  /* ★ L3 (#706): the iOS back signal — a confirm on the stack closes first (the level
-     Session F gave hardware back), then the verb the topbar arrow sends. */
+  /* Back from the edge on iOS: first an open sheet, then the page. */
   attachEdgeBack({ onBack: () => {
     if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* ★ L3 (Session F): mirror overlay.js's body[data-overlay-open] to C# so back can be
-     routed INTO this shell while a confirm is up. DEFERRED + coalesced for the #337
-     reason: bridge.send is a raw location.href assignment with no queue, so two
-     navigations in one task coalesce last-wins and a state push must never share a slot
-     with a verb. State is read at FIRE time, so the trailing push is always absolute. */
+  /* C# hears when a question is open, so that Back closes it first. Sent once after the task, with the state of that
+     moment. */
   let dlOverlaySyncT = 0;
   function syncDownloadsOverlay() {
     if (dlOverlaySyncT) return;
@@ -3623,7 +3555,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
     new MutationObserver(syncDownloadsOverlay).observe(document.body, { attributes: true, attributeFilter: ['data-overlay-open'] });
   } catch (e) {}
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177). ————————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

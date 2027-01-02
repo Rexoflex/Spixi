@@ -1,30 +1,16 @@
-/**
- * ★ S17 A (#1338) — WHAT'S NEW: the spotlight carousel (kit-render.html § What's new, CLEAN BLUE, LOCKED 14:45;
- * PROPOSAL.md plan v2). One card, six slides; every slide = its scene in its own panel (illoWhatsNew: a background
- * and a foreground layer) over the title + body on the sheet; dots and Next / Got it in the foot; × on the panel.
- *
- *   createWhatsNew({ version, slides, host, desktop, onDone, strings }) → the overlay element (opened)
- *     version  the release digits ("0.9.22") — the eyebrow on slide 1 says "New in Spixi {0}"
- *     slides   the slide ids (whatsNewSlides(version) gives this release's set)
- *     onDone(how)  ONCE, on every close path: 'gotit' (the last Next) · 'close' (×) · 'dismiss' (Esc, back)
- *   whatsNewSlides(version) → the per-release table's ids, or null (a release with no table bumps `seen` silently, #1143)
- *
- * Motion (PROPOSAL §3): each scene plays its entrance once, the first time its slide shows (il-* / wn-* classes,
- * watchEntrance holds the end frame), then only its background loops run (≤ 0.5 Hz). ⚠ The render's lesson: every
- * scene is aria-hidden, so the loop pause is keyed on the OFF-SCREEN slide (.wn-paused), never on aria-hidden. While
- * the finger drags, the background layer moves at −0.42 × and the foreground at +0.16 × the slide offset (depth);
- * the ends rubber-band. Reduced motion = no transition, no parallax, every scene at its end frame (illo.css).
- * Security: copy = the string table (textContent only); the art = inline static SVG from the bundle; no fetch, no
- * storage — the host owns `seen` (C# SLocalOnlyStore through ixian:whatsnew:done).
- */
+/** "What's new": one card with pictures to swipe, each with a title and a text. createWhatsNew({ version, slides,
+ * host, desktop, onDone, strings }) → the open overlay; onDone('gotit' | 'close' | 'dismiss') runs one time.
+ * whatsNewSlides(version) → the pictures of a version, or null. C# stores that it was seen (ixian:whatsnew:done).
+ * A scene moves in when its slide shows for the first time; afterwards only its back moves, and only on screen
+ * (.wn-paused). That hangs on the slide and never on aria-hidden, which every scene has. With reduced motion
+ * everything stands still. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createButton } from './button.js';
 import { openOverlay, dismissOverlay, setOverlayOpts, overlayId } from './overlay.js';
 import { illoWhatsNew, WN_SCENE_IDS } from './illustrations.js';
 
-/* THE PER-RELEASE TABLE: release digits → slide ids. ⚠ A version bump without a row here shows nothing and bumps
-   `seen` silently — the pin compares this table with Config.version (the CSH / source pin "the table names this build"). */
+/* The slides of each version. One without a row shows nothing, and C# only notes it as seen. */
 export const WHATS_NEW_SETS = Object.freeze({
   '0.9.22': Object.freeze(['hero', 'reply', 'voice', 'photos', 'privacy', 'apps']),
 });
@@ -37,8 +23,7 @@ const DEPTH = { bg: -0.42, fg: 0.16 };
 const SWIPE_MIN = 40;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* the copy per slide — a SWITCH, never strings['whatsNew' + id + 'Title']: extract-strings is a static sweep and a
-   computed key ships English in every locale (the creditLabel rule, settings-app.js) */
+/* The texts, each written out: extract-strings does not find a key that is put together. */
 function slideCopy(id, strings) {
   switch (id) {
     case 'hero': return [strings.whatsNewHeroTitle || 'Meet the new Spixi', strings.whatsNewHeroBody || 'Redesigned from top to bottom, with new ways to talk. Your chats, contacts and wallet are all still here.'];
@@ -73,7 +58,7 @@ export function createWhatsNew({
 
   const card = document.createElement('div');
   card.className = 'c-whatsnew__card';
-  /* the opening focus lands on the CARD (a C# push opens it before any input — overlay.js would otherwise put a ring on ×) */
+  /* The focus starts on the card: it can open without an input, and then the x would get a ring. */
   card.tabIndex = -1;
   card.dataset.autofocus = '';
 
@@ -146,7 +131,7 @@ export function createWhatsNew({
   card.append(close, vp, foot);
   let prev = null, next = null;
   if (desktop) {
-    /* desktop: side arrows beside the card (the keyboard has ← / →) */
+    /* the arrows of a desktop */
     const row = document.createElement('div');
     row.className = 'c-whatsnew__row';
     prev = document.createElement('button');
@@ -171,12 +156,12 @@ export function createWhatsNew({
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
   });
 
-  /* the scenes are built only when their slide is about to show (the current one and its neighbours) */
+  /* A scene is built only when its slide is near. */
   function ensureArt(k) {
     const sl = slideEls[k];
     if (!sl || sl.built) return;
     sl.built = true;
-    const sc = illoWhatsNew(sl.id);   // each layer is an `il wn-l wn-l--bg|fg` svg (the art table's own classes)
+    const sc = illoWhatsNew(sl.id);   // the back and the front of the scene
     if (!sc) return;
     for (const [svg, depth] of [[sc.bg, 'bg'], [sc.fg, 'fg']]) {
       const L = document.createElement('div');
@@ -188,7 +173,7 @@ export function createWhatsNew({
     }
   }
   const reduced = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
-  /* pos = the fractional slide under the finger: the track, and the parallax of the neighbours' layers */
+  /* `pos` = the place under the finger, also between two slides; the two layers move at different speeds. */
   function paint(pos) {
     const W = vp.clientWidth || 1;
     track.style.transform = 'translateX(' + (-pos * W * (document.documentElement.dir === 'rtl' ? -1 : 1)) + 'px)';
@@ -214,13 +199,13 @@ export function createWhatsNew({
       const on = k2 === i;
       sl.s.setAttribute('aria-hidden', String(!on));
       if (on) sl.s.removeAttribute('inert'); else sl.s.setAttribute('inert', '');
-      sl.art.classList.toggle('wn-paused', !on);   // ⚠ the pause is keyed on the OFF-SCREEN slide, never on aria-hidden
+      sl.art.classList.toggle('wn-paused', !on);   // by the slide and not by aria-hidden
     });
     el.setAttribute('aria-labelledby', uid + '-t' + i);
     if (prev) { prev.disabled = i === 0; next.disabled = last; }
   }
 
-  /* the swipe: the finger drags the track; ≥ 40 px moves one slide; the ends rubber-band */
+  /* The swipe: 40 px turn to the next slide; beyond the ends it springs back. */
   let x0 = null, dx = 0, pid = null;
   vp.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -245,7 +230,7 @@ export function createWhatsNew({
   };
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) vp.addEventListener(t, end);
 
-  /* #46 r1 m6: a rotation / window resize re-aligns the track (the offsets are px of the viewport width) */
+  /* another width of the window: put it in place again */
   const onResize = () => { try { if (!finished) paint(i); } catch (e) {} };
   window.addEventListener('resize', onResize);
   function done(how) {
@@ -253,19 +238,18 @@ export function createWhatsNew({
     finished = true;
     window.removeEventListener('resize', onResize);
     dismissOverlay(el);
-    try { if (onDone) onDone(how); } catch (e) { /* the host's verb must not break the close */ }
+    try { if (onDone) onDone(how); } catch (e) { /* a throw of the page must not stop the end */ }
   }
 
   go(0);
   setOverlayOpts(el, { host, lightDismiss: false, escDismiss: true, onDismiss: () => done('dismiss') });
   openOverlay(el, { host, lightDismiss: false, escDismiss: true, onDismiss: () => done('dismiss') });
-  /* its own scrim: tagged for the deeper dark dim; on desktop no dim at all (Damir's pick) — the scrim stays, clear, so
-     the click-catcher and the stack still work */
+  /* Its own dark layer is darker; a desktop has none, but the layer stays for the click outside. */
   const scrim = el.previousElementSibling;
   if (scrim && scrim.classList.contains('c-scrim')) {
     scrim.dataset.wn = '';
     if (desktop) scrim.dataset.dtClear = '';
   }
-  requestAnimationFrame(() => paint(i));   // the viewport has its width only once it is in the document
+  requestAnimationFrame(() => paint(i));   // it has a width only when it is in the page
   return el;
 }

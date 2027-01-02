@@ -93,7 +93,7 @@
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
@@ -131,7 +131,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the launch is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__slide-copy {
   flex: none;                       /* the text never gives way, the drawing does */
@@ -180,7 +180,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-primary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__terms-h:first-child { margin-top: 0; }
 /* The headings of the sub-sections (4.1 …) are one step smaller than those of the sections. */
@@ -188,7 +188,6 @@
   margin-top: var(--spacing-12);
   font-size: var(--font-size-body-sm);
 }
-.c-launch__terms-body strong { font-weight: var(--font-weight-semibold); }
 .c-launch__terms-list {
   margin: 0 0 var(--spacing-12);
   padding-left: var(--spacing-20);

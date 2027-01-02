@@ -2999,9 +2999,9 @@ console.log('chats-list polish batch — Q12 / Q5 / M5 (2026-07-11)');
   const scpAD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'utf8');
   ok(/public static void refreshChatRow\(Friend friend\)/.test(uihAD)
     && /shouldRefreshContacts = true;/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
-    && /updateChat\(friend\)/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
+    && /pushChatRowLive\(friend\);/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
     && /refreshChatRow\(friend\);/.test((uihAD.match(/public static void deleteMessage\([\s\S]*?\n        \}/) || [''])[0]),
-    'C16 (the C# half): refreshChatRow exists, re-pushes the row through HomePage.updateChat AND arms the refresh flag as the belt, and the REMOTE-delete path (UIHelpers.deleteMessage) calls it');
+    'C16 (the C# half): refreshChatRow exists, re-pushes the row (pushChatRowLive → HomePage.updateChat) AND arms the refresh flag as the belt, and the REMOTE-delete path (UIHelpers.deleteMessage) calls it');
   {
     // the LOCAL delete: the contextAction branch calls refreshChatRow after Core's deleteMessage succeeds
     const at = scpAD.indexOf('case "deleteMessage"');
@@ -5305,8 +5305,8 @@ console.log('desktop.html — split-view shells (Phase 2 batch, docs/desktop-spl
     'incoming call presents as a centered dialog card on desktop (06d ④)');
   ok(/data-dt-anchor="up"/.test(dt), 'the attach popover variant exists (06d ①)');
   const cij = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
-  ok(/kind === 'group' \|\| kind === 'bot'/.test(cij) && /LEGACY PARITY/.test(cij),
-    'chat-info members gate widened to bots — FLAGGED change with the legacy-parity rationale inline');
+  ok(/kind === 'group' \|\| kind === 'bot'/.test(cij) && /members of a group or a bot room/.test(cij),
+    'chat-info members gate widened to bots — and the comment at the gate says that a bot room is meant');
 
   /* ⑦ 06d round 2 (payment sizing · downloads cards) */
   ok(/#detail-wallet \.dt-cap \{ max-width: 560px/.test(dt)
@@ -6054,9 +6054,9 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
           /* ★ Session I: a SECOND site — the seed-harness card in settings-app.js (About, dev
              builds only, compiled out of release with SpixiDevCoexist #732). The cap is still a
              cap: exactly these two files, exactly these counts. */
-          /* ★ Session J: settings-app.js×5 — the heavy-profile row of the seed harness (the count dial, #747). */
-          ok(marked.length === 2 && marked.includes('chat.html×1') && marked.includes('settings-app.js×5'),
-            '★ #420: the i18n dev exemption is used at exactly TWO sites — the load probe (chat.html×1) and the dev-build seed-harness card (settings-app.js×5, Session J adds the heavy row). Greppable and counted on purpose — "dev-only" must never become the door untranslated copy walks through (found: ' + (marked.join(', ') || 'none') + ')');
+          /* settings-app.js×4: one marker on each line of the card with an English text. */
+          ok(marked.length === 2 && marked.includes('chat.html×1') && marked.includes('settings-app.js×4'),
+            '★ #420: the i18n dev exemption is used at exactly TWO sites — the load probe (chat.html×1) and the dev-build seed-harness card (settings-app.js×4: its note and the three rows, one marker on each line). Greppable and counted on purpose — "dev-only" must never become the door untranslated copy walks through (found: ' + (marked.join(', ') || 'none') + ')');
         }
         ok(/if \(now - loadProbeLastPaint < 200\) return;/.test(chatSrc),
           '★ N77 (#416): the line repaints WHILE the burst runs, throttled to 200 ms. The first cut painted only at start and end, so mid-load it read n=0 — useless at the one moment it is being looked at — and an unthrottled write per message would pollute the hot path it measures');
@@ -6250,14 +6250,13 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
     && /truncateAddressMiddle\(c\.address, 9, 6\)/.test(contactsSrc),
     '#276: contacts rows title nameless/echo contacts as the truncated address');
-  // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
+  // The name of a payment has the size and the weight of a name; the amount has label-lg.
   const txCss = readFileSync(join(root, 'src/styles/components/txlist-item.css'), 'utf8');
-  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names (#3393); the amount keeps its
-     emphasis. */
+  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names; the amount is larger. */
   ok(/\.c-txlist-item__name \{[^}]*var\(--tx-name-size\)/s.test(txCss)
-    && /\.c-txlist-item__name \{[^}]*font-weight: var\(--tx-name-weight\)/s.test(txCss)
+    && /\.c-txlist-item__name \{[^}]*font-weight: var\(--font-weight-medium\)/s.test(txCss)
     && /\.c-txlist-item__amount \{[^}]*var\(--font-size-label-lg\)/s.test(txCss),
-    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (500, as every name of a list); amount keeps its emphasis');
+    '#277 → Session I: tx-row name rides --tx-name-size at weight 500, as every name of a list; the amount leads by its size');
   // #278: misstx pill collapses by MEASUREMENT (pane-width aware), not viewport only.
   const walletJs = readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8');
   const walletCss = readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8');
@@ -6743,7 +6742,7 @@ console.log('#307/#308 — aspect-locked scan feed · C-9 storage probe');
     '#307 (rebased by #309b): the sizer attaches BEFORE launch() runs the Html5Qrcode ctor — the default box must exist before the library ever measures, and loadedmetadata (the aspect correction) always precedes the \'playing\' event where qrRegion latches');
   ok(/loadedmetadata/.test(scanJs) && /videoWidth \/ v\.videoHeight/.test(scanJs),
     '#307: the real stream aspect lands from loadedmetadata (3:4 mobile / 4:3 desktop are only the pre-metadata defaults)');
-  ok(/if \(feedSizer\) \{ try \{ feedSizer\.off\(\); \} catch \(e\) \{ \/\* stale \*\/ \} feedSizer = null; \}/.test(scanJs),
+  ok(/if \(feedSizer\) \{ try \{ feedSizer\.off\(\); \} catch \(e\) \{[^}]*\} feedSizer = null; \}/.test(scanJs),
     '#307: stop() releases the sizer (resize listener + MutationObserver) — Try-again attaches a fresh one');
   ok(!/qrbox/.test(scanJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')),
     '#307: NO qrbox was added — under a non-aspect-true feed a qrbox sample distorts identically (getShadedRegionBounds returns client coords through the same per-axis ratios); the fix is the box, not the region');
@@ -6855,7 +6854,7 @@ console.log('#309 — bed ResizeObserver re-fit · strong WKWebView delegate roo
 
   ok(/new ResizeObserver\(\(\) => apply\(\)\)/.test(scanJs) && /ro\.observe\(bed\)/.test(scanJs),
     '#309: a ResizeObserver on the BED re-fits the feed on any bed-size change — C# presents this page AFTER load with no window resize event, so the staged-mount box (393×370 measured on-device) needs a structural re-fit trigger');
-  ok(/aspect = v\.videoWidth \/ v\.videoHeight;[\s\S]{0,700}?apply\(\);[\s\S]{0,40}?\} catch \(e\) \{ \/\* fail soft \*\/ \}/.test(scanJs)
+  ok(/aspect = v\.videoWidth \/ v\.videoHeight;[\s\S]{0,700}?apply\(\);[\s\S]{0,40}?\} catch \(e\) \{[^}]*\}/.test(scanJs)
     && !/Math\.abs\(a - aspect\)/.test(scanJs),
     '#309: loadedmetadata ALWAYS re-fits — the aspect-changed-only short-circuit let a mis-measured bed stick when the stream aspect matched the default (the exact device symptom)');
   ok(/if \(ro\) ro\.disconnect\(\)/.test(scanJs),
@@ -7246,7 +7245,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
    * innerHeight shrink) is pinned present. */
   ok(!/__kbProbe|\[kb-probe\]|kbProbeAndroid/.test(chat328),
     '#336: both kb-probes are retired from the shell (measurement done)');
-  ok(/AND-16 v2 \(#336\)/.test(chat328)
+  ok(/addEventListener\('scroll', \(\) => \{ wasAtBottom = nearBottom\(\); \}/.test(chat328)
     /* ★ r2 R2-1: the shrink test is `!shapeChanged && …` now — the shape guard suppresses it
        by construction rather than by an early return, so that the kbUp CLEAR below it is not
        suppressed with it. ★★ r3 R3-KB: and it leads with `editable &&`, because the shape guard
@@ -7404,7 +7403,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      http(s) icon would be fetched by the <img> and reveal this device's IP to the publisher (#82 / #214). */
   {
     const src1085 = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  /* incoming contact-request pane (#109)'));
+    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  let requestPane = null;'));
     ok(/createAppIcon\(\{ src: appPickerIconSrc\(app\.icon\), name: app\.name, size: 40 \}\)/.test(fn1085)
       && /function appPickerIconSrc\(icon\) \{\s*const v = String\(icon \|\| ''\);\s*return \/\^data:image\\\/\/i\.test\(v\) \? v : null;\s*\}/.test(fn1085)
       && !/app\.icon(?!\))/.test(fn1085.replace('appPickerIconSrc(app.icon)', '')),
@@ -8673,7 +8672,7 @@ console.log('#343 — instant chrome, first-commit fade, message window');
     && !/'scroll', clear/.test(pressJs) && !/'dragstart', clear/.test(pressJs),
     '★ #346: cancel and END are different events. scroll/dragstart/threshold CANCEL (latch, no re-arm); pointerup/touchend END (latch released). The timer is only a backstop for an end event that never arrives, so a missed pointerup cannot kill press feedback for the session');
   ok(/const cancelGesture = \(\) => \{\s*\r?\n\s*if \(pointerDown\) \{/.test(pressJs)
-    && /pointerDown = true;\s*\r?\n\s*\/\/ A cancelled gesture/.test(pressJs),
+    && /pointerDown = true;\s*(?:\/\/[^\n]*\n\s*)*if \(cancelled\) return;/.test(pressJs),
     '★ #346 review MAJOR-1: the latch arms ONLY while a finger is down. The capture scroll listener also sees momentum AFTER touchend, and a programmatic scroll (scroll-to-newest, focus() pulling an input into view, the keyboard reflow) with no gesture at all — measured in Chromium, the first tap up to 1150 ms after a fling settled got NO feedback, which is the very symptom this module cures, and it self-healed on the second tap');
   ok(!/'\.c-topbar__dots'/.test(pressJs),
     '★ #346: .c-topbar__dots is NOT a control. It is the iOS-48/#314 animated "Connecting…" ellipsis, built aria-hidden — a decorative inline node. The real topbar actions already match .c-button because topbar.js builds them with createButton');
@@ -9315,7 +9314,7 @@ console.log('#348b — F5 follow-up fixes');
 
   /* —— ★ D-10 / I-7: the tip result channel, and the frozen-sheet hazard it creates —— */
   ok(/onTip: \(payload, ctrl\) => \{[\s\S]{0,900}?tipCtrl = ctrl;/.test(chB)
-    && !/onTip: \(payload, ctrl\) => \{[\s\S]{0,400}?ctrl\.done\(\);/.test(chB),
+    && /^(?:(?!ctrl\.done)[\s\S]){0,300}?\bif \(!bridge\.cap\('tipResult'\)\) \{[^}]*ctrl\.done\(\);\s*return;\s*\}(?:(?!ctrl\.done\(\)|\}, 12000\);)[\s\S])*\}, 12000\);/.test(chB.split('onTip: (payload, ctrl) => {')[1] || ''),   // done at once only where no answer will come
     '★ D-10 (#348b): the tip sheet WAITS for C#. ctrl.done() used to fire the instant the verb was emitted, so a failed tip showed a green "Tipped" under an Insufficient Balance dialog — the UI claiming a payment happened when it had not');
   ok(/setTipResult\(status, body, msgId\)/.test(chB) && /c\.fail\(body \|\| sl\.tipFailed/.test(chB),
     '★ D-10 (#348b): the shell renders the FAILURE BODY inline through the sheet\'s own fail() path — the path that has existed since #74 and was never called');
@@ -9640,7 +9639,7 @@ console.log('#341 — Change password renders inside the Account pane');
      ships to, and the clipboard was not a fallback there but the entire behaviour.
      Damir: "the share icon copies instead of sharing." The ladder reaches the native
      sheet now, like its home.html sibling, and the clipboard is the LAST rung. */
-  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ Android WebView/.test(shEnc),
+  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ no share window/.test(shEnc),
     '★ #455 (G5): the no-navigator.share engine (Android WebView) tries the NATIVE sheet first and only then the clipboard');
   ok(/const native = \(\) => \{[\s\S]{0,300}?bridge\.send\('ixian:share'\)/.test(shEnc),
     "★ #455 (G5): the native rung emits ixian:share — the verb HomePage:748 has always dispatched and SettingsPage now does too");
@@ -10761,10 +10760,10 @@ console.log('zero-state load gate — no illustrated empty state during the load
     && /gateOpts\.zeroReady = false;/.test(homeSrc),
     'GATE shell: one gate factory, and it starts CLOSED — the construction render can never claim an empty account');
   ok(/const chatsZero = createZeroGate\(opts, \(\) => renderChatsNow\(\), 0\)/.test(homeSrc)
-    && /chatsZero\.open\(\);\s+\/\/ the roster is authoritative/.test(homeSrc)
+    && /chatsZero\.open\(\);\s+\/\/ the list is complete/.test(homeSrc)
     && /chatsZero\.push\(/.test(homeSrc),
     'GATE shell: chats opens on its REAL end-of-burst verb (clearChatsDone) — no timer where a signal already exists');
-  ok(/chatsZero\.open\(\);\s+\/\/ degrade to "render what the model holds"/.test(homeSrc),
+  ok(/chatsZero\.open\(\);\s+\/\/ draw what is there/.test(homeSrc),
     'GATE shell: the iOS-28 stall watchdog also opens the gate — a half-run flush must not leave the surface mute forever');
   ok(/const appsZero = createZeroGate\(appsOpts, \(\) => scheduleAppsRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
     && /const walletZero = createZeroGate\(walletOpts, \(\) => scheduleWalletRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
@@ -10773,7 +10772,7 @@ console.log('zero-state load gate — no illustrated empty state during the load
   ok(/appsZero\.push\(\(appsState\.apps \|\| \[\]\)\.length > 0\)/.test(homeSrc)
     && /walletZero\.push\(\(walletState\.txs \|\| \[\]\)\.length > 0\)/.test(homeSrc),
     'GATE shell: a clear() over a surface that HELD ROWS shuts the gate (refill) — over an already-empty one it does not (no blink)');
-  ok(/appsZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc),
+  ok(/appsZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc),
     'GATE shell: every row push RE-ARMS the window, so the settle is bounded by the GAP between pushes, not the burst length');
   ok(/setAppsHeaderEmpty\(appsHeader, !\(appsState\.apps \|\| \[\]\)\.length && appsOpts\.zeroReady !== false\)/.test(homeSrc),
     'GATE shell: the Apps header collapse rides the SAME flag — otherwise the search row folds and re-expands = a visible layout jump');
@@ -10960,7 +10959,7 @@ console.log('multi-user app launch — new picker end to end');
     'apps tab: a multi-user launch opens the in-shell picker (purpose "app") — the ixian:startAppMulti verb that pushed WalletRecipientPage is gone from both launch paths');
   ok(/function openContacts\(purpose, appId, opts\)/.test(home) && /appId: appId \|\| ''/.test(home),   // C4 (#547) added the opts bag
     'home shell: openContacts threads the appId into mountContacts (the launch verb needs it)');
-  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('/* ——— chats (wired)'));
+  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('clearChats() {'));
   ok(/openContacts\('app', String\(appId\)\)/.test(pat) && /if \(!appId\) return;/.test(pat),
     'home shell: exposes pickAppTargets — AppDetailsPage has no roster, so C# hands ITS launch pick back to this one picker');
   /* ★ W9-③ (Damir: "the selection from app details closes the app details pane and
@@ -11050,7 +11049,7 @@ console.log('BUG-1 — chats-list membership (C# predicate)');
 {
   const hp = readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8');
   const helper = hp.slice(hp.indexOf('private FriendMessageHelper? getFriendMessageHelper'),
-                          hp.indexOf('public void updateChat(Friend friend'));   // ★ #1166 r1 re-base: updateChat gained `bool typingEdge = false`
+                          hp.indexOf('public bool updateChat(Friend friend'));   // ★ #1166 r1 re-base: updateChat gained `bool typingEdge = false`
   ok(helper.length > 0, 'getFriendMessageHelper — the chats-list predicate — is where the suite expects it');
 
   /* ① THE PREDICATE. Returning null = "not a chat row", and the ONLY membership
@@ -11622,7 +11621,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/function leaveSurfaceSearch\(keepWithin\)/.test(home)
     && /resetSearchFields\(\{ keepWithin: keepWithin \|\| null \}\)/.test(home),
     'BUG-3: the home shell has ONE surface-exit chokepoint, so a new exit path has one thing to call');
-  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('NUDGE QUEUE'));
+  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('const nudgeQueue = [];'));
   ok(/leaveSurfaceSearch\(isChats \? chatsView : isWallet \? walletView : isApps \? appsView : null\)/.test(show),
     'BUG-3: a TAB SWITCH drops the query of the tab being left and KEEPS the one being entered (the field the user can actually see)');
   /* ⚠ This read a FIXED 240-char window and L6's comment pushed the call past it —
@@ -11630,7 +11629,7 @@ console.log('BUG-3 — search reset (static)');
    * the closing `];`, never a fixed window"). Sliced to the function and asserted as
    * an ORDER, which is also the stronger claim: the query must be dropped BEFORE the
    * takeover mounts, not merely somewhere nearby. */
-  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
   ok(ocBody.indexOf('leaveSurfaceSearch();') > 0
     && ocBody.indexOf('leaveSurfaceSearch();') < ocBody.indexOf('mountContacts('),
     'BUG-3: opening the contacts takeover drops the query, and drops it BEFORE the takeover mounts — that is Damir\'s exact path (chats → FAB → create group → back)');
@@ -11651,7 +11650,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/#wallet-scroll > \.c-wallet-tools\.is-pinned/.test(home) && /position: sticky/.test(home)
     && /walletTools\.classList\.toggle\('is-pinned'/.test(home),
     'BUG-3: the wallet tools row is the one long-lived home field INSIDE its scroller — while filtering it pins, so an active filter cannot scroll out of sight');
-  ok(!/:has\(/.test(home.slice(home.indexOf('BUG-3: an ACTIVE search filter'), home.indexOf('</style>'))),
+  ok(!/:has\(/.test(home.slice(home.indexOf('#wallet-scroll > .c-wallet-tools.is-pinned'), home.indexOf('</style>'))),
     'BUG-3: the pin is class-toggled, not :has() — the WebView floor is Chromium 102 (#4) and :has() lands at 105');
 }
 
@@ -16882,7 +16881,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        — the address left the hero entirely and lives behind ONE row. The note that has
        to be there is the one saying so, and naming where the address went. */
     ok(!/★ WHY A ROW AND NOT A SMALL ALWAYS-VISIBLE CODE/.test(setJs)
-       && /The header shows the photo and the name only[^]{0,140}"My address",\s*\* which opens `openAddressSheet`/.test(setJs),
+       && /The header has the photo and the name only[^]{0,140}"My address", which opens\s*\* the sheet with the code/.test(setJs),
       '★ PIN-G HALF 2 (#575 rebase): the settings-shell.js note records that the hero address, the "Show QR" row and the explainer action all retired into the ONE row that opens the shared sheet');
   }
 
@@ -18174,18 +18173,18 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     }
     /* the chat shell wiring — source pins */
     const chatSrc = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    ok(/openPaymentReview,\s*\/\/ ★ W-d/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
+    ok(/openPaymentReview,\s*\/\/ Pay on a request/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
       '★ W-d SHELL: the request-in Pay opens the review sheet — and by decision 4 that is the ONLY thing it can do, because the native page it used to fall back to is deleted');
     ok(/if \(!canSheet\) \{[\s\S]{0,400}?status: 'pending',/.test(chatSrc) && /onDetails: null,/.test(chatSrc)
        && !/onDetails: canSheet \? null : view,/.test(chatSrc),
       '★★ DECISION 4 SHELL: every `canSheet === false` branch used to fall back to the native page, and all four collapse into ONE rule now — an incoming request is ACTIONABLE only when it can actually be paid. A group/bot request, a non-numeric amount and a zero amount each render a plain record instead of a Pay that C# refuses and a Details link into a page that no longer exists');
-    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ loop r1 A-2/.test(chatSrc),
+    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ only in a 1:1 chat/.test(chatSrc),
       '★ W-d SHELL (loop r1 A-2): the sheet is 1:1 ONLY — card arm AND opener; a requestFunds in a group/bot never quotes a fee against the group address');
     ok(/&& \/\[1-9\]\/\.test\(String\(rec\.amount\)\)/.test(chatSrc), 'W-d SHELL (loop r1 A-4): a zero-amount request card takes the direct verb, never the sheet (which would hang on the empty-fee quote)');
     ok(/bridge\.send\('ixian:payRequest:' \+ rec\.id\);\s*\},\s*onDone:/.test(chatSrc) && /if \(chatPayReview\) \{ chatPayReview\.setQuote\(/.test(chatSrc)
       && /if \(chatPayCtrl && chatPayId && String\(id\) === chatPayId\) \{[\s\S]{0,400}?if \(st === 'ok'\) \{ c\.done\(\); return; \}[\s\S]{0,120}?if \(st === 'cancel'\) \{ c\.fail\(''\); return; \}[\s\S]{0,600}?if \(st === 'gone'\) \{ c\.fail\(msg \|\|/.test(chatSrc),
       '★ W-d SHELL: Confirm emits the EXISTING ixian:payRequest verb; the setSendQuote push routes to the sheet when no compose is open; payRequestResult resolves it for ITS card id only (loop r1 B-7) — ok/cancel/gone/fail (the signSendResult grammar + the r1 A-1 "gone" = unpayable, never silent)');
-    ok(/closePayReview\(\);\s*\/\/ loop r1 B-3/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
+    ok(/closePayReview\(\);\s*\/\/ and the review of a request/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
       'W-d SHELL (loop r1 B-3/B-2 + r2 R2-1): the screen-ready sweep closes the sheet with the compose, and BOTH no-answer backstops (pay sheet + in-chat compose) sit ABOVE the C# 120 s confirm self-heal — no 30 s path left');
     {
       const homeS2 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
@@ -21075,7 +21074,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        && /\.c-tipsheet__chips \.c-chip \.c-chip__label \{[^}]*text-overflow: ellipsis/.test(ts610)
        && /\.c-tipsheet__chips \.c-chip \.c-chip__label \{[^}]*min-width: 0/.test(ts610),
       '★★ #610 (screenshot 12c): the amount chips can WRAP. `flex: 1 1 0` made every chip\'s hypothetical size zero, so four always "fit" one line and the flex-wrap above could never fire — in de-de the fourth chip ran off the screen and was cut. A layout defect, not a translation-length one');
-    ok(/\.c-tipsheet__payee \{[^}]*font-weight: var\(--font-weight-bold\)/.test(ts610)
+    ok(/\.c-tipsheet__title \{[^}]*font-weight: var\(--font-weight-medium\)/.test(ts610) && /\.c-tipsheet__titleverb \{[^}]*font-weight: var\(--font-weight-regular\)/.test(ts610)
        && /\.c-tipsheet__titleverb \{[^}]*color: var\(--text-neutral-02\)/.test(ts610),
       '★★ #610 (screenshot 12d): the payee NAME and the action VERB are no longer typographically identical. The name was a bare span inheriting the title, so "Testan…oo Trinkgeld geben" read as a repeated label with nothing marking where the name ended');
   }
@@ -24129,7 +24128,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       .map((m) => m[0]).filter((m) => !/=\s*false\s*;$/.test(m));
     ok(onWrites.length === 1 && /returnTo === 'account'/.test(onWrites[0]),
       '★★ L6, THE WIRE: exactly ONE statement can turn contactsFromAccount on, and it DERIVES it from returnTo — the same expression that decides where Back goes, so the rail highlight and the back target cannot disagree. Found: ' + JSON.stringify(onWrites));
-    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
     ok(/catch \(e\) \{[\s\S]{0,500}?contactsFromAccount = false;/.test(oc)
       && oc.indexOf('catch (e)') < oc.indexOf("bridge.send('ixian:cleardetail')"),
       '★ L6: a THROWING mount resets the flag, and the detail column is cleared only after the mount succeeded. Nothing else can turn the flag off, so a failed open would have left the rail claiming Account over a screen with no directory on it — for the life of the document');
@@ -24920,8 +24919,8 @@ console.log('#710: external-link / link glyphs + the Tabler credit');
   ok(!/icon\('arrow-up-right'/.test(sa) && /b\.append\(lab, icon\('external-link', \{ size: 18 \}\)\);/.test(sa)
      && /txActRow\(strings\.viewOnIxiScope \|\| 'View on ixiscope', 'external-link'\)/.test(ws) && (ws.match(/icon\('external-link', \{ size: 20 \}\), iconPosition: 'trailing'/g) || []).length === 1 && !/icon\('arrow-up-right'/.test(ws),
     '★★ #710: "opens outside the app" (About links, both Explorer buttons) is external-link; arrow-up-right is money only (#709 — the #602 class)');
-  ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*\/\/ #146/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
-    '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the #146 world row); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');
+  ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*label: strings\.language \|\|/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
+    '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the Language row with world); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');
   ok(/key: 'creditIcons',\s*fallback: 'Interface icons',\s*source: 'Tabler Icons — tabler\.io\/icons, © Paweł Kuna',\s*licence: 'MIT',/.test(sa)
      && /case 'creditIcons': return strings\.creditIcons \|\| 'Interface icons';/.test(sa)
      && /^  creditIcons: "Interface icons",/m.test(rdF('src/strings/en-us.js')),
@@ -25502,7 +25501,7 @@ console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
      && /private bool handleDevSeedVerb\(string current_url\)/.test(sp) && /current_url\.Equals\("ixian:devseed", StringComparison\.Ordinal\)/.test(sp) && /current_url\.Equals\("ixian:devunseed", StringComparison\.Ordinal\)/.test(sp)
      && /current_url\.Equals\("ixian:devseed:heavy", StringComparison\.Ordinal\)/.test(sp) && /SDevSeed\.seed\(heavy \? "heavy" : "light"\)/.test(sp),   /* ★ Session J: the third verb */
     '★ Seed harness: SettingsPage\'s three #if blocks — the setDevSeed push in onLoad, the Equals-dispatched verb pair, the helper — nothing dev reaches a store build\'s dispatch chain');
-  ok(/devSeed,\s+\/\/ ★ Session I/.test(sa) && /if \(devSeed && \(devSeed\.onSeed \|\| devSeed\.onSeedHeavy \|\| devSeed\.onUnseed\)\) \{/.test(sa)
+  ok(/\n\s+devSeed,\s/.test(sa) && /if \(devSeed && \(devSeed\.onSeed \|\| devSeed\.onSeedHeavy \|\| devSeed\.onUnseed\)\) \{/.test(sa)
      && /devSeed: state\.devSeed \? \{/.test(settings) && /setDevSeed\(status\) \{ state\.devSeed = \{ status: String\(status \|\| ''\) \}; scheduleRebuild\(\); \}/.test(settings)
      && /bridge\.send\('ixian:devseed'\)/.test(settings) && /bridge\.send\('ixian:devseed:heavy'\)/.test(settings) && /bridge\.send\('ixian:devunseed'\)/.test(settings)
      && /devSeed\.onSeedHeavy/.test(sa),
@@ -25813,7 +25812,7 @@ console.log('Session I ③: the premium pass token batch');
      && /margin-top: var\(--bubble-meta-margin-top\);/.test(bub),
     '★ 1a: message-bubble.css reads every bubble dial from its token (padding, radius, line-height × text-scale, both gaps, the meta tail)');
   /* the timestamp: 11px Medium + the DEVICE 12/24-hour cycle */
-  ok(val('bubble-meta-size') === '11px' && val('bubble-meta-line-height') === '14px' && /font-size: var\(--bubble-meta-size\);/.test(bub) && /font-weight: var\(--bubble-meta-weight\);/.test(bub),
+  ok(val('bubble-meta-size') === '11px' && val('bubble-meta-line-height') === '14px' && /font-size: var\(--bubble-meta-size\);/.test(bub) && /font-size: var\(--bubble-meta-size\);[^}]*font-weight: var\(--font-weight-medium\);/.test(bub),
     '★ Damir "reduce the timestamp": the meta is 11/14 Medium (was body-xs 12/16 regular) — measured: TG/WA/ours digits were the SAME 21 px; the " PM" width was the difference');
   {
     const ts = stripCode(rdF('src/components/timestamp.js'));
@@ -25913,7 +25912,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /#1956b2 is the next stronger step/.test(rdF('src/styles/tokens.css')),
     '★ 1d = A: sent blue #2160C2 in both tokens (white text 5.97:1, meta 5.05:1), #1956b2 kept in the comments as the reversal (#735⑥ "reversibly")');
   /* 1e = (a′) Roboto tuned */
-  ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub) && /--bubble-meta-weight: var\(--font-weight-medium, 500\);/.test(light),
+  ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub),
     '★ 1e = (a′): Roboto tuned — bubble tracking −0.2px + Medium meta; the OEM Moto face is unreachable from a WebView (§6 settled by Damir\'s Font-style screenshot), Source Sans 3 stays retired (#226)');
   /* emoji-only = sticker, flags detected */
   {
@@ -25928,16 +25927,15 @@ console.log('Session I ③: the premium pass token batch');
       '★ sticker grammar (#731): an emoji-only message has NO bubble (surface, lift, hairline all off) and its time sits in a canvas chip');
   }
   /* 2 = current avatar + A */
-  /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
-  ok(val('row-name-size') === '16px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
+  ok(val('row-name-size') === '16px' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
-     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
+     && val('tx-name-size') === '15px'
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 · row pad 14 · tx names 15; their weight is the one of every text (pins-calm1/a-weights)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
-    '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
-  ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
-     && /padding: var\(--row-pad-y\) var\(--spacing-12\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--chip-weight\);/.test(rdF('src/styles/components/chip.css')),
+    '★ 2: desktop keeps the #227 sizes (names 14, pad 12) — the desktop block re-points the size tokens');
+  ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /\.c-chatlist-item__name \{[^}]*font-weight: var\(--font-weight-medium\);/.test(rdF('src/styles/components/chatlist-item.css'))
+     && /padding: var\(--row-pad-y\) var\(--spacing-12\);/.test(rdF('src/styles/components/chatlist-item.css')) && /\.c-chip \{[^}]*font-weight: var\(--font-weight-medium\);/.test(rdF('src/styles/components/chip.css')),
     '★ 2: chatlist-item.css and chip.css read the row tokens');
   /* 2b = D */
   {
@@ -26136,11 +26134,10 @@ console.log('Session J: the seven walk fixes · Damir\'s evening rulings · the 
   ok(val('surface-input-on-card', light) === '#ffffff' && val('surface-input-on-card', tok.slice(tok.lastIndexOf('[data-theme="dark"] {'))) === 'var(--neutral-900)',   /* the #150③ pair lives in the SECOND :root / dark pair near the end of the file */
     '★ Damir (Add contact / New group screenshots): --surface-input-on-card is pure white in light (neutral-100 on the neutral-50 card measured 1.02:1 — invisible); dark keeps its inset neutral-900. Reversal = var(--neutral-100)');
   /* row titles one notch over the sub */
-  ok(val('row-title-weight') === 'var(--font-weight-medium, 500)'
-     && /\.c-settings__row-label \{[^}]*font-weight: var\(--row-title-weight\);/.test(stripCssComments(rdF('src/styles/components/settings-shell.css')))
+  ok(/\.c-settings__row-label \{[^}]*font-weight: var\(--font-weight-medium\);/.test(stripCssComments(rdF('src/styles/components/settings-shell.css')))
      && /\.c-settings__row-sub \{ font-weight: var\(--font-weight-regular, 400\); \}/.test(rdF('src/styles/components/settings-shell.css'))
-     && /\.c-chat-info__row-label \{[^}]*font-weight: var\(--row-title-weight\);/.test(stripCssComments(rdF('src/styles/components/chat-info.css'))),
-    '★ Damir ("titles one weight stronger than subtitles, just subtly"): settings + chat-info row labels are Medium via --row-title-weight; the sub is pinned regular so it cannot inherit the notch; reversal = 400');
+     && /\.c-chat-info__row-label \{[^}]*font-weight: var\(--font-weight-medium\);/.test(stripCssComments(rdF('src/styles/components/chat-info.css'))),
+    '★ Damir ("titles one weight stronger than subtitles, just subtly"): settings + chat-info row labels are Medium; the sub is pinned regular so it cannot inherit the notch; reversal = 400');
   /* typed-card buttons are never truncated: the row wraps, the label keeps its width */
   ok(/\.c-tcard__actions \{[^}]*flex-wrap: wrap;/.test(typed) && /\.c-tcard__actions \.c-button \{ flex: 1 1 auto; \}/.test(typed)
      && /\.c-tcard__actions \.c-button \.c-button__label \{ white-space: nowrap; \}/.test(typed) && !/text-overflow: ellipsis/.test(typed.slice(typed.indexOf('.c-tcard__actions'), typed.indexOf('.c-tcard__note'))),
@@ -37013,6 +37010,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
 for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
 for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./pins-scanfix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shown name of a contact at each place; the largest text, the numbers on the chips, the read of a picked file
 for (const m of ['a-address', 'b-payment', 'c-missing-declined', 'd-look']) await (await import(new URL('./pins-lastpolish/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the address sheet, the details of a payment, Missing a payment?, Declined requests
+for (const m of ['a-page', 'b-cs']) await (await import(new URL('./pins-onerow1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // a new message changes one row of the Chats list; Chat info sends only what changed
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -37084,7 +37082,7 @@ for (const m of ['a-address', 'b-payment', 'c-missing-declined', 'd-look']) awai
     '★ CO3/CO4: ContactNewPage answers all three refusals with onRequestResult("0", …) and echoes the checked address on onValidAddress; the shell consumes both');
 
   /* ── CI2: the activity push carries the four-state status + a direction enum, LAST */
-  ok(/sendUiCommand\(this, "addPaymentActivity", transaction\.getTxIdString\(\), tx_type, time, amount\.ToString\(\), confirmed, outgoing \? "out" : "in"\)/.test(cdAD)
+  ok(/rows\.Add\(new\[\] \{ transaction\.getTxIdString\(\), tx_type, time, amount\.ToString\(\), confirmed, outgoing \? "out" : "in" \}\);/.test(cdAD) && /foreach \(string\[\] row in rows\)\s*\{\s*Utils\.sendUiCommand\(this, "addPaymentActivity", row\);/.test(cdAD)
      && /addPaymentActivity\(txid, type, time, amount, confirmed, direction\)/.test(cdShAD) && /function activityStatus\(confirmed\)/.test(cdShAD),
     '★ CI2: ContactDetails pushes the wallet tab\'s four-state status and an in|out direction as the 5th/6th args; the shell maps the status and prefers the direction over the label');
 
@@ -40710,9 +40708,9 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
     const fnW = fn.replace(/\s+/g, ' ');   /* r3 n2: whitespace-normalised, so `File.Exists (path)` cannot walk past the negatives */
     ok(/string file = path;\s*int q = file\.LastIndexOf\("\?t=", StringComparison\.Ordinal\);\s*if \(q > 0\)\s*\{\s*file = file\.Substring\(0, q\);\s*\}/.test(fn)
        && /if \(!File\.Exists\(file\)\) return path;/.test(fn) && /File\.ReadAllBytes\(file\)/.test(fn)
-       && /File\.GetLastWriteTimeUtc\(file\)/.test(fn) && /imageUriCache\[file\] = \(mtime, uri\);/.test(fn)
+       && /File\.GetLastWriteTimeUtc\(file\)/.test(fn) && /imageUriCache\[file\] = \(mtime, bytes\.Length, uri, System\.Diagnostics\.Stopwatch\.GetTimestamp\(\)\);/.test(fn)
        && !/File\s?\.\s?\w+\s?\(\s?path\s?\)/.test(fnW) && !/imageUriCache\s?\.\s?\w+\s?\(\s?path/.test(fnW) && !/imageUriCache\s?\[\s?path\s?\]/.test(fnW)
-       && /if \(imageUriCache\.Count >= ImageUriCacheMax\)\s*\{\s*imageUriCache\.Clear\(\);\s*\}/.test(fn) && /private const int ImageUriCacheMax = \d+;/.test(ut) && core,
+       && /while \(\(imageUriCache\.Count > ImageUriCacheMax \|\| imageUriCache\.Values\.Sum\(e => \(long\)e\.uri\.Length\) > ImageUriCacheChars\)\s*&& imageUriCache\.OrderBy\(e => e\.Value\.at\)\.FirstOrDefault\(\)\.Key is string oldest\)\s*\{\s*imageUriCache\.TryRemove\(oldest, out _\);\s*\}/.test(fn) && /private const int ImageUriCacheMax = \d+, ImageUriCacheChars = [^;]+;/.test(ut) && core,
       '★★ #1086 (Damir: the full-screen call and the call card always showed INITIALS): localStorage.getAvatarPath returns "…/<addr>_128.jpg?t=NN" (Ixian-Core adds a cache-buster by default), and File.Exists on that string is FALSE — so Utils.imageToDataUri handed back the raw path. call.html accepts only data:/http, so it drew initials; shells that accept a path hid the miss on WinUI/Android (iOS resolves no raw path at all — the reason X1 exists). The query is dropped for every file operation and the cache key; nothing reads the query-carrying string as a file; only the "?t=" suffix is cut, so a Windows \\\\?\\ long path survives');
   }
 
@@ -42364,11 +42362,13 @@ for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await impo
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
+for (const m of ['a-weights']) await (await import(new URL('./pins-calm1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // calm1: every text has weight 400 or 500; an unread chat shows by its ink
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the amount, the fee and the other side of a payment; the time of the start block; a tab without a view
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
+await (await import(new URL('./pins-next1/a-edition.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Spixi Next beside Spixi (P188)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -124,7 +124,7 @@ export default async function (h) {
     chatLockOwner: CHAT.includes('private static readonly object chatThumbLock = new object();')
       && (CHAT.match(/lock \(chatThumbLock\)/g) || []).length >= 2 && !/chatThumb(Cache|Order)\s*=[^=]/.test(CHAT.replace(/private static readonly [^;]*chatThumb(Cache|Order) = new [^;]*;/g, '')),
     avatars: UT.includes('internal static void dropImageUris() => imageUriCache.Clear();')
-      && UT.includes('private static readonly ConcurrentDictionary<string, (DateTime mtime, string uri)> imageUriCache'),
+      && UT.includes('private static readonly ConcurrentDictionary<string, (DateTime mtime, long length, string uri, long at)> imageUriCache'),
     html: CTN.includes('foreach (string key in localizedHtmlCache.Keys) {') && CTN.includes('localizedHtmlCache.TryRemove(key, out _);')
       && count(LIFE, 'localizedHtmlCache') === 2
       && SCPM.includes('private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int version, string html)> localizedHtmlCache'),

@@ -58,7 +58,7 @@ export default async function (h) {
   const fam = base ? { fill: /^var\(--surface-[a-z0-9-]+\)$/.test(decl(base.body, 'background') || ''), ink: /^var\(--text-[a-z0-9-]+\)$/.test(decl(base.body, 'color') || ''), hair: /^var\(--outline-width-1\) solid var\(--outline-[a-z0-9-]+\)$/.test(bBorder || '') } : {};
   ok(!!base && !!pill && diffs.length === 0 && !!widthTok(bBorder) && widthTok(bBorder) === widthTok(pBorder) && !/border-block/.test(base.body) && fam.fill && fam.ink && fam.hair
      && decl(base.body, 'border-radius') === 'var(--radius-full)',
-    '★ fixb2 item 1 (#1629 / #1639): the BUILT chat shell\'s `.c-unread-divider` has the date pill\'s radius (radius-full), padding, type (label-xs size / line-height / tracking / semibold), backdrop blur and a FULL border of the same width token (no border-block) — fill a --surface-*, ink a --text-*, hairline an --outline-* role — ' + JSON.stringify({ base: !!base, pill: !!pill, diffs, bBorder, pBorder, fam }));
+    '★ fixb2 item 1 (#1629 / #1639): the BUILT chat shell\'s `.c-unread-divider` has the date pill\'s radius (radius-full), padding, type (label-xs size / line-height / tracking / weight), backdrop blur and a FULL border of the same width token (no border-block) — fill a --surface-*, ink a --text-*, hairline an --outline-* role — ' + JSON.stringify({ base: !!base, pill: !!pill, diffs, bBorder, pBorder, fam }));
 
   /* (2) centred by construction */
   const mg = base ? decl(base.body, 'margin') : null;

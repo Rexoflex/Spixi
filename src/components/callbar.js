@@ -1,31 +1,14 @@
-/**
- * c-callbar — the MINIMISED in-call card (★ #1074, Damir's pick D1: dark call ground in
- * both themes; "below the top bar … a call card, not a full-bleed strip"). In production
- * the native CallPage stage IS the card (a rounded Border below the app's top bar), so
- * this element fills its host edge to edge; the demos float it the same way in CSS.
- * In the demos it sits at --z-60 (DESIGN_SYSTEM.md §2); in production the native stage's
- * ZIndex governs (CallPage.Z_CALL_SURFACE, under the lock).
- * Singleton per host: a re-push mutates the live card in place (no flash).
- *
- * showCallBar({ name, address, avatar, text, startedAt, state, caps, audio,
- *               onReturn, onHangUp, onMute, onSpeaker, host, strings }) → el
- *   startedAt: null — DIALING (C# sends "0" while dialing): no timer, the state line
- *     reads "Calling…". A later re-push with a real startedAt starts the timer in place.
- *   state line: "4:07 · Connected" / "4:07 · Muted" / "Calling…".
- *   text: the C#-localized legacy line ("In call - Maja") — used as the NAME fallback
- *     only when no name was pushed (a demo, an old C# build).
- *   caps  { mute, speaker } — a control renders only when its verb is wired on THIS
- *     platform (no dead buttons, #256/#264). audio { muted, speaker } = C#'s echo: the
- *     buttons show what C# did, never their own guess.
- *   onReturn — OPTIONAL. Wired → the identity region is a real button ("Open call" =
- *     expand). Omitted → it renders inert (audit #257), never a dead control.
- * hideCallBar(host) (#44 free fns)
- */
+/** The small card of a running call while the user is elsewhere in the app. One for each host; another call of
+ * showCallBar changes the card that is there.
+ * showCallBar({ name, address, avatar, text, startedAt, state, caps, audio, onReturn, onHangUp, onMute, onSpeaker,
+ * host, strings }) → el; hideCallBar(host). startedAt null = it still rings on the other side, "Calling…". caps {
+ * mute, speaker } = what this device can do; without it there is no button. audio { muted, speaker } comes from C#
+ * and is what the buttons show. `text` is the sentence of C#, only for a call without a name. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, truncateAddressMiddle } from './avatar.js';
 
-const callBars = new WeakMap(); // host → entry
+const callBars = new WeakMap(); // host → its card
 
 export function formatCallDuration(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -37,14 +20,14 @@ export function formatCallDuration(ms) {
   return (h > 0 ? h + ':' + mm : mm) + ':' + ss;
 }
 
-/** The one state line both call views share: "4:07 · Connected" / "Calling…". */
+/** The line of both views of a call: "4:07 · Connected" or "Calling…". */
 export function callStateLine(startedAt, muted, strings = getStrings()) {
   if (startedAt == null) return strings.callCalling || 'Calling…';
   const t = formatCallDuration(Date.now() - startedAt);
   return t + ' · ' + (muted ? (strings.callMuted || 'Muted') : (strings.callConnected || 'Connected'));
 }
 
-/** A round call-control button. `on` = aria-pressed (a toggle). */
+/** A round button; `on` = aria-pressed. */
 export function callToggle(kind, glyph, label, onClick) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -62,7 +45,7 @@ function applyAudio(entry, strings) {
   const mute = el.querySelector('.c-callctl[data-kind="mute"]');
   if (mute) {
     mute.setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
-    mute.setAttribute('aria-label', strings.callMute || 'Mute');   // #46 r1 MINOR-6: aria-pressed carries the state
+    mute.setAttribute('aria-label', strings.callMute || 'Mute');   // aria-pressed says the state, the label stays
     mute.replaceChildren(icon(audio.muted ? 'microphone-off' : 'microphone', { size: 20 }));
   }
   const spk = el.querySelector('.c-callctl[data-kind="speaker"]');
@@ -75,13 +58,13 @@ export function showCallBar({
   caps = {}, audio = {}, onReturn, onHangUp, onMute, onSpeaker,
   host = document.body, strings = getStrings(),
 } = {}) {
-  const shownName = name || truncateAddressMiddle(address || '') || text;   // the text of a call can hold the nickname as the contact wrote it
+  const shownName = name || truncateAddressMiddle(address || '') || text;   // the sentence of C# can hold the name as the contact wrote it, so it comes last
   const existing = callBars.get(host);
   if (existing) {
     existing.startedAt = startedAt;
     existing.audio = { muted: !!audio.muted, speaker: !!audio.speaker };
     existing.el.querySelector('.c-callbar__name').textContent = shownName;
-    // #46 r1 MINOR-5: a re-push may carry the resolved nick/avatar — refresh both.
+    // The name and the photo can come later.
     const main = existing.el.querySelector('.c-callbar__main');
     if (main && main.tagName === 'BUTTON') {
       main.setAttribute('aria-label', (strings.callOpen || 'Open call') + (shownName ? ', ' + shownName : ''));
@@ -126,14 +109,11 @@ export function showCallBar({
 
   const ctl = document.createElement('div');
   ctl.className = 'c-callbar__controls';
-  /* ★ #1080 F12 (walk C.8, Damir: "the Speaker button on the minimised card is not always responsive"):
-     the toggle sent !entry.audio.X and changed NOTHING on screen until C#'s echo (setCallAudio, broadcast
-     from the pool) came back — so a second tap inside that window sent the SAME value again and the
-     button looked dead. The tap now flips the local state at once (optimistic, like the chat switches);
-     C#'s echo stays the authority and overwrites it (a refused route comes back "off"). */
+  /* The button changes at the tap, because C# answers a moment later and a second tap would send the same again. The
+   * answer of C# (setCallAudio) has the last word. */
   const flip = (key, send) => () => {
     const want = !entry.audio[key];
-    if (send(want) === false) return;   // the shell refused (no live session) — nothing flips (#46 r1)
+    if (send(want) === false) return;   // the page refused: nothing changes
     entry.audio[key] = want;
     applyAudio(entry, strings);
   };
@@ -150,8 +130,7 @@ export function showCallBar({
   el.append(ctl);
 
   host.append(el);
-  /* ★ #1080 (#46 r1): the same backstop as call-screen.js — rAF does not run while the native stage is
-     hidden, and data-open drives the bar's fade-in; whichever fires first opens it. */
+  /* No frames come while C# hides this view, so a timer opens it too. */
   const open = () => { if (el.isConnected && callBars.get(host) && callBars.get(host).el === el) el.dataset.open = ''; };
   requestAnimationFrame(() => requestAnimationFrame(open));
   setTimeout(open, 300);
@@ -160,7 +139,7 @@ export function showCallBar({
     idKey: [name, address, avatar || ''].join('\n') };
   applyAudio(entry, strings);
   entry.timer = setInterval(() => {
-    if (entry.startedAt == null) return;   // dialing — nothing to tick
+    if (entry.startedAt == null) return;   // it still rings: no time
     st.textContent = callStateLine(entry.startedAt, entry.audio.muted, strings);
   }, 1000);
   callBars.set(host, entry);
@@ -173,11 +152,11 @@ export function hideCallBar(host = document.body) {
   callBars.delete(host);
   clearInterval(entry.timer);
   const { el } = entry;
-  if (el.dataset.open === undefined) { el.remove(); return true; } // hidden before it entered
+  if (el.dataset.open === undefined) { el.remove(); return true; } // it goes before it came in
   delete el.dataset.open;
   let removed = false;
   const remove = () => { if (!removed) { removed = true; el.remove(); } };
   el.addEventListener('transitionend', (e) => { if (e.target === el) remove(); });
-  setTimeout(remove, 400); // covers reduced-motion 0ms
+  setTimeout(remove, 400); // with reduced motion the end never comes
   return true;
 }

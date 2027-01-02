@@ -1,17 +1,11 @@
-/**
- * Text-match highlighting for search results (DECISIONS #52).
- * Wraps case-insensitive matches in span.c-highlight, walking TEXT nodes only —
- * structured children (mention/draft spans, icons) survive, and content is never
- * parsed as HTML (XSS-safe: text nodes in, text nodes out).
- *
- * setHighlights(rootEl, query) — query '' / null clears.
- */
+/** Marks what a search found. setHighlights(rootEl, query); '' takes the marks away. It walks TEXT nodes only and
+ * makes text nodes, so other elements stay and nothing is read as HTML. */
 
 export function clearHighlights(rootEl) {
   for (const m of [...rootEl.querySelectorAll('.c-highlight')]) {
     m.replaceWith(document.createTextNode(m.textContent));
   }
-  rootEl.normalize(); // merge the text nodes back together
+  rootEl.normalize(); // joins the text nodes again
 }
 
 export function setHighlights(rootEl, query) {

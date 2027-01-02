@@ -1,5 +1,5 @@
-/* c-settings__ignored: the page "Declined requests" of Account. A file of its own: many modules import settings-shell.js, also those of
- * the chat page, and only this page needs the empty state with its drawings. Styles: soft-sheet.css, settings-shell.css, empty-state.css. */
+/* A file of its own: many pages load settings-shell.js, the chat too, and only this one needs the drawings of the
+ * empty state. Its styles: soft-sheet.css, settings-shell.css, empty-state.css. */
 import { getStrings } from './strings-runtime.js';
 import { createTopbar } from './topbar.js';
 import { createButton, setLoading } from './button.js';

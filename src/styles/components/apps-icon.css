@@ -36,7 +36,7 @@
 
 .c-app-icon__initial {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: 18px;
   user-select: none;
   -webkit-user-select: none;

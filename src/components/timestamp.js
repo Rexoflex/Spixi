@@ -1,41 +1,25 @@
-/**
- * Chat-list timestamp formatting (docs/chat-list-spec.md §3).
- * today → HH:mm (12/24h follows device locale) · yesterday → localized
- * "Yesterday" · 2–6 days → weekday · same year → DD MMM · older → DD MMM YYYY.
- * Locale from document/browser; localized strings arrive via window.SL
- * (i18n plan, ARCHITECTURE.md §7).
- */
+/** Times, dates and sizes of files in the language of the app. In the chats list: today the time, then "Yesterday",
+ * the day of the week, the date, and the year when it is another one. */
 import { getStrings } from './strings-runtime.js';
-/** Locale for every Intl call in the components — document lang, validated.
- *  (audit r2: an invalid BCP-47 lang attr, e.g. "en_US", made every toLocale*
- *  call throw and killed whole-component rendering.) */
+/** The language for every Intl call, from the page. A wrong `lang` would make every call throw, so it is tested. */
 export function docLocale() {
   const lang = document.documentElement.lang;
   if (!lang) return undefined;
   try { Intl.getCanonicalLocales(lang); return lang; } catch { return undefined; }
 }
 
-/** ★ Session I (Damir's premium walk, measured): the DEVICE's 12/24-hour setting.
- *  Every time here used to follow the document LOCALE only, so a phone set to
- *  24-hour with the app in en-us printed "04:42 PM" beside Telegram's and WhatsApp's
- *  "16:42" on the same screen — the three timestamps measure the SAME digit height
- *  (21 px on the Motorola), the extra width of " PM" is what read as "bigger".
- *  C# registers the platform answer as the `hourCycle` custom string ("h23" / "h12";
- *  Android DateFormat.is24HourFormat · iOS the "j" skeleton · desktop the culture's
- *  short-time pattern) and the shell boot copies the carrier onto
- *  <html data-hour-cycle>. Absent (demos, an old exe) = the locale's own default,
- *  byte-identical to before. */
+/** The clock of the DEVICE, 12 or 24 hours. C# sends it ('h23' | 'h12') and the page puts it on <html
+ * data-hour-cycle>; the language alone would show "04:42 PM" on a phone that is set to 24 hours. Without it the
+ * language decides. */
 export function timeOpts(extra) {
   const hc = document.documentElement.dataset.hourCycle;
   const opts = Object.assign({ hour: '2-digit', minute: '2-digit' }, extra || {});
   if (hc === 'h23' || hc === 'h12') opts.hourCycle = hc;
-  /* ★ S9 A-19 (#1245): a 12-hour clock shows "9:05 AM", never "09:05 AM" — `hour: 'numeric'` ONLY when the clock in
-     force is h11 / h12 (the pushed carrier, else the locale's own cycle); a 24-hour clock keeps its 2-digit hour. A
-     caller that passes its own `hour` keeps it. */
+  /* "9:05 AM" and not "09:05 AM"; a clock of 24 hours keeps two digits. An `hour` of the caller stays. */
   if (!(extra && extra.hour) && /^h1[12]$/.test(opts.hourCycle || localeHourCycle())) opts.hour = 'numeric';
   return opts;
 }
-/* the document locale's default hour cycle ('h11' | 'h12' | 'h23' | 'h24' | ''), memoised per locale */
+/* the clock that a language has by itself */
 let hcMemo = null;
 function localeHourCycle() {
   const loc = docLocale() || '';
@@ -51,17 +35,16 @@ function localeHourCycle() {
 
 const CLOCK_SKEW_MS = 60 * 60 * 1000;
 
-/** A day in the future (a sender's clock is wrong) shows its date, never a bare clock time that reads as today.
- *  Shared day-bucket ladder (chat list + conversation separators — single source,
- *  audit DRY finding). `todayLabel` null → caller handles today itself. */
+/** The name of a day, for the list and for the lines between the days in a chat. A day in the future (the sender's
+ * clock is wrong) shows its date: a time alone would look like today. todayLabel null = the caller handles today. */
 export function dayBucketLabel(ts, strings = getStrings(), now = Date.now(), todayLabel = null) {
   const d = new Date(ts);
-  if (isNaN(d)) return ''; // audit r2: invalid ts rendered literal "Invalid Date"
+  if (isNaN(d)) return ''; // no date
   const n = new Date(now);
   const locale = docLocale();
   const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const dayDiff = Math.round((startOfDay(n) - startOfDay(d)) / 86400000);
-  if (dayDiff === 0 || (dayDiff < 0 && d - n < CLOCK_SKEW_MS)) return todayLabel; // today, or a clock that runs a little ahead over midnight
+  if (dayDiff === 0 || (dayDiff < 0 && d - n < CLOCK_SKEW_MS)) return todayLabel; // today, or a clock that is a little fast over midnight
   if (dayDiff === 1) return strings.yesterday || 'Yesterday';
   if (dayDiff > 0 && dayDiff < 7) return d.toLocaleDateString(locale, { weekday: 'long' });
   if (d.getFullYear() === n.getFullYear()) {
@@ -72,17 +55,14 @@ export function dayBucketLabel(ts, strings = getStrings(), now = Date.now(), tod
 
 export function formatChatTimestamp(ts, strings = getStrings(), now = Date.now()) {
   const bucket = dayBucketLabel(ts, strings, now, null);
-  if (bucket !== null) return bucket; // incl. '' for invalid ts (audit r2)
+  if (bucket !== null) return bucket; // '' too, for no date
   return new Date(ts).toLocaleTimeString(docLocale(), timeOpts());
 }
 
-/**
- * Absolute timestamp for transaction rows (docs/tx-row-spec.md): "20 Mar, 9:15".
- * Device locale for month + 12/24h; no ticker — absolute dates don't go stale.
- */
+/** The time of a transaction, "20 Mar, 9:15". It never gets old, so nothing has to write it anew. */
 export function formatTxTimestamp(ts, now = Date.now()) {
   const d = new Date(ts);
-  if (isNaN(d)) return ''; // audit r2
+  if (isNaN(d)) return ''; // no date
   const locale = docLocale();
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
   const date = d.toLocaleDateString(locale, sameYear
@@ -92,22 +72,17 @@ export function formatTxTimestamp(ts, now = Date.now()) {
   return date + ', ' + time;
 }
 
-let activeStop = null; // single shared ticker — starting a new one stops the previous
+let activeStop = null; // one at a time: a new one stops the last
 
-/**
- * One shared scheduler (not per-row timers): fires `cb` every minute while the
- * page is visible (today-times may change), at midnight rollover
- * (re-classification of every row), and immediately when the document becomes
- * visible again (timers are skipped/suspended while hidden). Ticks are aligned
- * to the minute boundary. Returns a stop function.
- */
+/** One clock for all times on the page: calls `cb` each minute while the page is visible, at midnight, and when the
+ * page shows again, because timers stand still while it is hidden. Returns a function that stops it. */
 export function startTimestampTicker(cb) {
   if (activeStop) activeStop();
 
   let minuteTimeout, minuteInterval, midnightTimer;
   const tick = () => { if (!document.hidden) cb(); };
 
-  // align to the next minute boundary, then every 60s
+  // from the next full minute on
   minuteTimeout = setTimeout(() => {
     tick();
     minuteInterval = setInterval(tick, 60000);
@@ -134,11 +109,8 @@ export function startTimestampTicker(cb) {
   return stop;
 }
 
-/* ★★ #1103 — "last seen …" for the chat header and chat info (session 1 part 2).
- * `epochSec` = the contact's last sighting as LOCAL Unix seconds (C# PresenceDisplay.lastSeenEpoch; 0 / '' / bad →
- * '' = unknown, the line shows nothing — Damir). The sighting is a presence keepalive (every 100 s) or a message's
- * creation time, so it is accurate to ±~2 min. #1113 (Damir, after #1109): NO dates or days, three words only —
- * "just now" (< 1 h) · "recently" (< 7 days) · "a long time ago". A future time (clock skew) reads as "just now". */
+/* "Last seen" of a contact, in three steps: under an hour, under 7 days, longer ago. `epochSec` comes from C#
+ * (PresenceDisplay.lastSeenEpoch); 0 or nothing = not known = ''. A time in the future counts as now. */
 export function formatLastSeen(epochSec, strings = getStrings(), now = Date.now()) {
   const sec = Number(epochSec);
   if (!Number.isFinite(sec) || sec <= 0) return '';
@@ -148,22 +120,18 @@ export function formatLastSeen(epochSec, strings = getStrings(), now = Date.now(
   return strings.lastSeenLongAgo || 'last seen a long time ago';
 }
 
-/** ★ S11 F4 (#1263): moved here from shared-items.js (a pure formatter; this module owns no stylesheet).
- *  0 → '' · 512 B · 12 KB · 3.4 MB · 1.2 GB (one decimal under 10, the locale's decimal mark; binary steps, the
- *  convention of every file manager the app sits beside).
- *  ★ S20 Q (#1376): the UNITS are localised (strings unitB / unitKB / unitMB / unitGB, English fallback); the optional
- *  `strings` argument follows the components' rule (default = the active window.SL). */
+/** The units of a size, in the language of the app: 512 B, 12 KB, 3.4 MB. 0 gives ''; steps of 1024. */
 function sizeUnits(strings) {
   return [strings.unitB || 'B', strings.unitKB || 'KB', strings.unitMB || 'MB', strings.unitGB || 'GB'];
 }
-/* the step a byte count lands on: { v (the scaled value), u (0 B · 1 KB · 2 MB · 3 GB) } */
+/* which unit: { v, u } with u 0 B, 1 KB, 2 MB, 3 GB */
 function sizeStep(b) {
   let v = b; let u = 0;
   while (v >= 1024 && u < 3) { v /= 1024; u += 1; }
   return { v, u };
 }
 function sizeNumber(v, u) {
-  try { return new Intl.NumberFormat(docLocale(), { maximumFractionDigits: u === 0 || v >= 10 ? 0 : 1 }).format(v); }   // (#46 r1 B7) the locale's decimal mark
+  try { return new Intl.NumberFormat(docLocale(), { maximumFractionDigits: u === 0 || v >= 10 ? 0 : 1 }).format(v); }
   catch (e) { return u === 0 ? String(Math.round(v)) : (v < 10 ? v.toFixed(1) : String(Math.round(v))); }
 }
 export function formatFileSize(bytes, strings = getStrings()) {

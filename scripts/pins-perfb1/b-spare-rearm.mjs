@@ -95,7 +95,7 @@ export default async function (h) {
   const ask = body(SCP, 'public static bool askSpareRearmFlush(bool appLockUp)');
   const a = {
     askRule: /^\{\s*lock \(preloadLock\)\s*\{\s*if \(!SpareRearmRules\.asksFlush\(SpixiFlags\.SpareRearm, spareRearmPending, spareRearmFlushAsked, appLockUp \|\| modalOverlayOp != null \|\| isLockStaging\(\), App\.isInForeground\)\)\s*\{\s*return false;\s*\}\s*spareRearmFlushAsked = true;\s*return true;\s*\}\s*\}$/.test(ask),
-    tickRaisesTheExistingFlag: /if \(SpixiContentPage\.askSpareRearmFlush\(appLockUp\(\)\)\)\s*\{\s*UIHelpers\.shouldRefreshContacts = true;\s*\}\s*if \(UIHelpers\.shouldRefreshContacts\)\s*\{\s*loadChats\(\);/.test(HP)
+    tickRaisesTheExistingFlag: /if \(SpixiContentPage\.askSpareRearmFlush\(appLockUp\(\)\)\)\s*\{\s*UIHelpers\.shouldRefreshContacts = true;\s*\}\s*if \(UIHelpers\.shouldRefreshContacts\)\s*\{\s*UIHelpers\.shouldRefreshContacts = false;\s*try\s*\{\s*loadChats\(\);/.test(HP)
       && treeCount(/\baskSpareRearmFlush\(/g) === 2,
   };
   ok(F(a).length === 0,

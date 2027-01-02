@@ -1,24 +1,9 @@
-/**
- * c-callin — incoming voice call (★ #1074 premium, Damir's pick A/C/E): the caller's
- * colour behind them (photo blurred, or the identity hue), "🔒 End-to-end encrypted",
- * a large avatar with a ring pulse, then Decline / Accept. Above them two quiet
- * actions, each rendered only when its verb is wired on THIS platform:
- *   Silence — stop the LOCAL ring (the caller keeps ringing; the ring timeout stands)
- *   Message — decline with a short chat message (3 presets + write your own)
- * Rides the overlay stack at the call layer (z-60). Desktop: a centered card (CSS).
- *
- * showIncomingCall({ host, caller: { name, address, avatar }, sub,
- *                    onAccept, onDecline, onIgnore, ignore,
- *                    onSilence, onDeclineMessage, strings }) → el
- *   onDeclineMessage(text) — omitted → no "Message" button (no dead controls).
- *   onSilence()            — omitted → no "Silence" button.
- *   ignore: false — production (Batch A, Damir): no Ignore action and no Esc/scrim
- *     dismiss — no local-dismiss verb exists, C# keeps ringing. Default true (demos).
- * updateIncomingCall(el, { silenced }) — C#'s echo: Silence turns into a disabled
- *   "Silenced" (the ring really stopped).
- * hideIncomingCall(el) — bridge hook (peer hung up before an answer); also closes
- *   an open decline-message sheet.
- */
+/** An incoming call: who calls, Accept and Decline, and the two quiet ways Silence (only here; the other side still
+ * hears it ring) and Message (declines with a short text). On a desktop a card.
+ * showIncomingCall({ host, caller, sub, onAccept, onDecline, onIgnore, ignore, onSilence, onDeclineMessage, strings
+ * }) → el; a button without its function is not there. The app passes ignore: false: nothing but the buttons ends
+ * the call, because C# goes on ringing. updateIncomingCall(el, { silenced }) is the answer of C#;
+ * hideIncomingCall(el) when the other side hung up. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, truncateAddressMiddle } from './avatar.js';
@@ -26,7 +11,7 @@ import { openOverlay, dismissOverlay, setOverlayOpts, isOverlayOpen } from './ov
 import { createSheet } from './sheet.js';
 import { createCallBackdrop, createE2eChip } from './call-screen.js';
 
-const sheets = new WeakMap();   // ring el → its open decline-message sheet
+const sheets = new WeakMap();   // the call → its open sheet with the message
 
 export function showIncomingCall({
   host,
@@ -61,7 +46,7 @@ export function showIncomingCall({
   const id = document.createElement('div');
   id.className = 'c-callin__identity';
   const avatarWrap = document.createElement('span');
-  avatarWrap.className = 'c-callin__avatar'; // pulse rings live here
+  avatarWrap.className = 'c-callin__avatar'; // the rings move here
   avatarWrap.append(createAvatar({
     src: caller.avatar, name: caller.name, address: caller.address, size: 112,
   }));
@@ -74,7 +59,7 @@ export function showIncomingCall({
   id.append(avatarWrap, name, subEl);
   card.append(id);
 
-  let acted = false; // one outcome per ring — every outcome latches
+  let acted = false; // one answer for each call
   const act = (fn) => () => {
     if (acted) return;
     acted = true;
@@ -83,7 +68,7 @@ export function showIncomingCall({
     if (fn) fn();
   };
 
-  // quiet row: Silence · Message (each only when wired)
+  // the quiet row
   const quick = document.createElement('div');
   quick.className = 'c-callin__quick';
   if (typeof onSilence === 'function') {
@@ -97,11 +82,10 @@ export function showIncomingCall({
     s.append(t);
     s.addEventListener('click', () => {
       if (acted || s.disabled) return;
-      // #46 r1 NIT-11: move focus to Accept BEFORE disabling — a disabled focused
-      // button drops focus to <body>, outside the alertdialog.
+      // The focus goes to Accept first: a button that is off would drop it out of the dialog.
       const acc = el.querySelector('.c-callin__circle[data-kind="accept"]');
       if (acc && document.activeElement === s) acc.focus({ preventScroll: true });
-      s.disabled = true;           // one tap; C#'s echo (updateIncomingCall) keeps it that way
+      s.disabled = true;           // one tap; C# answers with updateIncomingCall
       onSilence();
     });
     quick.append(s);
@@ -157,14 +141,11 @@ export function showIncomingCall({
   action('decline', 'phone-end', strings.decline || 'Decline', onDecline);
   if (ignore) action('ignore', 'bell-off', strings.ignore || 'Ignore', onIgnore);
   action('accept', 'phone', strings.accept || 'Accept', onAccept);
-  // freeze audit: overlay autofocus took the FIRST focusable = Decline — a
-  // reflexive Enter while ringing killed the call. APG: focus the safe action.
+  // The focus starts on Accept: with Decline an Enter by habit would end the call.
   actions.querySelector('[data-kind="accept"]').dataset.autofocus = '';
   card.append(actions);
   el.append(card);
-  // a tap on the ring while the decline sheet is up = cancel the sheet (it is the dim).
-  // #46 r1 NIT-12/MINOR-8: capture on the WHOLE ring (the desktop dim around the card
-  // too), and only while the sheet is really open — not during its exit fade.
+  // While the sheet is open, a tap on the call closes the sheet. Only while it is really open, not while it fades.
   el.addEventListener('click', (e) => {
     const sh = sheets.get(el);
     if (!sh || !isOverlayOpen(sh)) return;
@@ -173,9 +154,8 @@ export function showIncomingCall({
     closeDeclineSheet(el);
   }, true);
 
-  // Esc / scrim = the QUIETEST outcome (ignore) — never auto-declines. With
-  // ignore:false there is no quiet outcome, so Esc/scrim dismiss is disabled.
-  // data-silent (freeze audit): a REMOTE hang-up must not report onIgnore.
+  // Esc and a tap outside do the quietest thing (ignore) and never decline; without `ignore` they do nothing.
+  // data-silent: the other side hung up, which is not "ignore".
   setOverlayOpts(el, { host, lightDismiss: ignore, escDismiss: ignore, onDismiss: () => {
     if (!acted && el.dataset.silent === undefined) {
       acted = true;
@@ -186,7 +166,7 @@ export function showIncomingCall({
   return el;
 }
 
-/** C#'s echo of the local controls on the ring. */
+/** The answer of C# to Silence. */
 export function updateIncomingCall(el, { silenced = false, strings = getStrings() } = {}) {
   if (!el) return;
   const s = el.querySelector('.c-callin__pill[data-kind="silence"]');
@@ -201,18 +181,15 @@ export function updateIncomingCall(el, { silenced = false, strings = getStrings(
   }
 }
 
-/** Bridge hook: caller hung up before an answer — drop the overlay SILENTLY
- *  (no onIgnore; see data-silent above), and any decline-message sheet with it. */
+/** The other side hung up: closes without onIgnore, and the sheet with it. */
 export function hideIncomingCall(el) {
   closeDeclineSheet(el);
   el.dataset.silent = '';
   dismissOverlay(el);
 }
 
-/* ——— decline with a message ——————————————————————————————————————————————————
- * Three presets + write your own. The text goes to C# as the decline verb's payload
- * and is sent as ONE normal chat message (the composer's path) — the sheet says so.
- * Max length mirrors VoIPManager.DECLINE_MESSAGE_MAX. */
+/* ——— declining with a message ——— Three texts, or one of your own. C# sends it as a normal chat message. The
+ * longest one is the same as VoIPManager.DECLINE_MESSAGE_MAX. */
 export const DECLINE_MESSAGE_MAX = 500;
 
 function closeDeclineSheet(ringEl) {
@@ -233,14 +210,14 @@ export function declinePresets(strings = getStrings()) {
 
 function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
   const prev = sheets.get(ringEl);
-  if (prev && isOverlayOpen(prev)) return;   // #46 r1 MINOR-8: a closing sheet does not block a re-open
+  if (prev && isOverlayOpen(prev)) return;   // a sheet that still closes does not stop a new one
   if (prev) sheets.delete(ringEl);
   const content = document.createElement('div');
   content.className = 'c-declinemsg';
 
   const sub = document.createElement('p');
   sub.className = 'c-declinemsg__sub';
-  // split/join, not String.replace: a nick holding "$&" must not expand (#288 lesson)
+  // split and join: a "$&" in a name would be read as a command by replace()
   sub.textContent = (strings.declineMsgSub || '{name} gets it as a normal chat message.').split('{name}').join(name);
   content.append(sub);
 
@@ -265,7 +242,7 @@ function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
     list.append(b);
   });
 
-  // write your own: a row that turns into a field + Send
+  // your own text: the row becomes a field
   const write = document.createElement('button');
   write.type = 'button';
   write.className = 'c-declinemsg__opt c-declinemsg__write';
@@ -305,8 +282,7 @@ function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
     content,
     host,
     onDismiss: () => {
-      // #46 r2 MINOR-5: only the CURRENT sheet clears the ring's dim — an older sheet that
-      // finishes fading after a re-open must not undim the ring under the new one
+      // only the newest sheet counts: an older one that still fades must not touch the call
       if (sheets.get(ringEl) === sh) {
         sheets.delete(ringEl);
         delete ringEl.dataset.sheet;
@@ -316,9 +292,8 @@ function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
   });
   sh.classList.add('c-declinemsg-sheet');
   sheets.set(ringEl, sh);
-  /* The ring sits at the call layer (z-60), ABOVE the overlay scrim (z-40), so the sheet
-   * rides above the ring (call-overlay.css) and the ring dims ITSELF ([data-sheet]); a tap
-   * on the dimmed ring closes the sheet — the scrim under the ring cannot be reached. */
+  /* The call stands above the usual dark layer, so the sheet stands above the call and the call darkens itself; a
+   * tap on it closes the sheet. */
   ringEl.dataset.sheet = '';
   openOverlay(sh);
 }

@@ -2,30 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Contact</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (mirrors --surface-screen light/dark)
-     so the page doesn't flash white while tokens.css + the bundle load. */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -36,64 +30,53 @@
 <link rel="stylesheet" href="../styles/components/topbar.css">
 <link rel="stylesheet" href="../styles/components/avatar.css">
 <link rel="stylesheet" href="../styles/components/badge.css">
-<link rel="stylesheet" href="../styles/components/overlay.css"><!-- c-modal (delete-history / remove-contact confirms) + c-sheet -->
-<link rel="stylesheet" href="../styles/components/txlist-item.css"><!-- payments accordion rows -->
+<link rel="stylesheet" href="../styles/components/overlay.css"><!-- the questions before a deletion, and the sheets -->
+<link rel="stylesheet" href="../styles/components/txlist-item.css"><!-- the rows of the payments -->
 <link rel="stylesheet" href="../styles/components/chat-info.css">
-<link rel="stylesheet" href="../styles/components/contacts-shell.css"><!-- ★ C17 (Session AD): createPendingContact (.c-contacts-pending / __footer) for a request-sent contact -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
-<link rel="stylesheet" href="../styles/components/search-field.css"><!-- #251: group-surface member filter (≥8 members) -->
-<link rel="stylesheet" href="../styles/components/member-sheet.css"><!-- #251: member identity sheet (roster row tap) -->
-<link rel="stylesheet" href="../styles/components/wallet-receive.css"><!-- the family of openAddressSheet -->
-<link rel="stylesheet" href="../styles/components/media-viewer.css"><!-- #334: avatar tap → full-size viewer (chat-info hero) -->
-<link rel="stylesheet" href="../styles/components/toast.css"><!-- N55: request-sent toast -->
-<link rel="stylesheet" href="../styles/components/message-menu.css"><!-- ★★ spec §4: openRemoveContactSheet lives here (.c-remove-contact / .c-delete-chat) — without it the sheet opens UNSTYLED, the W-h lesson -->
-<!-- ★★ L1 (#640): the money compose moved IN-SHELL. Both stylesheets are needed
-     together — contact-row.css is wallet-send's row atom (the W-j companion rule) and
-     the W-h gate catches a miss. Without them the takeover opens UNSTYLED. -->
-<link rel="stylesheet" href="../styles/components/contact-row.css"><!-- W-j: wallet-send's row atom (companion stylesheet) -->
+<link rel="stylesheet" href="../styles/components/contacts-shell.css"><!-- the page for a contact whose answer is missing -->
+<link rel="stylesheet" href="../styles/components/search-field.css"><!-- the search in a list of 8 members or more -->
+<link rel="stylesheet" href="../styles/components/member-sheet.css"><!-- the sheet of a member -->
+<link rel="stylesheet" href="../styles/components/wallet-receive.css"><!-- the address sheet -->
+<link rel="stylesheet" href="../styles/components/media-viewer.css"><!-- a tap on the photo opens the viewer -->
+<link rel="stylesheet" href="../styles/components/toast.css"><!-- the message "Request sent" -->
+<link rel="stylesheet" href="../styles/components/message-menu.css"><!-- the sheet "Remove contact" has its style in here -->
+<!-- Pay, as a screen over this page. Its contact row has a file of its own, and both are needed. -->
+<link rel="stylesheet" href="../styles/components/contact-row.css"><!-- the contact row of Pay -->
 <link rel="stylesheet" href="../styles/components/wallet-send.css">
-<link rel="stylesheet" href="../styles/components/illo.css"><!-- ★ S17 F (#46 r3 MINOR-3): the moment art's motion -->
-<link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- ★ S17 F (#1340): the first-payment moment -->
-<!-- ★★ THE W-h GATE CAUGHT THESE TWO, and it was right: openRequestSheet renders
-     .c-tipsheet (no hyphen — tip-sheet.js) with a .c-chip amount row, so the Request sheet
-     would have opened UNSTYLED. Two stylesheets for one opener is the miss the gate is for. -->
-<link rel="stylesheet" href="../styles/components/tip-sheet.css"><!-- openRequestSheet (#139 amount sheet) -->
-<link rel="stylesheet" href="../styles/components/chip.css"><!-- its amount chips -->
-<link rel="stylesheet" href="../styles/components/shared-items.css"><!-- ★★ #1106: the shared media / files / links section + its "See all" cover -->
-<link rel="stylesheet" href="../styles/components/file-tile.css"><!-- ★ S20G Q-1 / B-5: chat info › Files rows lead with the shared file type tile (createKindTile) -->
+<link rel="stylesheet" href="../styles/components/illo.css"><!-- the movement of the drawing in that sheet -->
+<link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- the explanation sheet before the first payment -->
+<!-- the sheet for a request, and its row of amounts -->
+<link rel="stylesheet" href="../styles/components/tip-sheet.css"><!-- the sheet for an amount -->
+<link rel="stylesheet" href="../styles/components/chip.css"><!-- its chips -->
+<link rel="stylesheet" href="../styles/components/shared-items.css"><!-- what was shared, and the screen "See all" -->
+<link rel="stylesheet" href="../styles/components/file-tile.css"><!-- the file tile at the start of a file row -->
 <link rel="stylesheet" href="../styles/agent.css">
 <link rel="stylesheet" href="../styles/components/soft-sheet.css">
 
 <style>
-  /* Production shell: fill the WebView. contact_details.html is loaded by the C#
-     ContactDetails page (PUSHED, not a home tab) — the c-chat-info panel provides
-     its own topbar (variant 'view') with a back button, so no separate chrome. */
+  /* The page fills the WebView. C# loads it as ContactDetails, for a contact, a group or a room; the panel
+     (chat-info.js) has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #contact-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #contact-root > * { flex: 1; min-height: 0; }
-  /* ★★ L1 (#640): the money compose cover — the SAME grammar chat.html uses for its
-     in-chat send (.chat-send-takeover); its review sheet (z-40) and Max modal (z-50)
-     render on top. One class name per shell, so a rule can never leak between them. */
+  /* The screen to pay, over the whole page; its review and its questions open above it. The name differs from the one
+     in chat.html, so that no rule works in both. */
   .cd-send-takeover {
     position: fixed; inset: 0; z-index: var(--z-30, 30);
     background: var(--surface-screen);
     display: flex; flex-direction: column;
   }
-  .cd-send-takeover__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }   /* ★ Session J: a flex column, so the money CTA can ride the bottom edge (home.html's .wallet-takeover__body, same reason) */
+  .cd-send-takeover__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }   /* a column, so that the button at the bottom reaches the edge */
   .cd-send-takeover__body > .c-wallet-send { flex: 1 0 auto; }
-  /* ★★ #1106: the shared items "See all" cover — the same cover grammar as the money compose */
+  /* "See all" of what was shared, over the whole page as well */
   .cd-shared-takeover {
     position: fixed; inset: 0; z-index: var(--z-30, 30);
     background: var(--surface-screen);
     display: flex; flex-direction: column;
   }
   .cd-shared-takeover > .c-shared-list { flex: 1; min-height: 0; }
-  /* Boot state: shown until the FIRST coalesced commit lands, so we never paint an
-     empty panel that flashes to filled ~120ms later (the flicker fix). A lightweight
-     centered spinner — replaced wholesale by the real panel on first render. */
-  /* ★ A8 (Batch A 2026-08-24): the boot skeleton — hero disc + three rows, the shape
-     of the panel to come; the same neutral wash + slow shimmer chat-info.css uses. */
+  /* Until the first data is there the page shows the shape of the panel in grey, so that no empty panel flashes. */
   .contact-boot { display: flex; flex-direction: column; gap: var(--spacing-16); padding: var(--spacing-24) var(--spacing-16); }
   .contact-boot__hero { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-12); padding-block: var(--spacing-16); }
   .contact-boot__disc { width: 80px; height: 80px; border-radius: var(--radius-full); background: var(--surface-neutral-02); }
@@ -101,10 +84,8 @@
   .contact-boot__dot { flex: none; width: var(--size-avatar-40); height: var(--size-avatar-40); border-radius: var(--radius-full); background: var(--surface-neutral-02); }
   .contact-boot__line { height: 14px; border-radius: var(--radius-full); background: var(--surface-neutral-02); }
   .contact-boot__disc, .contact-boot__dot, .contact-boot__line { animation: contact-boot-shimmer 1.4s var(--easing-standard) infinite; }
-  /* ★★ Item 6 (Damir, decision 9): CROSSFADE the skeleton into the content — the
-     skeleton fades OUT as the real panel fades IN, in the same box, not a per-row
-     swap and not a hold-then-snap. Both children share one grid cell for the length
-     of the fade; the root goes back to its flex column the moment it ends. */
+  /* The grey shape fades out while the panel fades in. Both stand in one grid cell for that time; after it the column
+     is back. */
   #contact-root.is-crossfading { display: grid; }
   #contact-root.is-crossfading > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
   #contact-root.is-crossfading > .contact-boot { pointer-events: none; }
@@ -116,43 +97,35 @@
   }
   @keyframes contact-boot-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { .contact-boot__disc, .contact-boot__dot, .contact-boot__line { animation: none; } }
-  /* N27 (#367): the blocking-group list inside the remove-blocked modal.
-     max-height + scroll (loop MAJOR M1): many groups scroll in the LIST. */
+  /* The groups that stand in the way of a removal: a long list scrolls in itself. */
   .cd-remove-blocked {
     margin: var(--spacing-8) 0 var(--spacing-12);
     padding-inline-start: var(--spacing-24);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
     max-height: 40vh;
     overflow-y: auto;
   }
   .cd-remove-blocked li { margin-block: var(--spacing-4); overflow-wrap: anywhere; }
-  /* Unit 6 (#247): desktop pane hosting. C# pushes setPaneMode('1'|'2') pre-present:
-       '1' = the detail slot (no conversation open) — the body content caps at the demo
-             grammar 640, title bar spans full width (#245b pattern);
-       '2' = the 360px column beside the open conversation — hairline divider on its
-             leading edge (the col-1 case reuses the home shell's right-edge hairline,
-             so no double line; the 640 cap is inert at pane width). */
+  /* In two panes (setPaneMode): '1' = in the place of the chat, where the content has at most 640 px in the middle and
+     the title bar the whole width; '2' = the narrow column beside the open chat, with a line at its edge. For '1' the
+     line of the home page is there already. */
   body[data-pane] .c-chat-info__body { max-width: 640px; margin-inline: auto; width: 100%; }
     body[data-pane="2"] { border-inline-start: 1px solid var(--outline-neutral-03); }
-  /* ★ #1202 (a) (Damir 2026-10-05, dark "Show all"): the two covers are position: fixed; inset: 0 — they paint OVER the
-     body's pane-2 hairline above (light hid the miss: the cover's surface met the chat's in contrast). In pane 2 each
-     cover carries the SAME line on its own leading edge; outside pane 2 nothing changes. */
+  /* Both screens over the page would paint over that line, so each has the same one. */
   body[data-pane="2"] .cd-shared-takeover,
   body[data-pane="2"] .cd-send-takeover { border-inline-start: 1px solid var(--outline-neutral-03); }
 </style>
 </head>
 <body>
   <div id="sl-carriers" hidden aria-hidden="true">
-    <!-- ★ Session I: the DEVICE 12/24-hour setting ("h23" / "h12"), registered by HomePage
-         at boot (Utils.deviceHourCycle) — the shell boot below copies it onto <html
-         data-hour-cycle> and every time format (timestamp.js timeOpts) follows it. -->
+    <!-- The 12 or 24 hour setting of the device ("h12" or "h23"), registered by HomePage. The script below puts it on
+         the html element, and every time text follows it (timestamp.js, timeOpts). -->
     <span id="sl-hourcycle">*SL{hourCycle}</span>
   </div>
   <script>(function(){var e=document.getElementById('sl-hourcycle');var t=e?e.textContent.trim():'';if(t==='h23'||t==='h12')document.documentElement.dataset.hourCycle=t;})();</script>
   <div id="contact-root">
-    <!-- ★ A8 (Batch A 2026-08-24): the boot cover is a SKELETON of the panel (hero disc
-         + three rows), not a lone spinner — the shape of what is coming. role=status +
-         aria-busy for AT; the first coalesced commit swaps it for the filled panel. -->
+    <!-- The shape of the panel in grey until the first data is there. role=status and aria-busy tell a screen reader
+         that it loads. -->
     <div class="contact-boot" role="status" aria-label="Loading" data-sl-aria="loading" aria-busy="true">
       <div class="contact-boot__hero" aria-hidden="true"><span class="contact-boot__disc"></span><span class="contact-boot__line" style="width:46%"></span></div>
       <div class="contact-boot__row" aria-hidden="true"><span class="contact-boot__dot"></span><span class="contact-boot__line" style="width:62%"></span></div>
@@ -163,125 +136,56 @@
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="../demo/spixi.iife.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Contact-details / chat-info shell — the redesigned 1:1 contact
-   * surface wired to the REAL C# MAUI bridge (native.js in the bundle). Reached
-   * by tapping a 1:1 chat header (SingleChatPage emits ixian:details → C# pushes
-   * ContactDetails, which loads this file). ONE component (createChatInfo) also
-   * powers the in-chat GROUP info takeover (src/shells/chat.html).
-   *
-   * ARCHITECTURE §5 / bridge-audit-A §2 (ContactDetails.xaml.cs).
-   * ⚠ NO LONGER "zero C# change": ★★ L1 (#640) routes the money composes here. The
-   * verbs are not new to the app — they are the SAME three SingleChatPage answers —
-   * but ContactDetails.xaml.cs now answers them too, and declares setCaps.
-   *
-   * Contract (verified ContactDetails.xaml.cs):
-   *   C#→JS: setPaneMode('1'|'2') [#247 desktop pane, pre-present]
-   *          · setContext('chat'|'contact') [#248 entry-dependent title/actions]
-   *          · showCallButton() [★ #591: reveal the Call action — codecs + Approved]
-   *          · setGroupInfo(count, blind, admin, notifications, owner) +
-   *            clearMembers/addMember(addr, nick, avatar, role) [#248 group surface]
-   *          · setAddress(addr) · setNickname(nick) [every sec] · setAvatar(path)
-   *          ["" = none] · showIndicator("true"|"false") · clearRecentActivity()
-   *          · addPaymentActivity(txid, type, time, amount, confirmed)  (5-arg;
-   *          type = LOCALIZED "Sent"/"Received"; confirmed "true"|"error")
-   *          · [★★ L1 #640] setCaps('composeSend,composeRequest') ·
-   *            setSendQuote(addr, amount, fee, balance, max, error) ·
-   *            signSendResult('ok'|'cancel'|'fail', message).
-   *   JS→C#: ixian:onload · ixian:back · ixian:remove (remove contact) ·
-   *          ixian:removehistory · ixian:chat ·
-   *          [★★ L1 #640] ixian:signSend:<addr>:<amount> · ixian:feeQuery:<addr>:<amount>
-   *          · ixian:sendrequest:<addr>:<amount> — the money composes, IN-SHELL. They
-   *          REPLACE ixian:request / ixian:send, which pushed the legacy
-   *          WalletReceivePage / WalletSendPage; both pages are deleted.
-   *          ixian:txdetails:<txid> · ixian:userdefinednick:<nick> ·
-   *          [#248 group] ixian:leave · ixian:en/disableNotifications ·
-   *          ixian:kick:<addr> · ixian:ban:<addr> (all forwarded by ContactDetails,
-   *          mirroring the SingleChatPage handlers).
-   *
-   * CONTEXT CHOICE (Damir 2026-07-08 — revises #142): context 'contact', kind
-   *   'contact'. The contact-details page now shows the "Contact details" title +
-   *   a leading "Message" button (ixian:chat → opens/pops the conversation) AND
-   *   keeps BOTH destructive actions — the component was un-gated so context
-   *   'contact' renders "Delete chat history" (ixian:removehistory) alongside
-   *   "Remove contact" (ixian:remove). ixian:chat pushes SingleChatPage when
-   *   reached from the contacts list, or pops back when opened from a chat header
-   *   (customChatBtn) — same "open conversation" outcome either way.
-   *
-   * UPDATE CHURN: C#'s updateScreen() re-pushes setNickname + setAvatar +
-   *   showIndicator EVERY SECOND, and clears + re-adds the WHOLE tx list every
-   *   second. A naive rebuild-per-push would wipe an in-progress nickname edit,
-   *   the open payments accordion, and scroll position every tick. So pushes are
-   *   coalesced (settle timer) and the panel is rebuilt ONLY when the meaningful
-   *   state (name / address / tx set) actually CHANGES — and never while a
-   *   nickname edit is open. The avatar rebuilds once when it resolves; PRESENCE
-   *   deliberately does NOT rebuild — it flips at the poll cadence, so it is
-   *   applied with a targeted toggle instead (A4/#302, setChatInfoPresence) and is
-   *   only re-seeded into stateSig so a rebuild from another cause keeps it.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page of a contact, a group or a room (ContactDetails.xaml.cs). C# looks at name, photo, presence and payments
+     with each tick (2 s) and sends what has changed, one push after the other; after a load it sends all. So the
+     pushes are collected (scheduleCommit), and the panel is made anew only when something that it shows has changed
+     (stateSig), never while the name is being edited: otherwise the edit, an open list and the scroll position would be
+     lost. Presence changes in place (setChatInfoPresence).
+     ⚠ No key here: Pay only proposes, C# asks natively and signs. */
   const {
     createChatInfo, setChatInfoPresence, setChatInfoAgent, formatIxiAmount,
-    createPendingContact,   // ★ C17 (Session AD): the minimal profile for a contact whose request is still out
+    createPendingContact,   // the short page for a contact whose answer is missing
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack,   // Back from the edge on iOS
     attachPressFeedback,
-    openRemoveContactSheet, setRemoveSheetGroups, setRemoveSheetResult,   // ★★ spec §4: the SAME sheet the chats row opens
-    dismissTopOverlay,                               // N50 back-dismiss wiring
-    safeImageSrc, realNick, truncateAddressMiddle,   // realNick = the ONE rule for the shown name of a contact or a member
-    showToast,                                       // N55: optimistic request-sent feedback,
-    openAddressSheet,                                // ★ #591: the ONE address surface, peer variant
+    openRemoveContactSheet, setRemoveSheetGroups, setRemoveSheetResult,   // the same sheet as in the chats list
+    dismissTopOverlay,                               // Back closes a sheet first
+    safeImageSrc, realNick, truncateAddressMiddle,   // the one rule for the shown name of a contact or a member
+    showToast,                                       // the message after a request was sent
+    openAddressSheet,                                // the address sheet, here for somebody else's address
     applyPushedTheme,
-    /* ★★ L1 (#640) — the money compose, ported from chat.html. This page emitted
-     * `ixian:send` / `ixian:request`, which pushed the LEGACY WalletSendPage /
-     * WalletReceivePage. Damir: "Nothing legacy was supposed to exist in this app
-     * anymore." Same three symbols the chat shell destructures, same aliasing:
-     * `setSendQuote` is renamed because the BRIDGE HANDLER below shares the name. */
-    createTopbar,                                    // the takeover's own view topbar (Back)
-    createWalletSend,                                // Pay  → the lockedRecipient compose (W5 #523)
-    createMomentClient, momentBeforeAction,          // ★ S17 F (#1340): the first-payment moment before the review
-    openRequestSheet,                                // Request → the amount sheet (#139/#528)
-    setSendQuote: applySendQuote,                    // W6 — the component-side quote applier
-    parseSharedItems, createSharedList,              // ★★ #1106: shared media / files / links
-    openSharedItemMenu, copyText,                    // ★ G-6 (#1119/#1120): the long-press menu · Copy link
-    createModal, openModal,                          // ★★ #1106: the link confirm (chat.html's confirmOpenLink grammar)
-    openMediaViewer, findOpenViewer, VIEWER_URI_RE,  // ★ #1166 V-3 (#1144): the in-app viewer for a local image tile
+    /* Pay and Request. setSendQuote has another name here, because the bridge function below is called that too. */
+    createTopbar,                                    // the top bar of Pay
+    createWalletSend,                                // Pay, to this contact only
+    createMomentClient, momentBeforeAction,          // the explanation sheet before the first payment
+    openRequestSheet,                                // Request: the sheet for an amount
+    setSendQuote: applySendQuote,                    // puts the fee into Pay
+    parseSharedItems, createSharedList,              // what was shared: media, files, links
+    openSharedItemMenu, copyText,                    // the menu of a long press, and "Copy link"
+    createModal, openModal,                          // the question before a link is opened
+    openMediaViewer, findOpenViewer, VIEWER_URI_RE,  // the viewer for a picture that is on this device
   } = window.Spixi;
   const strings = window.SL || {};
-  let cdSharedTab = '';   // ★ G-6 (#46 r1 B2): the chosen kind chip — display state only, never persisted
+  let cdSharedTab = '';   // the chosen kind of what was shared; not stored
 
-  /* ★★ security sweep C-3 — FORGET A PEER, from the page that removed them.
-   * C# pushes removeContactResult to the page that asked for the removal and to no
-   * other (ContactDetails.xaml.cs and HomePage.xaml.cs each push to `this`), so a
-   * removal started HERE never reaches home.html's own sweep. This is that sweep, with
-   * one difference: this document holds no pin state, so it prunes the address out of
-   * the stored spixi.pins array directly. home.html re-seeds its in-memory set from the
-   * `storage` event that write raises, so a stale set cannot write the address back.
-   * ⚠ Prefix-driven, exactly like the twin in home.html: every `spixi.*` key whose name
-   * ENDS with `.<address>` goes, so a key family added later is covered by construction.
-   * The length guard is load-bearing — an empty address would make the suffix "." and
-   * match nearly every key in the store. Keep the two bodies in step.
-   * `scope`, the same vocabulary home.html uses:
-   *   'contact' — the contact is gone (removed, or a room we left). Everything goes,
-   *               the pin with it. This is also the default.
-   *   'history' — the CONVERSATION is gone but the contact STAYS, so the two
-   *               contact-state markers survive and the pin is left alone. A user who
-   *               deletes their messages must not see a hidden request re-appear, and a
-   *               handshake stage is about the contact, not about the messages. */
+  /* Forget a person: every key with the name spixi.<name>.<address>, so a new kind of key is covered too. C# reports a
+     removal only to the page that asked; home.html reads the list of pins again when it changes. ⚠ The functions in
+     home.html and chat.html must do the same; the one in chat.html stays equal letter by letter, comments too, because
+     a check compares them.
+     'contact': everything goes, the pin too. 'history': only the messages are gone; the two keys about the contact
+     itself and the pin stay. */
   const PEER_KEYS_KEPT_ON_HISTORY = ['spixi.hidereq.', 'spixi.hsstage.'];
   function forgetPeerStorage(addr, scope) {
     const a = String(addr || '');
-    if (a.length < 8) return;                     // fail closed on a short or empty address
+    if (a.length < 8) return;                     // ⚠ never with a short or empty address: the end of the name would match almost every key
     const suffix = '.' + a;
     try {
       const doomed = [];
@@ -292,75 +196,66 @@
         if (scope === 'history' && PEER_KEYS_KEPT_ON_HISTORY.some((pfx) => k.indexOf(pfx) === 0)) continue;
         doomed.push(k);
       }
-      // remove AFTER the walk — removing during it re-indexes the store and skips keys
+      // after the walk: a removal changes the numbers of the keys
       for (const k of doomed) localStorage.removeItem(k);
-      if (scope === 'history') return;            // the contact stays, and so does its pin
+      if (scope === 'history') return;            // the contact stays, and its pin
       const pins = JSON.parse(localStorage.getItem('spixi.pins') || '[]');
       if (Array.isArray(pins) && pins.indexOf(a) !== -1) {
         localStorage.setItem('spixi.pins', JSON.stringify(pins.filter((p) => p !== a)));
       }
-    } catch (e) { /* storage may be unavailable */ }
+    } catch (e) { /* no storage */ }
   }
 
-  /* —— bridge transport ———————————————————————————————————————————————————— */
-  const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
-  const moments = createMomentClient({ bridge });   // ★ S17 F (#1340, P28): the first payment (Pay on this page)
-  /* #343: ONE call lights up press feedback for every pressable surface in this
-     shell (src/components/pressable.js). Delegated on document, so rows created
-     later by a re-render are covered without re-attaching. A new shell needs
-     exactly this line. */
+  const bridge = createNativeBridge();          // sends by location.href = 'ixian:…'
+  const moments = createMomentClient({ bridge });   // the explanation sheet before the first payment
+  /* one call for the press look of every surface of this page; rows that are made later are covered too
+     (src/components/pressable.js) */
   attachPressFeedback();
-  installExecuteUiCommand();                     // defines window.executeUiCommand for C#
+  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
 
   const asBool = (v) => v === 'True' || v === 'true' || v === true;
 
   const root = document.getElementById('contact-root');
 
-  /* —— contact state — flushed by ContactDetails.onLoad + updateScreen (1/sec) —— */
+  /* the state, as C# pushes it */
   const state = {
     name: '',            // the real name of the contact (setNickname), '' = none: the page shows the short address
     address: '',
-    online: false,       // showIndicator — NOT rendered by the component yet (gap), no rebuild
-    sharedItems: null,   // ★★ #1106: setSharedItems (parseSharedItems) — null until C# answers (a bot room never does)
-    lastSeen: 0,         // ★ #1103: showIndicator's 2nd arg — the "last seen …" line (targeted text, no rebuild)
+    online: false,       // showIndicator; changes in place
+    sharedItems: null,   // setSharedItems; null until C# answers, and it does not for a room
+    lastSeen: 0,         // showIndicator, second argument: the line "last seen"; changes in place
     threads: false,      // setThreads — the chat has more than the main chat
-    agentChat: '',       // setAgentChat — the agent switch row ('1' | '0'); '' = no row (in place, no rebuild)
-    avatarPath: null,    // setAvatar — rendered in the c-chat-info hero; onerror → gradient fallback
-    txs: [],             // committed tx rows (txlist-item opts)
-    txsBuf: null,        // accumulator between clearRecentActivity and the settle
-    callable: false,     // ★ #591: revealed by showCallButton — C# gates on codecs + FriendState.Approved, exactly as the chat header does. Default FALSE so a contact who cannot be reached never shows the action.
-    sharedGroups: null,  // ★ A4: [{ name, address }] once setSharedGroups answers; null = not yet
-    membersLanded: false,   // ★ A8: the first roster commit landed
-    // #248: entry-dependent context — 'chat' (header/row-menu → "Chat info"/"Group
-    // info", no Message action) vs 'contact' (directory → "Contact details").
+    agentChat: '',       // setAgentChat: the switch for an agent chat ('1' or '0'); '' = no such row. Changes in place.
+    avatarPath: null,    // setAvatar; the coloured circle when it does not load
+    txs: [],             // the payments that are shown
+    txsBuf: null,        // those that are coming in, from clearRecentActivity on
+    callable: false,     // showCallButton: C# allows a call only when it can work and the contact has accepted. False until then.
+    sharedGroups: null,  // [{ name, address }] after setSharedGroups; null = no answer yet
+    membersLanded: false,   // the first list of members is there
+    // from where the page was opened: 'chat' gives the title "Chat info" or "Group info", 'contact' (from the
+    // directory) "Contact details" and the button Message
     context: 'contact',
-    // ★ C17 (Session AD): the relation C# pushes (contactRelationFor): contact · pending ·
-    // pending-in · self · none · '' (not yet / a room). 'pending' = OUR request is out.
+    // How we stand with this person: contact, pending, pending-in, self, none, or '' (not known yet, or a room).
+    // 'pending' = my request has no answer.
     relation: '',
-    // #248 GROUP surface: ContactDetails now carries group info too (setGroupInfo +
-    // clearMembers/addMember roster — same contract family as SingleChatPage CI1).
+    // a group or a room (setGroupInfo, clearMembers, addMember)
     isGroup: false,
     group: { count: 0, blind: false, admin: false, notifications: true, owner: '' },
-    /* ★ NOTIF-2 (Damir's 2026-08-21 block): the per-1:1 mute. Pushed by ContactDetails
-       as setContactNotifications("1"|"0") for the 1:1 case only — the group surface
-       carries its own value in setGroupInfo, and that one is SYNCED to the other side
-       while this one is local to the device. Defaults ON so the row cannot paint as
-       muted before the push lands. */
+    /* Notifications of this chat, for a contact (setContactNotifications): a setting of this device only. A group has
+       its own in setGroupInfo. True until the push, so that the row does not show "muted" at first. */
     notifications: true,
-    members: [],         // committed roster [{ name, address, avatar, owner }]
-    membersBuf: null,    // accumulator between clearMembers and the settle
+    members: [],         // the members that are shown: [{ name, address, avatar, owner }]
+    membersBuf: null,    // those that are coming in, from clearMembers on
   };
 
-  /** A photo is a data:image URI (C# reads the file, X1). Everything else — a sentinel, a path that was no file, a remote
-   *  address (its host would learn that this contact is looked at) — is no photo → the deterministic gradient. */
+  /** ⚠ A photo is only a picture inside the push (data:image…). Everything else gives the coloured circle: with an
+      address on the internet its server would learn who is being looked at. */
   const resolveAvatar = (v) => safeImageSrc(v) || null;
 
-  /* Best-effort direction from the LOCALIZED tx type ("Sent"/"Received"). C#
-   * sends a localized string, not an enum (a fragile signal — flagged as a BE
-   * ask). Compare against the shell's own localized words, then a multilingual
-   * "received" stem, else default to outgoing. The row LABEL always shows the
-   * verbatim C# string, so a wrong arrow never mislabels the row. */
-  /** ★ CI2: the wallet tab's status mapping (home.html walletStatus), one line each. */
+  /* The direction of a payment comes as a word in the user's language, so it is compared with the words of this page,
+     then with the beginnings of "received" in several languages; else it is outgoing. The row shows C#'s word, so a
+     wrong arrow does not change the text.
+     The state of a payment, as in the Wallet: everything unknown is pending. */
   function activityStatus(confirmed) {
     const c = String(confirmed == null ? '' : confirmed);
     if (c === 'true' || c === 'True') return 'confirmed';
@@ -371,7 +266,7 @@
   function txDirection(typeText) {
     const t = String(typeText || '').trim().toLowerCase();
     if (!t) return 'out';
-    const recv = (strings.received || 'Received').toLowerCase();   // fallback = the dict value (A4 sweep: one key, one English)
+    const recv = (strings.received || 'Received').toLowerCase();   // the same English word as in the dictionary
     const sent = (strings.sent || 'Sent').toLowerCase();
     if (t === recv) return 'in';
     if (t === sent) return 'out';
@@ -379,27 +274,17 @@
     return 'out';
   }
 
-  /* #366 loop m1: members the user requested from THIS page — the optimistic
-   * 'pending' must survive change-gated panel rebuilds (chat-info mutates only
-   * its mapped copy). One page = one contact, so the set never needs a reset. */
+  /* The members that were asked for contact on this page: the mark must last when the panel is made anew. The page is
+     for one chat only, so it is never cleared. */
   const requestedMembers = new Set();
 
-  /* ★★ REMOVE-CONTACT SPEC §4 (Damir, screenshots 2026-08-28): THE DEAD END IS GONE.
-   * This page used to answer a refusal with "Cannot remove contact — this contact is a
-   * member of these groups: • seengroup" and a single OK. It named the obstacle and
-   * offered no way past it, while the chats row already had the actionable answer.
-   * Both hosts open ONE component now — openRemoveContactSheet — which lists the
-   * shared groups, offers to leave them, and only then removes. The C# refusal push
-   * is retired with it, and so are its three strings.
-   * ⚠ Deliberately NOT naming the retired modal function here: the pin that forbids it
-   * reads raw file text, and a rationale block that quotes what it removed is how a
-   * negative goes green over its own explanation — this suite's oldest lesson. */
+  /* "Remove contact" opens the same sheet as in the chats list: it shows the groups that both are in, offers to leave
+     them, and removes the contact after that. */
   function openRemoveContact() {
     openRemoveContactSheet({
       chat: { name: state.name, address: state.address, avatar: state.avatarPath, type: 'contact' },
       host: document.body, strings,
-      // This page already asks at boot and the answer may be here; hand it over at once
-      // AND re-ask, so a sheet opened before the first answer landed still fills in.
+      // The groups may be here already; C# is asked again anyway, for a sheet that was opened before the first answer.
       onNeedGroups: () => {
         if (state.sharedGroups) setRemoveSheetGroups(state.address, state.sharedGroups);
         bridge.send('ixian:sharedGroups');
@@ -410,193 +295,133 @@
     });
   }
 
-  /* —— panel build (change-gated, see UPDATE CHURN above) ——————————————————— */
+  /* the panel */
   let built = false;
-  let lastSeenAppliedAt = 0;   // ★ #1103: the relative "last seen" text is refreshed at most every 30 s
+  let lastSeenAppliedAt = 0;   // the line "last seen" is written anew every 30 s at most
   let lastSig = '';
 
-  /* ★ #591: the address row opens the ONE address surface (#527) in its PEER variant —
-     their address, so the copy says "their", and the self-only safety line ("it never
-     gives anyone access to your wallet") is dropped rather than re-worded into a true
-     sentence about the wrong person's money.
-     ⚠ NO onShare: `ixian:share` shares the USER'S OWN primary address (HomePage
-     :635-641), so wiring it here would offer "Share" on a contact's address and send
-     the reader's instead. Copy is the honest affordance until a peer-share verb exists.
-     ★ Session I (#731 "bot-info address is a dud"): ONE handler for BOTH panel
-     branches. The 1:1 branch had it; the group/bot branch never passed it, so a bot's
-     row rendered chat-info's handler-less fallback — a plain div with the truncated
-     address and nothing behind it (no copy, no QR, no full address). A bot address is
-     a real wallet address exactly like a contact's (C# pushes setAddress for every
-     non-group Friend; hidesParticipants() is false for FriendType != Group), so it
-     gets the full contact grammar. Groups never reach this: chat-info suppresses the
-     row for kind 'group' (a group id is a local session id, not an address). */
+  /* The address sheet for somebody else's address: it says so, and has no line about the safety of my own wallet. For a
+     contact and for a room; a group has no such address, and the component shows no row for it.
+     ⚠ No Share: ixian:share sends MY address. */
   function openPeerAddressSheet({ address }) {
     openAddressSheet({
       address, strings, host: document.body, subject: 'peer',
-      /* state.name IS the display name (it already incorporates any user-defined nick
-         — see the state declaration); there is no separate nickname field here.
-         ⚠ AND IT CAN BE THE ADDRESS. `Friend.nickname` falls back to the address for an
-         unnamed contact (the #276/#279 echo class), so an unguarded title would render
-         a full base58 as the sheet's heading and aria-label — directly above the row
-         #591 truncated to 9…6. Same guard the roster ingests use. */
-      /* #46 r2 MINOR-2: the card now carries the name, so the heading says WHAT the sheet is (the self sheet's grammar:
-         "Your Ixian address" + the name in the card) — the name once, not twice. */
+      /* the title says what the sheet is; the name stands on the card */
       title: strings.peerAddressTitle || 'Ixian address',
-      /* ★ S18 D1 (S17 walk AD-CARD, Damir 17:17): the identity card shows the contact like mine does — the name under the
-         SAME guard as the title (one value, so they cannot disagree) and the photo the header shows (state.avatarPath,
-         setAvatar). No real name → neither: an unnamed contact's sheet stays the plain address card. Peer fences unchanged
-         (subject 'peer': no Share, no safety line). */
+      /* name and photo only with a real name; without one the plain card with the address */
       name: state.name,
       avatar: state.name ? (state.avatarPath || null) : null,
     });
   }
 
   function buildPanel() {
-    /* ★ C17 (Session AD): a contact whose request WE sent and they have not accepted gets
-       the minimal pending profile (#153's createPendingContact — built, never mounted in
-       production until now): identity + "Request sent" and NO action.
-       ★ Session AF (#947, Damir's ruling on AE.13): the "Cancel request" action is REMOVED
-       here (no onCancelRequest → the component renders no button). Since #562 the chat's
-       waiting strip and the chats row HIDE an outgoing request (they send no verb), so after
-       #947 nothing REMOVES an outgoing pending contact — only hides it. Every other action a full page would offer
-       (Message, Call, Pay, the nickname edit, the history rows) is one C# refuses for this
-       relation. */
+    /* My request has no answer yet: a short page that says so, without any action, because C# would refuse each of
+       them. */
     if (!state.isGroup && state.relation === 'pending') {
       return createPendingContact({
         name: state.name, address: state.address, avatar: state.avatarPath, strings,
         onBack: () => bridge.send('ixian:back'),
       });
     }
-    // #248 GROUP surface: kind 'group' renders name/avatar + notifications toggle +
-    // the full member list (owner chip, admin kick/ban) + Leave — no money, no
-    // Message, no nickname override (group rename = a BE ask, no verb exists).
-    // Context is forced to 'chat' for groups ("Group info" — a group is never a
-    // "contact details" surface even from the directory).
+    // A group or a room: notifications, the members with what an admin may do, Leave. No payment, and no Message when
+    // it was opened from its chat. Always with the title "Group info".
     if (state.isGroup) {
       return createChatInfo({
-        kind: state.group.kind || 'group',   // #249: 'bot' → members/notifications, no Leave (CI4)
+        kind: state.group.kind || 'group',   // 'bot' = a room
         context: 'chat',
-        // ★★ #1106: a GROUP lists what was shared in it; a bot room never (v1 — C# does not answer there either)
+        // a room has no list of what was shared: C# sends none
         shared: (state.group.kind || 'group') === 'group' ? state.sharedItems : null,
         onSharedOpen: openSharedItem,
         onSharedAll: openSharedTakeover,
-        onSharedMenu: openSharedMenu,                // ★ G-6
-        sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },   // ★ G-6 (#46 r1 B2): the pick survives a rebuild
+        onSharedMenu: openSharedMenu,
+        sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },   // the choice lasts when the panel is made anew
         name: state.name,
         address: state.address,
         avatar: state.avatarPath,
         avatarSeed: state.address,
         memberCount: state.group.count,
-        // ★ A8 (Batch A, loop r1 relocation — the in-chat takeover is dead code since #249,
-        // THIS surface is the info): skeleton rows until the roster's first commit lands
-        // (clearMembers → addMember×N → the 120 ms settle) or 2.5 s pass
+        // grey rows until the first list of members is there, for 2.5 s at most
         loading: !state.membersLanded && state.members.length === 0 && Date.now() - bootAt < 2500,
         members: state.members.map((m) => ({
           name: m.name, address: m.address, avatar: m.avatar,
           owner: !!(state.group.owner && m.address && m.address !== '[Unknown]' && m.address === state.group.owner),
-          // #366: honest sheet badges + Add-contact gating. The requestedMembers
-          // latch (loop m1): chat-info's optimistic 'pending' lives on the MAPPED
-          // copy, so any rebuild (late setAvatar, a tx push) would re-offer the
-          // request button — the latch survives rebuilds. Page = one contact, so
-          // no reset is needed (a new ContactDetails loads a fresh shell).
+          // The relation decides what the sheet of a member offers. A member who was asked here stays "pending", also
+          // when the panel is made anew.
           relation: (requestedMembers.has(m.address) && (m.relation || 'none') === 'none')
             ? 'pending' : (m.relation || ''),
         })),
         blind: state.group.blind,
-        amOwner: state.group.amOwner,   // N48 (#370): hero "You are the owner" chip in blind rooms
-        onGroupPhoto: () => bridge.send('ixian:groupPhoto'),   // ★ S8 (#1231): chat-info shows the badge to a group OWNER only; C# re-checks
+        amOwner: state.group.amOwner,   // shown when the members are hidden, too
+        onGroupPhoto: () => bridge.send('ixian:groupPhoto'),   // only the owner sees the button; C# tests it again
         notifications: state.group.notifications,
         capabilities: { notifications: true, admin: state.group.admin },
         host: document.body,
         strings,
         onBack: () => bridge.send('ixian:back'),
-        // iOS-26 (Damir F5): a group reached from the CONTACTS DIRECTORY had no way
-        // into its conversation — the surface dead-ended, which defeats the reason
-        // groups were put back in the directory (a wiped history must not orphan the
-        // group). Entered from inside the chat (context 'chat') there is nothing to
-        // offer: you are already there. Title stays "Group info" either way.
+        // from the directory there must be a way into the chat; from the chat itself there is none needed
         onMessage: state.context === 'chat' ? undefined : () => bridge.send('ixian:chat'),
-        // notifications toggle → the group mute verbs (#248 ContactDetails forwards;
-        // fire-and-forget, resolve optimistically — same as the in-chat takeover).
+        // C# stores it; the switch has changed already
         onNotifications: (next, ctrl) => {
           state.group.notifications = next;
           bridge.send(next ? 'ixian:enableNotifications' : 'ixian:disableNotifications');
           ctrl.done();
         },
-        // admin kick/ban (#248 forwards); blind-masked rows have no real address —
-        // never emit a verb with a masked payload.
+        // ⚠ A hidden member has no address: never send a word for one.
         onMemberAction: (action, m, ctrl) => {
           if (m && m.address && m.address !== '[Unknown]' && (action === 'kick' || action === 'ban')) {
             bridge.send('ixian:' + action + ':' + m.address);
           }
           ctrl.done();
         },
-        // N26 (#366): member-sheet "Send contact request" — ContactDetails now
-        // carries the SAME guarded verb as SingleChatPage (shared helper). The
-        // chat-info layer gates it on relation === 'none'; masked rows never emit.
+        // "Send contact request" in the sheet of a member, only without a relation; never for a hidden member
         onContactRequest: (m) => {
           if (m && m.address && m.address !== '[Unknown]') {
-            requestedMembers.add(m.address);   // loop m1: survive panel rebuilds
+            requestedMembers.add(m.address);   // lasts when the panel is made anew
             bridge.send('ixian:sendContactRequest:' + m.address);
-            // N55: optimistic toast at the emit site (fire-and-forget verb, no ack)
+            // C# sends no answer to this word
             showToast({ text: strings.contactRequestSent || 'Contact request sent', tone: 'success', host: document.body, strings });
           }
         },
         onLeave: (ctrl) => { bridge.send('ixian:leave'); ctrl.done(); },
-        // ★ Session I: the bot's address row opens the same peer address sheet as a
-        // contact's (chat-info renders the row for kind 'bot' only — never 'group').
+        // for a room; a group has no such row
         onAddressSheet: openPeerAddressSheet,
       });
     }
     return createChatInfo({
       kind: 'contact',
-      // #248: entry-dependent — 'contact' (directory) keeps the Message action +
-      // "Contact details" title; 'chat' (header/row-menu) titles "Chat info".
+      // see `context` above
       context: state.context,
       name: state.name,
       address: state.address,
-      avatar: state.avatarPath,        // real contact photo (setAvatar); gradient fallback if unresolved
-      avatarSeed: state.address,       // identity-stable gradient hue even before the name lands
-      lastSeen: state.lastSeen,        // ★ #1103: seed the "last seen …" line on (re)build
-      shared: state.sharedItems,       // ★★ #1106
+      avatar: state.avatarPath,        // the coloured circle when it does not load
+      avatarSeed: state.address,       // the colour of the circle follows the address, also before the name is there
+      lastSeen: state.lastSeen,        // for the line "last seen"
+      shared: state.sharedItems,
       onSharedOpen: openSharedItem,
       onSharedAll: openSharedTakeover,
-      onSharedMenu: openSharedMenu,                  // ★ G-6
-      sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },     // ★ G-6 (#46 r1 B2)
-      online: state.online,            // A4 (#302): seed the hero dot on (re)build; live flips go
-                                       // through setChatInfoPresence, see showIndicator
+      onSharedMenu: openSharedMenu,
+      sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },
+      online: state.online,            // the dot at the start; later changes come
+                                       // through setChatInfoPresence
       agentChat: state.agentChat, onAgentChat, hasThreads: () => state.threads,
       nickname: '',                    // C# gives one name, the one that is shown; whether the user or the contact chose it is not said
       txs: state.txs,
-      // ★ A4 (Batch A 2026-08-24): groups you are both in — asked at boot
-      // (ixian:sharedGroups), answered by setSharedGroups; null until then.
+      // the groups that both are in: asked at the start (ixian:sharedGroups), null until the answer
       sharedGroups: state.sharedGroups,
       onOpenGroup: (g) => { if (g && g.address) bridge.send('ixian:openChat:' + g.address); },
-      // A4: `capabilities` is a FEATURE-GATE bag ("this surface supports presence"),
-      // not a live-value channel — it was carrying state.online since #142 and
-      // nothing ever read it. The live value now rides the top-level `online` opt.
-      /* ★ NOTIF-2: notifications is LIVE for 1:1 now (media/selfDestruct still have no
-         bridge verb — §9). ContactDetails' existing ixian:en/disableNotifications
-         handlers gained a 1:1 branch that writes a LOCAL device preference, because a
-         1:1 friend has no botInfo to hold the flag and Core may not be changed here.
-         Muting is therefore device-side and the peer is never told — which is also the
-         correct privacy behaviour for muting somebody. */
+      // What this page offers, not a value: the values have arguments of their own. ⚠ Muting a contact is a setting of
+      // this device, and the other side is never told.
       capabilities: { presence: true, notifications: true },
       notifications: state.notifications,
-      host: document.body,             // confirm modals / QR-adjacent sheets attach to the page body
+      host: document.body,             // where sheets and questions open
       strings,
 
       onBack: () => bridge.send('ixian:back'),
 
-      // Message → open the conversation with this contact (ixian:chat: pushes
-      // SingleChatPage from the contacts list, pops back from a chat header).
+      // opens the chat, or goes back to it
       onMessage: () => bridge.send('ixian:chat'),
 
-      /* ★ NOTIF-2: the 1:1 mute. Same verbs as the group surface — ContactDetails
-         routes on whether botInfo exists, so the shell asks one question and does not
-         need to know where the answer is stored. Resolved optimistically like the group
-         toggle: the write is a local preference that cannot fail in a way the user could
-         act on, and C# re-pushes the stored value on the next open. */
+      /* the switch has changed already; C# stores it */
       onNotifications: (next, ctrl) => {
         state.notifications = next;
         bridge.send(next ? 'ixian:enableNotifications' : 'ixian:disableNotifications');
@@ -610,40 +435,12 @@
         if (nick) ctrl.done(); else awaitOwnName(ctrl);
       },
 
-      /* ★★ #591 (Damir's mockup): CALL joins the action row. `ixian:call` was handled
-         ONLY by SingleChatPage — this page had no such verb, so the button would have
-         been dead the day it shipped (#215). The handler is four lines on the C# side
-         and it delegates to the same VoIPManager entry the chat header uses; nothing
-         about the call surface itself changes. 1:1 only, both here and in the
-         component: there is no group-call verb to route. */
-      /* ⚠ C# refuses the verb while a call is already live (VoIPManager.isInitiated), and
-         the tap is then silent. That is accepted, and NOT because silence is good: this
-         shell has no call state to test — #270 moved the call surface into its own
-         WebView (CallPage) and nothing pushes "a call is up" here. A toast keyed on a
-         flag this document does not have would have been invented data.
-         What makes the silence tolerable is that the in-call STRIP is already on screen
-         above this page saying exactly that. If Damir wants explicit feedback it needs a
-         push, not a guess. */
+      /* A call, for a contact only. While another call is running C# does nothing; the bar of that call is on the
+         screen then. */
       onCall: state.callable ? () => bridge.send('ixian:call') : undefined,
 
-      /* ★★ L1 (#640): money composes IN THIS SHELL now. `composeSend` and
-         `composeRequest` are declared by ContactDetails' own setCaps. The old
-         `ixian:send` / `ixian:request` emits are GONE with the two pages they reached.
-
-         ★★ #46 loop (MAJOR-2) — THE CAPABILITY DECIDES WHETHER THE ACTION EXISTS.
-         The handlers were passed unconditionally and each tested the capability inside
-         its own body. `chat-info.js` renders an action whenever it gets a handler, so an
-         ungated build still showed Pay and Request and the tap did nothing. C# now
-         declares the two caps only for a real 1:1 contact, not a bot, in
-         FriendState.Approved (ContactDetails.xaml.cs:146-153), because
-         `SPayments.handleSendRequest` refuses every other peer. An absent capability must
-         therefore render NO action. A missing handler is how this component hides an
-         action, and an empty action row is not appended at all.
-         ⚠ Keep the inner test as well. It costs nothing and it stops a stale closure
-         from spending money the caps no longer allow.
-         ⚠ The panel is change-gated: `caps` is part of stateSig and setCaps calls
-         scheduleCommit, so a capability that lands after the first paint rebuilds the
-         panel. Without that the actions would never appear. */
+      /* Pay and Request only when C# allows them for this contact (setCaps): without a function here the panel shows no
+         button. ⚠ Each one asks again at the tap, for a panel that was drawn before the caps changed. */
       onPay: bridge.cap('composeSend')
         ? () => { if (bridge.cap('composeSend')) openSendTakeover(); }
         : undefined,
@@ -651,37 +448,21 @@
         ? () => { if (bridge.cap('composeRequest')) openRequestForPeer(); }
         : undefined,
 
-      /* ★ #591: the address row opens the ONE address surface (#527) in its PEER
-         variant — their address, so the copy says "their", and the self-only safety
-         line ("it never gives anyone access to your wallet") is dropped rather than
-         re-worded into a true sentence about the wrong person's money.
-         ⚠ NO onShare: `ixian:share` shares the USER'S OWN primary address (HomePage
-         :635-641), so wiring it here would offer "Share" on a contact's address and
-         send the reader's instead. Copy is the honest affordance until a peer-share
-         verb exists. */
       onAddressSheet: openPeerAddressSheet,
 
-      // payment activity row tap → native tx detail (WalletSentPage).
+      // the page of the payment
       onTx: (tx) => { if (tx && tx.txid) bridge.send('ixian:txdetails:' + tx.txid); },
 
-      // destructive — fire-and-forget INTENT after the FE confirm (oneShot latch).
-      // C# runs its OWN native alert / removal on receipt (settings-delete pattern):
-      //   removehistory → deletes local history + alert · remove → removes the
-      //   contact (bots: pendingDeletion + sendLeave) then popToRoot.
+      // after the question here C# asks natively and deletes the messages
       onDeleteHistory: (ctrl) => { bridge.send('ixian:removehistory'); ctrl.done(); },
-      // ★★ §4: the SHEET is the confirmation — no generic confirm in front of it.
+      // the sheet itself asks, so no other question before it
       removeContactOwnsConfirm: true,
       onRemoveContact: () => openRemoveContact(),
     });
   }
 
-  /* ★★ Item 6 — the FIRST paint of real content crossfades over the boot skeleton.
-     Until this batch nobody had ever seen that skeleton: presentPreload held EVERY
-     load-then-present navigation for a flat 120 ms so the shell could finish, and this
-     shell coalesces its own pushes on a 120 ms timer, so the panel was always finished
-     before the page became visible. The hold is 0 for this page now, which makes the
-     skeleton real — and a snap from skeleton to panel is what the crossfade replaces.
-     Reduced motion and a missing transitionend both fall back to the plain swap. */
+  /* The first panel fades in over the grey shape; without movement, or when the event does not come, it is simply
+     exchanged. */
   function crossfadeIn(next) {
     const boot = root.querySelector('.contact-boot');
     let reduced = false;
@@ -699,16 +480,16 @@
       next.classList.remove('cd-fade');
     };
     next.addEventListener('transitionend', settle, { once: true });
-    setTimeout(settle, 400);            // belt: a transition that never fires must not strand the skeleton
+    setTimeout(settle, 400);            // when the event does not come
     requestAnimationFrame(() => requestAnimationFrame(() => {
       boot.classList.add('is-leaving');
       next.classList.remove('cd-fade--in');
     }));
   }
 
-  /* After a reset the page waits for the name that C# pushes each second. The first push can still carry the old
-     name (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by
-     itself. */
+  /* After a reset the page waits for the name, which C# sends at the next tick (2 s), also when it is the same one. The
+     first push can still carry the old name (it was on its way), so an equal name counts from the second push on.
+     Without one the editor closes by itself. */
   const OWN_NAME_WAIT_MS = 2500;
   let ownName = null;   // { was, pushes, timer, ctrl }
   function awaitOwnName(ctrl) {
@@ -725,7 +506,7 @@
     ctrl.done();
     buildIfChanged();   // in the same turn, so that the old name does not stand there for a moment
     const pencil = root.querySelector('.c-chat-info__nick-edit');
-    /* … and the new page can have taken the control away */
+    /* and the new page can have taken the control away */
     if (pencil && (free || document.activeElement === document.body)) pencil.focus({ preventScroll: true });
   }
 
@@ -736,7 +517,7 @@
   function onAgentChat(v) { applyAgentChat(v); bridge.send('ixian:agentchat:' + (v === '1' ? 'on' : 'off')); }
 
   function rebuildPanel() {
-    // preserve the body scroll position across a rebuild (tx-list churn).
+    // keep the scroll position
     const prevBody = root.querySelector('.c-chat-info__body');
     const top = prevBody ? prevBody.scrollTop : 0;
     const next = buildPanel();
@@ -744,23 +525,13 @@
     const nb = root.querySelector('.c-chat-info__body');
     if (nb) nb.scrollTop = top;
     built = true;
-    /* ★★ Session M — THE PRESENT SIGNAL (the #766 generalisation to the DATA pages).
-       ⚠ ONE of the five push sites still waits on it: only ContactNewPage keeps the 120 ms
-       reveal default. The four chat-info and row-menu routes pass revealDelayMs: 0, so they
-       are already on screen when this runs and show the skeleton by design.
-       Placed after `built = true` and nowhere earlier: signalling from a push handler would
-       present a panel that is not built yet.
-       Latched inside bridge.painted, so the per-second updateScreen rebuilds
-       cost nothing. A GROUP surface reaches this first through the 40 ms leading edge
-       (hero + count + skeleton rows, Session H) — which is the frame Damir asked to see,
-       so presenting on it is the intent and not a leak. */
+    /* Tells C# that the page can be shown, now that the panel is there. bridge.painted sends it once. A group comes
+       here with its first, short panel. */
     bridge.painted();
   }
 
-  // Signature of the state that actually AFFECTS the rendered panel (name,
-  // address, avatar, tx set). The hero now renders the photo, so a resolved
-  // avatarPath must rebuild once; presence stays excluded (no presence line yet).
-  // A nickname edit in progress defers the rebuild (buildIfChanged guard).
+  // Everything that changes the look of the panel, as one text. ⚠ What is missing here does not show when it changes,
+  // except what is set in place.
   function stateSig() {
     return JSON.stringify({
       name: state.name,
@@ -768,35 +539,19 @@
       avatar: state.avatarPath,
       txs: state.txs.map((t) => [t.txid, t.direction, t.status, t.amount, t.timeText, t.name]),
       groups: (state.sharedGroups || []).map((g) => g.address).sort(),
-      landed: state.membersLanded || (Date.now() - bootAt >= 2500),   // ★ A8
-      // #248: context + group meta/roster affect the rendered panel too. Loop C-6:
-      // signature sorted by address so a re-pushed roster in a different order
-      // never forces a needless rebuild (would drop an open search/sheet).
+      landed: state.membersLanded || (Date.now() - bootAt >= 2500),
+      // sorted by address, because another order of the members is no change
       context: state.context,
-      // ★ NOTIF-2 (audit MINOR): the 1:1 mute must be IN the signature, or the
-      // scheduleCommit() in setContactNotifications is decorative — buildIfChanged sees an
-      // unchanged signature and does nothing. Benign only because C# pushes it once inside
-      // the onLoad burst today; any later re-push (or an echo added tomorrow) would
-      // silently fail to render.
       notifications: state.notifications,
-      // A4 (#302): in the signature so a rebuild from ANY cause re-seeds the dot
-      // with the current value. Live flips still go through setChatInfoPresence —
-      // showIndicator never calls scheduleCommit, so this never drives a rebuild
-      // by itself, it only makes one that happens anyway come out right.
+      // Presence is set in place. It stands here so that a panel that is made anew for another reason has it right.
       online: state.online,
-      // ★ #591: the Call reveal MUST be in the signature or scheduleCommit is decorative
-      // — the exact defect the NOTIF-2 note above records, one push later.
       callable: state.callable,
-      // ★★ #1106: the shared section rebuilds when C#'s answer changes (count + newest id + local copies)
+      // how many, the newest one, and which are on this device
       shared: Array.isArray(state.sharedItems)
         ? state.sharedItems.length + ':' + state.sharedItems.map((x) => x.id + x.n + (x.local ? 'l' : '') + (x.thumb ? 't' : '')).join(',').length + ':' + (state.sharedItems[0] ? state.sharedItems[0].id : '')
         : null,
-      relation: state.relation,      // ★ C17 (#46 loop C-9): a relation pushed AFTER the first build must rebuild
-      /* ★★ #46 loop (MAJOR-2): the two money CAPABILITIES decide whether Pay and Request
-         are rendered at all, so they must be in the signature. C# pushes setCaps inside
-         the onLoad burst, which normally precedes the first coalesced commit — but a
-         capability that lands later must still rebuild the panel, or the actions stay
-         missing for the life of the page. Same lesson as the NOTIF-2 note above. */
+      relation: state.relation,      // it can come after the first panel
+      /* they decide if Pay and Request are there, and can come after the first panel */
       caps: (bridge.cap('composeSend') ? 's' : '') + (bridge.cap('composeRequest') ? 'r' : ''),
       isGroup: state.isGroup,
       group: state.group,
@@ -805,76 +560,48 @@
     });
   }
   function buildIfChanged() {
-    /* 1:1: the first paint waits for the groups that both are in (asked at boot), at most 600 ms, so that the section is there at once or
-       never and nothing under it moves */
+    /* 1:1: the first paint waits for the groups that both are in (asked at boot), at most 600 ms, so that the section
+       is there at once or never and nothing under it moves */
     if (!built && !state.isGroup && state.sharedGroups === null && Date.now() - bootAt < 600) { scheduleCommit(); return; }
     const sig = stateSig();
-    if (built && sig === lastSig) return;                 // C# re-pushed identical data — no-op
-    // never wipe an in-progress nickname edit; defer until it closes.
+    if (built && sig === lastSig) return;                 // C# has sent the same again
+    // never while the name is being edited: try again later
     if (built && root.querySelector('.c-chat-info__nick-input')) { scheduleCommit(); return; }
     lastSig = sig;
     rebuildPanel();
   }
 
-  /* Coalesce the per-second updateScreen burst (setNickname + setAvatar +
-   * showIndicator + clearRecentActivity + addPaymentActivity×N — each a separate
-   * EvaluateJavaScriptAsync frame) into ONE commit + change check, so partial tx
-   * lists never paint. 120ms settles comfortably inside the 1s tick. */
+  /* The pushes of one tick come one by one: wait until 120 ms after the last one, so that no half list of payments is
+     shown. */
   let commitTimer = 0;
-  let firstGroupPaint = 0;   // ★ Session H: one-shot leading edge (below)
+  let firstGroupPaint = 0;   // used once
   function scheduleCommit() {
     clearTimeout(commitTimer); commitTimer = setTimeout(commitAndBuild, 120);
-    /* ★ Session H (Damir, L10's family — "paint the info first, skeletons for the roster"):
-       the FIRST paint of a group/bot surface must not wait for the roster burst to go
-       quiet. Every addMember resets the 120 ms timer above, so a big bot room painted
-       ONCE, late, with everything. The leading edge (40 ms after the first push that
-       finds a group) builds the panel from META ONLY — the buffers stay untouched, so
-       the "partial lists never commit" rule holds — and the panel shows hero + count +
-       skeleton rows (membersLanded still false) until the settle commits the roster,
-       which chat-info then fills in 24-row frames. 1:1 keeps its single coalesced first
-       paint: its burst is small and a leading paint would flash an empty tx section. */
+    /* The first panel of a group does not wait for its members, because each of them starts the time above again. 40 ms
+       after the first push it is there with its name, the number and grey rows. What is still coming in is not touched.
+       A contact has few pushes and waits for all. */
     if (!built && state.isGroup && !firstGroupPaint) {
       firstGroupPaint = setTimeout(() => { if (!built) buildIfChanged(); }, 40);
     }
   }
   function commitAndBuild() {
     if (state.txsBuf !== null) { state.txs = state.txsBuf; state.txsBuf = null; }
-    if (state.membersBuf !== null) { state.members = state.membersBuf; state.membersBuf = null; state.membersLanded = true; }   // #248 roster · A8
+    if (state.membersBuf !== null) { state.members = state.membersBuf; state.membersBuf = null; state.membersLanded = true; }
     buildIfChanged();
-    if (sharedDeleteFocus && sharedDeleteFocus.armed) landSharedDeleteFocus();   // ★ #1190 (#46 r4 C1)
+    if (sharedDeleteFocus && sharedDeleteFocus.armed) landSharedDeleteFocus();   // after a file was deleted from this device
   }
 
-  /* NO empty first paint (flicker fix): the boot spinner (in #contact-root markup)
-   * stays until the FIRST coalesced commit lands via scheduleCommit — rebuildPanel's
-   * replaceChildren then swaps it for the filled panel in ONE render. `built` is still
-   * false, so buildIfChanged builds unconditionally on that first commit. A brand-new
-   * contact with no data still resolves: ContactDetails.onLoad always pushes setAddress
-   * + updateScreen (→ scheduleCommit), and this fallback timer force-builds even if a
-   * push never arrives, so the screen can never hang on the spinner. */
+  /* If no push comes at all, show the panel after this time, so that the grey shape never stays. */
   setTimeout(() => { if (!built) commitAndBuild(); }, 1200);
   const bootAt = Date.now();
-  // ★ A8: the roster skeleton ends on its own after 2.5 s (a bot room with no roster
-  // would otherwise shimmer forever — the honest note takes over)
+  // the grey rows of the members end by themselves: a room may send none
   setTimeout(() => { if (!state.membersLanded) scheduleCommit(); }, 2600);
 
-  /* ═══ ★★ L1 (#640) — THE MONEY COMPOSE, IN THIS SHELL ══════════════════════
-   * Damir, F5 2026-08-29: *"When on chat info or contact details, and pressing SEND
-   * or RECEIVE it fires the LEGACY SEND and RECEIVE SCREENS."* Contact details was
-   * the ONLY live route into `WalletSendPage` / `WalletReceivePage`; both pages are
-   * deleted with this row (decision 4 grammar, #635).
-   *
-   * The replacement is not new — it is chat.html's proven pair, ported:
-   *   Pay     → a cover that mounts createWalletSend with the peer LOCKED (#139),
-   *             which PROPOSES only: `ixian:signSend` → C# re-parses → the NATIVE
-   *             confirm (+ payment auth) → sign + broadcast → `signSendResult`.
-   *   Request → the #139 amount sheet → `ixian:sendrequest:<addr>:<amount>`. A
-   *             request is a chat MESSAGE; nothing is signed.
-   * ★ SECURITY.md is unchanged by this: the shell still composes INTENT only, and
-   *   every key, confirm and broadcast stays in C#. What went away is a WebView page
-   *   that had its own money chrome.
-   * ★ 1:1 ONLY. A group panel never renders these actions, and each opener re-tests
-   *   `state.isGroup` at the emit site — the belt the ⑪ delivery-lie rule asks for.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* Pay and Request, as screens of this page and only for a contact.
+     Pay: createWalletSend with this contact fixed. ⚠ It only proposes: `ixian:signSend` → C# reads it, asks natively,
+     signs and sends → signSendResult.
+     Request: a sheet for the amount, then `ixian:sendrequest:<addr>:<amount>`; that is a chat message, and nothing is
+     signed. */
   let cdSendView = null;
   let cdSendCtrl = null;
   let cdSendWait = 0;
@@ -885,13 +612,10 @@
     return { name: state.name, address: state.address, avatar: state.avatarPath || null };
   }
 
-  /* ★★ #1106 — a shared item's tap. The WebView sends back ONLY "<message id>:<link index>"; C# resolves the
-     target from its own scan. A LINK asks first (chat.html's confirmOpenLink grammar: the address in full, Cancel
-     focused) — C# then opens it through the shared external-link gate. A file / media goes straight to C#
-     (open the local copy, or open the conversation at the message).
-     ★ #1166 V-3 (#1144 / #1145 (1)): a MEDIA item with a local copy opens the in-app VIEWER instead of the jump: the
-     viewer shows the tile's thumbnail with a loading state, and `ixian:sharedView:<id>:<n>` asks C# for the viewer-size
-     picture (C# resolves the item from its own scan — the WebView sends only the token) → the viewerImage push. */
+  /* A tap on something that was shared. ⚠ Only "<message id>:<number>" goes to C#, which finds the target in its own
+     list; never an address or a path. A link asks first and shows its whole address; C# opens it. A picture on this
+     device opens in the viewer: first the small one, then the large one from C# (ixian:sharedView → viewerImage).
+     Everything else C# opens, or shows it in the chat. */
   function openSharedItem(item) {
     if (!item || !/^[0-9a-fA-F]{1,128}$/.test(String(item.id || ''))) return;
     const token = item.id + ':' + (Number(item.n) || 0);
@@ -916,11 +640,7 @@
     bridge.send('ixian:sharedOpen:' + token);
   }
 
-  /* ★ G-6 (#1119/#1120) — a shared item's LONG PRESS: Open (= the tap rule above) · Show in chat · Copy link (links).
-     "Show in chat" sends ONLY the item token on a NEW presentation verb (🟡 #1120, BE ask, T1): C# resolves the message
-     from its own scan and opens the conversation at it — the jump a media tap already does, now for every kind. An
-     older exe drops the unknown verb (nothing happens). Copy link copies the address AS TYPED (the label the row
-     shows) — nothing is fetched, no verb. */
+  /* The menu of a long press: Open, Show in chat, and for a link Copy, which copies the text of the row. */
   function openSharedMenu(item) {
     if (!item || !/^[0-9a-fA-F]{1,128}$/.test(String(item.id || ''))) return;
     const token = item.id + ':' + (Number(item.n) || 0);
@@ -929,8 +649,7 @@
       onAction: (action) => {
         if (action === 'open') { openSharedItem(item); return; }
         if (action === 'show') { closeSharedTakeover(); bridge.send('ixian:sharedShow:' + token); return; }
-        /* ★ #1166 V-3 (#1154, 🟡 new verbs): a RECEIVED item with a local copy only (the menu shows the rows only then;
-           C# re-checks: received + inside the Downloads root — a sent original is never deleted). Only the token goes. */
+        /* Only for something that I received and that is on this device; C# tests both again. Only the token goes out. */
         if (action === 'downloads' && item.received && item.local) { bridge.send('ixian:sharedShowInDownloads:' + token); return; }
         if (action === 'delete' && item.received && item.local) { confirmSharedDeleteLocal(item, token); return; }
         if (action === 'copy' && item.kind === 'link') {
@@ -942,15 +661,11 @@
     });
   }
 
-  /* ★ #1166 V-3 (#1154): "Delete from this device" asks first — an alertdialog, the item named (textContent only),
-     Cancel focused, Delete in the destructive fill. C# deletes, rescans and re-pushes setSharedItems — ★ #1190: the scan
-     DROPS a received file deleted from this device, so the tile LEAVES the grid (the message stays in the chat, drawn
-     "… deleted from this device"). */
-  /* ★ #1190 (#46 r4 C1): the dialog hands focus back to its opener — the tile — which the re-push then removes, and
-     focus fell to <body>. Delete arms sharedDeleteFocus (the item's place among its kind); after the re-push renders
-     (the cover in place, the panel after its commit) focus lands on the tile now at that place, else the section's
-     selected tab — only when focus was lost (body / a detached node), never moved from somewhere real. */
-  let sharedDeleteFocus = null;   // { index, armed } — set by Delete, armed by the next setSharedItems
+  /* "Delete from this device" asks first and names the thing (textContent only); Cancel has the focus. C# deletes the
+     file and sends the list without it; the message stays in the chat.
+     The focus would go back to a tile that is gone then. So it goes to the tile that stands in its place now, or to the
+     chosen kind, and only when nothing else has it. */
+  let sharedDeleteFocus = null;   // { index, armed }: set by Delete, armed by the next setSharedItems
   function landSharedDeleteFocus() {
     const f = sharedDeleteFocus;
     sharedDeleteFocus = null;
@@ -981,25 +696,25 @@
     }));
   }
 
-  /* ★★ #1106 — "See all": Media · Files · Links on one cover (the money compose's cover grammar; back closes it). */
+  /* "See all": media, files and links in one screen; Back closes it */
   let cdSharedOpen = false;
-  let cdSharedOpener = null;   // (#46 r1 B4) focus returns to the "See all" that opened the cover
+  let cdSharedOpener = null;   // the focus goes back to the button that opened it
   function openSharedTakeover(kind) {
     if (!Array.isArray(state.sharedItems) || !state.sharedItems.length) return;
     closeSharedTakeover();
     cdSharedOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     const over = document.createElement('div');
     over.className = 'cd-shared-takeover';
-    over.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSharedTakeover(); } });   // (#46 r1 B4)
+    over.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeSharedTakeover(); } });   // a keyboard too
     over.append(createSharedList({ items: state.sharedItems, tab: kind, strings, onOpen: openSharedItem, onBack: closeSharedTakeover, onMenu: openSharedMenu }));
     document.body.append(over);
     cdSharedOpen = true;
     syncCdOverlay();
     const first = over.querySelector('[role="tab"][aria-selected="true"]') || over.querySelector('button');
-    if (first) { try { first.focus({ focusVisible: false }); } catch (e) {} }   // focus moves in; no ring for a pointer open
+    if (first) { try { first.focus({ focusVisible: false }); } catch (e) {} }   // the focus goes in, without a ring after a click
   }
-  /* ★ #1166 V-3 (#1154): an open "See all" cover is rebuilt in place from a re-push (after "Delete from this device"),
-     on the same tab and scroll; the cover closes when nothing is left. */
+  /* C# sends the list again after a deletion: the open screen is made anew on the same kind and scroll position, and
+     closes when nothing is left. */
   function refreshSharedTakeover() {
     const over = cdSharedOpen ? document.querySelector('.cd-shared-takeover') : null;
     const old = over ? over.querySelector('.c-shared-list') : null;
@@ -1025,35 +740,26 @@
 
   function closeSendTakeover() {
     const t = document.querySelector('.cd-send-takeover');
-    // r1 M4 grammar: never leave the review sheet orphaned above a removed cover.
+    // the review closes with it
     if (cdSendView && cdSendView._closeReview) { try { cdSendView._closeReview(); } catch (e) {} }
     if (t) t.remove();
     cdSendView = null;
     cdSendCtrl = null;
     cdClearSendWait();
     if (cdSendFocusin) { document.removeEventListener('focusin', cdSendFocusin); cdSendFocusin = null; }
-    syncCdOverlay();                                 // back must stop eating the page (AND-29 class)
-    /* ★ chat.html restores focus to its composer here; this page has none, so the anchor is
-       the panel's FIRST action. ⚠ The comment used to claim it returns to Pay and the
-       selector took whatever came first — on a 1:1 panel that is Message or Call. Saying
-       what it does beats naming a control it does not find: the point is that focus lands
-       back in the panel rather than on <body>, where the next Tab restarts the document. */
+    syncCdOverlay();                                 // C# hears that nothing is open any more
+    /* The focus goes to the first button of the panel: on the body the next Tab would begin at the start of the page. */
     try {
       const anchor = document.querySelector('#contact-root button');
       if (anchor && anchor.focus) anchor.focus();
-    } catch (e) { /* focus restore is best-effort */ }
+    } catch (e) { /* a focus that cannot be set does no harm */ }
   }
 
   function openSendTakeover() {
-    /* ⚠⚠ `state.isGroup`, NOT `state.group`. `state.group` is the metadata BAG (:274) and is
-       ALWAYS TRUTHY, so the first cut of this guard returned on every contact and BOTH money
-       buttons did nothing at all — a working native screen replaced by silence, which is the
-       ⑪ delivery lie in its purest form. Fifty smoke pins were green: every one of them read
-       the CALL SITE and none asked whether the opener was reachable. The pin below this row
-       now executes the guard. */
-    if (state.isGroup) return;                       // 1:1 only — C# rejects group sends
+    /* ⚠ isGroup and not `state.group`: that one is an object and always true. */
+    if (state.isGroup) return;                       // for a contact only; C# refuses a payment to a group
     if (!state.address) return;
-    if (document.querySelector('.cd-send-takeover')) return;   // double-open guard
+    if (document.querySelector('.cd-send-takeover')) return;   // already open
     const over = document.createElement('div');
     over.className = 'cd-send-takeover';
     over.append(createTopbar({
@@ -1063,26 +769,22 @@
     const body = document.createElement('div');
     body.className = 'cd-send-takeover__body u-scroll';
     cdSendView = createWalletSend({
-      contacts: [],                                  // locked peer — no picker
+      contacts: [],                                  // this contact only, nothing to pick
       lockedRecipient: cdLockedRecipient(),
-      balance: null,                                  // ★ #46 r3 MINOR-2: UNKNOWN (not 0) until the first quote
-      fee: null,                                     // W6: gated until a quote lands
+      balance: null,                                  // not known, and not 0, until the first answer
+      fee: null,                                     // no review before the fee is there
       strings, host: document.body,
-      /* ★ Gate row O-01, the same removal as chat.html. `pick()` of the locked peer fires
-         ONE amount-0 quote at open (wallet-send.js), and that quote carries the balance and
-         the Max ceiling. This shell sent a second, identical quote after the cover was
-         attached. The duplicate is removed. ⚠ Do not add a quote here again. */
+      /* createWalletSend asks once by itself when it opens, with the amount 0, for the balance and the highest amount.
+         ⚠ Do not ask a second time here. */
       onQuote: (addr, amount) => bridge.send('ixian:feeQuery:' + addr + ':' + amount),
-      // ★ S17 F (#1340): the first payment — the moment sheet BEFORE the review; the review and the native confirm are unchanged
+      // before the first payment an explanation sheet; the review and the question of C# follow as always
       onBeforeReview: (go, stop) => momentBeforeAction(moments, { id: 'pay', host: document.body, strings, go, stop }),
       onSend: (payload, ctrl) => {
         const r = (payload.recipients && payload.recipients[0]) || {};
         cdSendCtrl = ctrl;
         cdClearSendWait();
-        /* The tipWait grammar: a dropped push must not strand a locked sheet, and the
-         * copy must NOT claim failure — the tx may be out. 125 s sits ABOVE C#'s 120 s
-         * confirm self-heal (SPayments.acquireConfirm), so the backstop can never fire
-         * under a native dialog the user is still reading. */
+        /* Without an answer the sheet is released after 125 s, longer than the 120 s after which C# lets another
+           payment ask (SPayments). ⚠ The text must not say that the payment failed: it may have been sent. */
         cdSendWait = setTimeout(() => {
           cdSendWait = 0;
           const c = cdSendCtrl;
@@ -1097,12 +799,9 @@
     body.append(cdSendView);
     over.append(body);
     document.body.append(over);
-    syncCdOverlay();                                 // hardware back closes the COVER, not the page
-    // The compose's FIRST FIELD (the amount) takes focus, not the topbar Back button
-    // that `button, input` finds first; containment is the #205 grammar, light.
-    // ★ #46 r3 MINOR-1: the VIEW names its own first focus (step 2: Review if armed, else
-    // the amount output) — the first `input` here was step 1's HIDDEN address field, so
-    // focus stayed under the cover. The Back button is only the fallback.
+    syncCdOverlay();                                 // Back of the phone closes this screen and not the page
+    // The screen chooses its first field itself; Back is only the second choice. After that the focus stays inside,
+    // except in a sheet or a question above it.
     try { if (typeof cdSendView._initialFocus === 'function') cdSendView._initialFocus(); } catch (e) {}
     if (!over.contains(document.activeElement)) { const f = over.querySelector('button, input'); if (f) { try { f.focus(); } catch (e) {} } }
     cdSendFocusin = (e) => {
@@ -1114,11 +813,10 @@
     document.addEventListener('focusin', cdSendFocusin);
   }
 
-  /* Request — the #139 amount sheet. ONE verb per request; the peer is known, so
-   * there is no balance guard and nothing is signed. */
+  /* Request: a sheet for the amount, then one word. Nothing is signed. */
   let requestCtrl = null;                              // the sheet that waits for sendRequestResult
   function openRequestForPeer() {
-    if (state.isGroup || !state.address) return;      // ⚠ isGroup, not the always-truthy bag
+    if (state.isGroup || !state.address) return;      // ⚠ isGroup and not `state.group`, as above
     openRequestSheet({
       recipient: cdLockedRecipient(),
       host: document.body,
@@ -1131,11 +829,9 @@
     });
   }
 
-  /* —————————————————————————————————————————————————————————————————————————
-   * C#→JS handlers — page globals (executeUiCommand resolves bare fnRefs).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The functions that C# calls by name; bridge.exposeAll makes each one a global of the page. */
   const handlers = {
-    /* ★ S17 F (#1340, 🟡 NEW push, P28 · flag S17Moments + cap `moments`) */
+    /* the state of the explanation sheets and the answer to ixian:moment (cap `moments`) */
     setMoments(json) {
       if (!bridge.cap('moments')) return;
       moments.setState(String(json));
@@ -1144,42 +840,31 @@
       if (!bridge.cap('moments')) return;
       moments.answer(String(id), String(arg == null ? '' : arg), String(ok), String(caps == null ? '' : caps));
     },
-    // W1 (#336): this shell had NO setTheme handler at all — the pick-time C# fan-out
-    // (SettingsPage:398-426, all overlays) hit an undefined bare global (a swallowed
-    // ReferenceError, the #258 class), so a live chat-info/group-info pane could
-    // never re-theme. Same grammar as home.html's handler (args arrive DECODED via
-    // the real dispatcher; #53 transition suppression for a one-frame flip).
-    // ★ N71 (#421): body moved to theme-runtime.js — five shells carried a copy of
-    // it and thirteen carried none, which is how #251 and #288 MAJOR-1 both happened.
+    // C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change.
     setTheme(name) { applyPushedTheme(name); },
 
-    // The answer to ixian:sendrequest. At 'fail' a native alert has said why: the sheet is free again, with no second text.
+    // The answer to ixian:sendrequest. At 'fail' a native alert has said why: the sheet is free again, with no second
+    // text.
     sendRequestResult(status) {
       const c = requestCtrl;
       requestCtrl = null;
       if (c) { if (String(status) === 'ok') c.done(); else c.fail(''); }
     },
 
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage
-    // (identity comes from C#'s Friend, so the roster resolve is obsolete too).
-    // #247: desktop pane hosting — C# pushes '1' (detail slot) or '2' (column beside
-    // the conversation) BEFORE any content push; unset = mobile/full-span takeover.
+    // Two panes: '1' = in the place of the chat, '2' = the column beside it. Comes before everything else; without it
+    // the page fills the window.
     setPaneMode(col) { document.body.dataset.pane = (col === '2') ? '2' : '1'; },
-    // #248: entry-dependent surface — pushed before setAddress in onLoad.
+    // 'chat' or 'contact' (see the state above)
     setContext(c) { state.context = (c === 'chat') ? 'chat' : 'contact'; scheduleCommit(); },
-    // ★ C17 (Session AD): the relation (rebuilds the panel when it changes the surface)
+    // the relation; the panel is made anew when it changes
     setRelation(r) { const v = String(r || ''); if (v !== state.relation) { state.relation = v; scheduleCommit(); } },
-    /* ★★ #591: the SAME verb the chat header uses (SingleChatPage:891). C# sends it only
-       when the peer can actually be called — codecs present, 1:1, FriendState.Approved —
-       so the action appears rather than being offered and refused. Idempotent: an exe
-       that pushes it repeatedly costs one no-op commit. */
+    /* C# sends this only when a call can work: a contact who has accepted, and a device that can. */
     showCallButton() { if (!state.callable) { state.callable = true; scheduleCommit(); } },
-    // #248 GROUP surface: meta (count/blind/admin/notifications/owner) + roster.
-    // Roster arrives as a clearMembers → addMember×N burst → buffered like the tx
-    // list so a partial roster never commits.
-    /* ★ NOTIF-2: the per-1:1 mute state. MUST be defined even though it is only ever
-       pushed for a 1:1 — C# emits a push as a BARE GLOBAL, and an undefined one throws
-       while the arguments are evaluated, before the dispatcher can catch it (#258). */
+    // Notifications of this contact: "1" or "0".
+    // setGroupInfo: number of members, hidden or not, am I admin, notifications, address of the owner, kind, am I the
+    // owner. The members follow with clearMembers and addMember, and are collected so that no half list shows.
+    // ⚠ Every function that C# calls must exist here, also one that is never called for this chat: a missing name fails
+    // before the dispatcher can catch it.
     setContactNotifications(on) {
       state.notifications = (on === '1' || on === 'true' || on === 'True' || on === true);
       scheduleCommit();
@@ -1193,51 +878,45 @@
         admin: admin === '1' || admin === 'true' || admin === 'True',
         notifications: notifications === '1' || notifications === 'true' || notifications === 'True',
         owner: owner || '',
-        kind: kind === 'bot' ? 'bot' : 'group',   // #249: bots ride this surface too
-        // N48 (#370): MY OWN owner status — additive 7th arg (old exe → undefined
-        // → false). Blind groups get no owner ADDRESS, but my own status is mine
-        // to see; the hero renders it there (the self row is unidentifiable).
+        kind: kind === 'bot' ? 'bot' : 'group',   // a room comes this way too
+        // Am I the owner: a value of its own, because with hidden members the address of the owner does not come.
+        // Missing = no.
         amOwner: amOwner === '1' || amOwner === 'true' || amOwner === 'True',
       };
       scheduleCommit();
     },
     clearMembers() { state.membersBuf = []; scheduleCommit(); },
-    // D-5/N26 (#366): trailing `relation` ('contact'|'pending'|'none'|'self';
-    // "" on blind rows, undefined from an old exe → treated as unknown).
+    // `relation` = contact, pending, pending-in, none or self; "" with hidden members, missing in an older app
     addMember(address, nick, avatar, role, relation) {
       if (state.membersBuf === null) state.membersBuf = [];
       state.membersBuf.push({
         address: address || '',
         name: realNick(nick, address),   // '' → chat-info shows the short address, or its placeholder in a blind room
         avatar: resolveAvatar(avatar),
-        role: role || '',            // opaque role int (semantics live in Ixian-Core); owner comes from setGroupInfo
-        relation: ['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation) !== -1 ? relation : '',   // R2 (#371): + incoming-pending
+        role: role || '',            // a number of Ixian-Core; who the owner is says setGroupInfo
+        relation: ['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation) !== -1 ? relation : '',   // everything else is "not known"
       });
       scheduleCommit();
     },
-    /* ★★ §4: the `removeBlocked` handler is RETIRED — C# no longer pushes it. A refusal
-       arrives as removeContactResult('blocked', …) and re-opens the SHEET, which can
-       actually get the user past the blocker. */
+    /* the address of this chat, and its name */
     setAddress(address) { state.address = address || ''; scheduleCommit(); },
     setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); ownNameCame(); },
-    // ★ A4 (Batch A): the shared-groups answer — flat name/address pairs (C# escapes each arg)
+    // the groups that both are in: name and address in turn
     setSharedGroups(address, ...pairs) {
       const groups = [];
       for (let i = 0; i + 1 < pairs.length; i += 2) groups.push({ name: String(pairs[i] || ''), address: String(pairs[i + 1] || '') });
       state.sharedGroups = groups;
-      // ★★ §4: one answer, two consumers — the info strip AND a live remove sheet.
+      // for the panel and for an open sheet "Remove contact"
       setRemoveSheetGroups(String(address || state.address || ''), groups);
       scheduleCommit();
     },
-    /* ★★ §4: the verb's outcome, in the same vocabulary HomePage uses (ok / left /
-       blocked / fail). 'blocked' re-opens the question INSIDE the sheet with the
-       blocking groups named and tickable — which is the whole difference from the
-       modal this replaces. C# pops the page on ok/left, so those need no toast. */
+    /* The end of "Remove contact": ok, left, blocked or fail. 'blocked' goes back into the open sheet with the groups
+       that stand in the way. After ok and left C# closes the page, so no message is needed. */
     removeContactResult(address, status, ...pairs) {
       const addr = String(address || '');
       const st = String(status || '');
       if (st === 'ok' || st === 'left') { forgetPeerStorage(addr, 'contact'); return; }
-      // ★ Session Safety (S-5, P35): Cancel in the native confirm — nothing changed, the sheet is already closed; no toast
+      // the user said no to C#'s question: nothing has changed
       if (st === 'cancelled') return;
       const groups = [];
       for (let i = 0; i + 1 < pairs.length; i += 2) groups.push({ name: String(pairs[i] || ''), address: String(pairs[i + 1] || '') });
@@ -1252,101 +931,71 @@
         : (strings.removeFailedToast || 'The contact could not be removed. Please try again.');
       try { showToast({ text, tone: 'error', host: document.body, strings }); } catch (e) {}
     },
-    /* ★★ #46 loop B, MAJOR-1 — the other two removals this page owns.
-       "Leave group" and "Delete chat history" removed the record and answered nothing, so
-       the sweep above never ran for either: the user's own unsent DRAFT and the per-peer
-       markers stayed for a room that is gone. C# now pushes the SAME result commands
-       HomePage already uses (leaveGroupResult · removeHistoryResult) from these two
-       branches, and each is pushed on its SUCCESS path only.
-       No toast on either: C# raises its own native alert for both, and the page pops on a
-       leave. A failure pushes nothing here, so there is no branch to write for it. */
+    /* The ends of "Leave" and "Delete chat history": 'left' or 'ok' = it is done, and what this device keeps for the
+       address goes too. ⚠ 'cancelled' = the user said no to C#'s question: nothing may go. No message here, because C#
+       shows its own. */
     leaveGroupResult(address, status) {
       if (String(status || '') === 'left') forgetPeerStorage(String(address || ''), 'contact');
     },
     removeHistoryResult(address, status) {
-      // the CONTACT stays — scope 'history' keeps the two contact-state markers and the pin
+      // the contact stays
       if (String(status || '') === 'ok') forgetPeerStorage(String(address || ''), 'history');
     },
-    // Real contact photo → the c-chat-info hero (resolves today on WinUI; every
-    // platform once BE cutover X1 lands the data: URI). Commit so the hero updates
-    // when the photo arrives; the coalescer + edit-guard keep it churn-safe, and
-    // c-avatar's onerror falls back to the gradient if the path can't load.
+    // the photo; the coloured circle when it does not load
     setAvatar(path) { state.avatarPath = resolveAvatar(path); scheduleCommit(); },
-    /* A4 (#302): presence. Guarded on CHANGE — this arrives at the poll cadence
-       (~0.5 Hz while the surface is visible) and an unguarded scheduleCommit would
-       reset the 120 ms settle timer on every tick, so the panel could never settle.
-       No rebuild: a targeted dot toggle. state.online is also in stateSig now, so a
-       rebuild triggered by something else re-seeds the dot correctly. */
+    /* Only a change counts, and it is drawn in place: with scheduleCommit here the other pushes would wait longer for
+       their drawing. */
     showIndicator(online, lastSeen) {
       const next = asBool(online);
-      /* ★★ #1103: the 2nd arg = the last sighting (local Unix seconds, "0" = unknown); an older exe sends none.
-         The text is relative, so it is re-applied on every push (a targeted text set — still no rebuild); the
-         guard is on the RENDERED line, not on the arg. */
+      /* The second argument is the last time seen in seconds, "0" = not known. The line is relative ("5 minutes ago"),
+         so C# sends it again after 31 s, and here it is written again when it is 30 s old. */
       const sec = Number(lastSeen);
       const seen = !next && Number.isFinite(sec) && sec > 0 ? sec : 0;
       if (next === state.online && seen === state.lastSeen && (!seen || Date.now() - lastSeenAppliedAt < 30000)) return;
       state.online = next;
       state.lastSeen = seen;
       lastSeenAppliedAt = Date.now();
-      /* ★ #1103 (found by the render): during the first paint's crossfade (≤ 400 ms) root holds [boot skeleton, panel],
-         so firstElementChild was the SKELETON — a flip in that window was lost (the #302 dot too) and the guard above
-         then dropped every later identical push. The panel is always the LAST child. */
+      /* the last child: while the first panel fades in, the grey shape is still the first one */
       if (built && !state.isGroup) setChatInfoPresence(root.lastElementChild, next, seen, strings);
     },
 
     setThreads(on) { state.threads = on === '1'; },
     setAgentChat(on) { applyAgentChat(on === '1' || on === '0' ? on : ''); },
 
-    // tx list is cleared + fully re-pushed every second. Buffer between clear and
-    // the settle so a partial list never commits.
+    // all payments come again when one has changed: collect them, so that no half list shows
     clearRecentActivity() { state.txsBuf = []; scheduleCommit(); },
-    // ★ CI2 (Session AD): the 6th arg is the DIRECTION enum (`in` | `out`) and the 5th
-    // is the wallet tab's four-state status (`true` · `false` · `unknown` · `error`).
-    // An old exe sends neither the 6th nor the four states: the localized-label
-    // derivation and the true/other split stay as its fallback.
+    // One payment: id, word for the direction, time, amount, state ("true", "false", "unknown", "error"), direction
+    // ('in' or 'out'). An older app sends no direction and has only two states.
     addPaymentActivity(txid, type, time, amount, confirmed, direction) {
       const d = String(direction || '');
-      const newExe = d === 'in' || d === 'out';   // the 6th arg exists only since CI2
+      const newExe = d === 'in' || d === 'out';   // only a newer app sends the sixth one
       const dir = d === 'in' ? 'in' : (d === 'out' ? 'out' : txDirection(type));
       if (state.txsBuf === null) state.txsBuf = [];
       state.txsBuf.push({
         txid: txid || '',
         direction: dir,
-        // an OLD exe sends "error" for everything that is not Final (incl. Pending) — so
-        // without the 6th arg the split stays true/other → confirmed/pending (loop C-10)
+        // an older app says "error" for a pending one too
         status: newExe ? activityStatus(confirmed) : (String(confirmed) === 'true' || String(confirmed) === 'True' ? 'confirmed' : 'pending'),
-        name: type || '',                                   // verbatim localized "Sent"/"Received" label
+        name: type || '',                                   // "Sent" or "Received" as C# wrote it
         amount: (dir === 'in' ? '+' : '-') + formatIxiAmount(amount),
-        // iOS-55/#328 (W1 class): C# now pushes raw EPOCH SECONDS — all-digits
-        // formats in-component via formatTxTimestamp/docLocale (createTxItem
-        // prefers timestamp when timeText is absent); anything else = an OLD
-        // exe's pre-formatted string → verbatim (backcompat). >0 guard: epoch 0
-        // degrades to "no time", never a 1970 date.
+        // the time in seconds is shown in the form of the language; anything else is a finished text from an older app
         ...((/^\d{1,12}$/.test(String(time == null ? '' : time).trim()) && Number(String(time).trim()) > 0)
           ? { timestamp: Number(String(time).trim()) * 1000 }
           : { timeText: time || '' }),
       });
       scheduleCommit();
     },
-    /* N50 (#370, #369 F5): OS back must dismiss the TOP OVERLAY first (the
-       remove-blocked modal, a member sheet), then pop the page. C# routes back
-       into the shell via this push while the mirror below reports an open
-       overlay — the homeBack grammar (#336), applied to this shell. Self-heal:
-       if nothing was actually open (stale mirror), re-sync so the next back
-       pops the page instead of wedging. */
+    /* Back of the phone: close what is open. When nothing is open, tell C# so again, and the next Back closes the page. */
     cdBack() {
       if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
-      // ★★ L1 (#640): the money cover consumes back BEFORE the page pops — the same
-      // order chat.html uses (chatBack :4538). Without this line the page would pop
-      // out from under an open compose.
+      // an open Pay screen closes first
       if (cdSendView) { closeSendTakeover(); return; }
-      if (cdSharedOpen) { closeSharedTakeover(); return; }   // ★★ #1106
+      if (cdSharedOpen) { closeSharedTakeover(); return; }
       syncCdOverlay();
     },
 
-    /* ★ #1166 V-3 (#1144): C#'s answer to ixian:sharedView — applied ONLY to a viewer still open for THAT token
-       (findOpenViewer; a closed one is gone), and only a data:image/jpeg;base64 URI; "" (or anything else) = the picture
-       could not be made → the viewer keeps the thumbnail and a short toast says so. */
+    /* The large picture for ixian:sharedView, only for a viewer that is still open for this token. ⚠ Only a base64 JPEG
+       inside the push is taken. Anything else means that there is none: the small one stays, with a message. */
     viewerImage(token, uri) {
       const v = findOpenViewer(String(token == null ? '' : token));
       if (!v) return;
@@ -1356,41 +1005,36 @@
       try { showToast({ text: strings.viewerFailed || 'This image could not be opened.', tone: 'error', host: document.body, strings }); } catch (e) {}
     },
 
-    /* ★★ #1106 — C#'s answer to ixian:sharedItems: ONE push, newest first (parseSharedItems drops anything malformed). */
+    /* what was shared, newest first, in one push; parseSharedItems leaves out what it cannot read */
     setSharedItems(json) {
       state.sharedItems = parseSharedItems(json);
-      refreshSharedTakeover();   // ★ #1166 V-3: a delete from the "See all" cover re-pushes — the open cover follows
-      if (sharedDeleteFocus) {   // ★ #1190 (#46 r4 C1): the cover is rebuilt now; the panel after its commit
+      refreshSharedTakeover();   // an open "See all" follows
+      if (sharedDeleteFocus) {   // that screen is ready now; the panel only after its next drawing
         sharedDeleteFocus.armed = true;
         if (cdSharedOpen) landSharedDeleteFocus();
       }
       scheduleCommit();
     },
 
-    /* ★★ L1 (#640) — setCaps('a,b,…'), the #242 grammar. C# declares which OPTIONAL
-       verbs THIS build answers; the two money composes are gated on it. Mutates the
-       bridge's capability object in place — bridge.cap() reads the same reference. */
+    /* The words that this app handles, as a list with commas. bridge.cap() reads the same object. */
     setCaps(list) {
       String(list || '').split(',').forEach((c) => {
         c = c.trim();
         if (c) bridge.capabilities[c] = true;
       });
-      /* ★★ #46 loop (MAJOR-2): Pay and Request are rendered only when their capability
-         is present, so a capability change must reach the panel. `caps` is in stateSig,
-         so this commit rebuilds only when the answer really changed. */
+      /* Pay and Request depend on them */
       scheduleCommit();
     },
 
-    /* ★★ L1 (#640) — W6 answer to ixian:feeQuery. Routed to the OPEN compose only.
-       The echo pair (addr, amount) rides along so the component drops a stale answer. */
+    /* the answer to ixian:feeQuery, for the open Pay screen only; with address and amount of the question, so that the
+       component drops an answer to an older one */
     setSendQuote(addr, amount, fee, balance, max, error) {
       if (!cdSendView) return;
       applySendQuote(cdSendView, { fee, balance, max, address: addr, amount, error });
     },
 
-    /* ★★ L1 (#640) — W5 outcome: 'ok' → the success morph · 'cancel' → a silent
-       re-enable · anything else → fail(msg). An EMPTY fail is NOT a cancel: null
-       routes to the component's own error copy instead of the silent branch. */
+    /* The end of a payment: 'ok', 'cancel' = the user said no to C#'s question, anything else with a text. ⚠ A failure
+       without a text is not a cancel: null shows the general error. */
     signSendResult(status, message) {
       cdClearSendWait();
       const c = cdSendCtrl;
@@ -1404,26 +1048,20 @@
     },
   };
 
-  /* ★ L3 (#706): the iOS back signal — the SAME chain hardware back runs (cdBack), then
-     the verb the topbar arrow sends. cdBack returns nothing, so the swipe asks the
-     mirror's own predicate: if it closed something, stop there. */
+  /* Back from the edge on iOS does the same as the Back of the phone; when nothing is open it leaves the page. */
   attachEdgeBack({ onBack: () => {
     if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
-    if (cdSharedOpen) { closeSharedTakeover(); return; }   // ★★ #1106: the shared cover (never open together with the money cover)
+    if (cdSharedOpen) { closeSharedTakeover(); return; }   // this one and Pay are never open together
     if (cdSendView) { closeSendTakeover(); return; }
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* N50 (#370): mirror the shared overlay stack's open-state to C#
-     (overlay.js toggles body[data-overlay-open]) — the exact home.html recipe:
-     coalesced through a zero-timeout so an open→close flurry sends one line. */
+  /* C# hears when a sheet is open, so that Back closes it. Sent once after the task, with the state of that moment. */
   let cdOverlaySyncT = 0;
-  /* ★★ L1 (#640): the money cover is NOT on the shared overlay stack, so it has to be
-     reported here or Android back would pop the whole page out from under it — the
-     same line chat.html carries for its own cover (chatOverlayLive :4569). */
+  /* The screens over the page are not known to overlay.js, so they are asked here. */
   function cdOverlayLive() {
-    return document.body.dataset.overlayOpen !== undefined || !!cdSendView || cdSharedOpen;   // ★★ #1106: the shared cover too
+    return document.body.dataset.overlayOpen !== undefined || !!cdSendView || cdSharedOpen;
   }
   function syncCdOverlay() {
     if (cdOverlaySyncT) return;
@@ -1436,18 +1074,14 @@
     new MutationObserver(syncCdOverlay).observe(document.body, { attributes: true, attributeFilter: ['data-overlay-open'] });
   } catch (e) {}
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177 load-timing
-   *    invariant): firing during parse races C#'s first push. ————————————————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() {
-    /* ★★ Item 6: this shell is PRESENTED on ixian:onload with no 120 ms hold, so the
-       signal must not go out before the boot skeleton has actually been painted —
-       otherwise the slide-in carries a blank themed rectangle, which is the #619 / V-6
-       mistake in a new place. Two frames guarantee a paint; the cost is ~32 ms of data,
-       and the data lands after the present by design now. */
+    /* C# shows the page at ixian:onload, so wait two frames until the grey shape is painted: otherwise an empty page
+       would slide in. */
     requestAnimationFrame(() => requestAnimationFrame(() => {
       bridge.ready();
-      bridge.send('ixian:sharedGroups');   // ★ A4: ask once at boot
-      bridge.send('ixian:sharedItems');    // ★★ #1106: answered OFF C#'s UI thread by setSharedItems (a bot room: no answer → no section)
+      bridge.send('ixian:sharedGroups');   // the groups that both are in
+      bridge.send('ixian:sharedItems');    // what was shared; C# sends no answer for a room
     }));
   }
   if (document.readyState === 'complete') signalReady();

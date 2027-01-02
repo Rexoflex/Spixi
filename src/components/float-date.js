@@ -1,27 +1,17 @@
-/**
- * c-floatdate — the day of the messages at the top of a log, while the user scrolls it.
- * Mount INSIDE .c-chat-canvas (the positioning context), beside the scroller, and pass the scroller as `target`.
- *
- * createFloatDate({ target }) → div (hidden from a screen reader, takes no tap)
- *
- * It says what the last date pill above the top says, in the same words. It comes with a scroll that a finger, a wheel,
- * a key or the scroll bar started, and goes FLOAT_QUIET_MS after the last event of that scroll. A scroll of the page's
- * own (a new message, an answer that grows, an open chat) does not bring it, and does not keep it for longer than
- * FLOAT_FLING_MS after the last input. While a real date pill stands at its place it is not there.
- *
- * Cost: at most one look for each frame, and only while it is live. Between two date pills a look reads how far the log
- * is scrolled and no more, for at most FLOAT_FRESH_MS behind the last event; at a pill, and each FLOAT_FRESH_MS, it
- * reads the place of the date pills alone, by halves (about seven of a hundred). It writes only when the day changes. No
- * message is read or changed.
- */
-const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
-const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
-const FLOAT_RUN_MS = 220;       // … and so is each next one of the run, closer together than this,
-const FLOAT_FLING_MS = 5000;    // for this long after the input,
-const FLOAT_END_MS = 100;       // and closer than this after a scrollend (a place that the page sets sends one in the middle of a run-out)
-const FLOAT_FRESH_MS = 200;     // a row above that changed its height is seen after this
-const FLOAT_TOP = 8;            // the place under the upper edge = the inset in float-date.css
-const FLOAT_GAP = 4;            // the air between it and a real pill
+/** The day of the messages at the top of a log, while the user scrolls. Put it into .c-chat-canvas beside the
+ * scroller: createFloatDate({ target }) → div, hidden from a screen reader.
+ * It says what the last date above the top says. It comes only with a scroll of the USER and goes FLOAT_QUIET_MS
+ * after it; a scroll of the page itself (a new message) does not bring it. Where a real date stands at its place it
+ * is not there.
+ * It looks at most one time in a frame, and reads only the places of the dates, by halves. */
+const FLOAT_QUIET_MS = 1000;    // from the last scroll to the fade
+const FLOAT_INPUT_MS = 300;     // a scroll this soon after an input is the user's
+const FLOAT_RUN_MS = 220;       // and so is the next one, when it follows within this time
+const FLOAT_FLING_MS = 5000;    // for this long after the input
+const FLOAT_END_MS = 100;       // and this close after a scrollend: when the page sets a place, one comes in the middle of a run
+const FLOAT_FRESH_MS = 200;     // after this time a row above that changed its height is seen
+const FLOAT_TOP = 8;            // the same as the inset in float-date.css
+const FLOAT_GAP = 4;            // between it and a real date
 
 export function createFloatDate({ target }) {
   const el = document.createElement('div');
@@ -31,28 +21,27 @@ export function createFloatDate({ target }) {
   pill.className = 'c-datesep__pill';
   el.append(pill);
 
-  let seps = null;                                           // the date pills in order; read again after rows came or went
-  let inputAt = -Infinity, held = false;                     // the user's hand on the log
-  let run = false, eventAt = 0;                              // the scroll that goes on is the user's, its run-out too
+  let seps = null;                                           // the dates in order; read again when rows come or go
+  let inputAt = -Infinity, held = false;                     // a finger or a button is down
+  let run = false, eventAt = 0;                              // this scroll is the user's
   let live = false, lastAt = 0, frame = 0, timer = 0;
-  let from = 0, to = 0, freshTo = 0;                         // between these places of the log the answer stays, until freshTo
+  let from = 0, to = 0, freshTo = 0;                         // between these two places the answer stays, until freshTo
 
-  /* 'on' = shown at once · 'off' = fades out · 'same' = a real pill stands there: gone at once */
+  /* 'on' = there, 'off' = fades, 'same' = a real date stands there: gone at once */
   const show = (state) => { if (el.dataset.state !== state) el.dataset.state = state; };
 
   function look() {
     frame = 0;
     if (!live) return;
     const at = target.scrollTop, now = performance.now();
-    /* No date pill came to the place or left it. The next frame asks again, so that a row that changed its height is
-       seen behind the last event of a scroll too. */
+    /* No date came or went: ask again in the next frame, because a row can change its height after the last event. */
     if (at > from && at < to && now < freshTo) { lookSoon(); return; }
     if (!seps) seps = [...target.querySelectorAll('.c-datesep')];
     freshTo = now + FLOAT_FRESH_MS;
     const high = seps.length ? seps[0].firstElementChild.offsetHeight : 0;
     const enters = FLOAT_TOP + high + FLOAT_GAP, leaves = high + FLOAT_GAP - FLOAT_TOP;
-    let lo = 0, hi = seps.length;                            // the number of pills that begin above the lower edge of the place
-    let last = -Infinity, next = Infinity;                   // the last of them, and the first one under it
+    let lo = 0, hi = seps.length;                            // how many dates begin above the lower edge of the place
+    let last = -Infinity, next = Infinity;                   // the last of them, and the first one below
     while (lo < hi) {
       const mid = (lo + hi) >> 1, top = seps[mid].firstElementChild.offsetTop;
       if (top - at < enters) { lo = mid + 1; last = top; } else { hi = mid; next = top; }
@@ -75,7 +64,7 @@ export function createFloatDate({ target }) {
     timer = 0;
     live = false;
     changed.disconnect();
-    again();                                                 // holds no row that is gone
+    again();                                                 // keeps no row that is gone
     show('off');
   }
   target.addEventListener('scroll', () => {
@@ -94,9 +83,9 @@ export function createFloatDate({ target }) {
   }, { passive: true });
   target.addEventListener('scrollend', () => { eventAt = Math.min(eventAt, performance.now() - FLOAT_RUN_MS + FLOAT_END_MS); }, { passive: true });
 
-  const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the text size
+  const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the size of the text
   for (const type of ['touchmove', 'wheel', 'keydown']) target.addEventListener(type, input, { passive: true });
-  /* the scroll bar: the press is seen, its release may not be, so a move without a button ends it too */
+  /* The scroll bar: its release may not be seen, so a move without a button ends it too. */
   target.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') held = true; }, { passive: true });
   const free = () => { held = false; };
   window.addEventListener('pointerup', free, { passive: true });

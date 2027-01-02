@@ -3,7 +3,7 @@
  *   (1) R-2: on step 2 the filled nickname is ONE <b class="c-launch__nick"> holding exactly the typed name — a name that
  *       looks like markup ("<img src=x onerror=alert(1)>Ana") stays text (no <img>, the <b> has no element child); the
  *       line still reads the whole create2Sub* sentence (textContent = the {name} fill); the built CSS gives the <b>
- *       font-weight 600 and colour = --text-neutral-01. de-de keeps the translation's {name} position (the <b> first,
+ *       font-weight 500 and colour = --text-neutral-01. de-de keeps the translation's {name} position (the <b> first,
  *       then the de text), ja-jp too ("{name} さん、…").
  *   (2) R-3: the strength label's line is reserved before the first character (min-height 18 px = its line-height),
  *       the progress segment + the strength bars FILL through an ::after (transform scaleX(0) → none, transition on
@@ -49,7 +49,7 @@ export default async function (h) {
       exact: !!b && b.textContent === evil && b.children.length === 0,
       markup: !p.querySelector('img'),
       sentence: p.textContent === en.create2SubPhone.replace('{name}', evil),
-      weight: !!b && cascade(W, b, 'font-weight') === '600',
+      weight: !!b && cascade(W, b, 'font-weight') === '500',
       color: !!b && /^#|^rgb/.test(cascade(W, b, 'color')) && cascade(W, b, 'color') === resolve(W, b, 'var(--text-neutral-01)').trim(),
     };
     const pos = {};
@@ -65,7 +65,7 @@ export default async function (h) {
       g.close(); g = null;
     }
     ok(Object.values(r1).every(Boolean) && Object.values(pos).every(Boolean),
-      '★ S20G R-2: step 2 shows the nickname as ONE <b class="c-launch__nick"> (weight 600, --text-neutral-01), the exact typed text (markup stays text), inside the whole create2Sub* sentence; de-de / ja-jp keep their {name} position — ' + JSON.stringify({ r1, pos }));
+      '★ S20G R-2: step 2 shows the nickname as ONE <b class="c-launch__nick"> (weight 500, --text-neutral-01), the exact typed text (markup stays text), inside the whole create2Sub* sentence; de-de / ja-jp keep their {name} position — ' + JSON.stringify({ r1, pos }));
 
     /* (2) R-3 */
     const meter = v.querySelector('.c-launch__meter');

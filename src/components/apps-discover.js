@@ -1,20 +1,7 @@
-/**
- * c-apps-discover — the Discover view (spec §2.4), now LIVE-capable (DECISIONS #131):
- * `setDiscoverFeed(el, feed, opts)` renders a parsed apps.spixi.io feed (apps-feed.js) —
- * Featured strip + card grid, category chips filtering client-side, installed apps
- * badged and routed to the SAME onOpen (details resolves installed → Open pill).
- *
- * Without a feed it stays PARKED: chips + "coming soon" + the `onBrowseWeb` fallback
- * button (the web directory exists today, so Explore never dead-ends; shell routes the
- * tap through the external-link confirm, like every outbound link).
- *
- * The component never fetches — the SHELL owns transport (direct fetch where the WebView
- * allows it; bridge proxy otherwise — iOS WKWebView whitelist question, §9) and calls
- * setDiscoverFeed on success. Fetch failure → simply don't call it (parked view stands).
- *
- * createAppsDiscover({ strings, categories, ready, onCategory, onBrowseWeb, onOpen }) → view
- * setDiscoverFeed(el, feed, { strings, onCategory, onOpen }) — free fn (#44)
- */
+/** The list of all mini apps, with chips for their kinds. Without a list it says "coming soon" and has a button to
+ * the web page. Nothing is loaded here: the page brings the list with setDiscoverFeed(el, feed, opts). The app does
+ * not use it now.
+ * createAppsDiscover({ strings, categories, ready, onCategory, onBrowseWeb, onOpen }). */
 import { getStrings } from './strings-runtime.js';
 import { createChip, setChipSelected } from './chip.js';
 import { createButton } from './button.js';
@@ -24,11 +11,8 @@ import { icon } from './icons.js';
 
 const APP_CATEGORIES = ['All', 'AI', 'Games', 'IoT', 'Tools', 'Dev Tools'];
 
-/* Unlikely-separator for comparing label lists. Built with fromCharCode — this file
- * used to carry two LITERAL 0x00 bytes here, which made build-demo-bundle's #255
- * integrity gate fail every bundle build ("bundle contains a NUL byte", the gate's
- * one false positive). NO source file may contain a literal NUL byte (or a
- * backslash-u escape that an editor/tool might decode into one). */
+/* A sign that no label holds, to compare two lists. Written as fromCharCode: a real NUL byte in a source file stops
+ * build-demo-bundle. */
 const LIST_SEP = String.fromCharCode(0);
 
 function chipRow(categories, strings, onPick) {
@@ -49,7 +33,7 @@ function chipRow(categories, strings, onPick) {
   return cats;
 }
 
-/** One discover card — icon · name+publisher · Installed badge (when installed). */
+/** The card of one app. */
 function discoverCard(app, strings, onOpen) {
   const card = document.createElement('button');
   card.type = 'button';
@@ -73,7 +57,7 @@ function discoverCard(app, strings, onOpen) {
   return card;
 }
 
-/** Render/refresh the live sections (featured + grid) for a category. */
+/** The apps of one kind. */
 function renderLive(el, feed, category, { strings = getStrings(), onOpen } = {}) {
   const host = el.querySelector('.c-apps-discover__live');
   if (!host) return;
@@ -89,7 +73,7 @@ function renderLive(el, feed, category, { strings = getStrings(), onOpen } = {})
     const strip = document.createElement('div');
     strip.className = 'c-apps-discover__featured';
     for (const app of featured) {
-      // plain buttons — role="listitem" would override button semantics for SRs (#106③)
+      // plain buttons: another role would hide that they can be pressed
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'c-apps-discover__ftile';
@@ -146,7 +130,7 @@ export function createAppsDiscover({ strings = getStrings(), categories = APP_CA
     t.textContent = strings.discoverSoon
       || 'The Spixi Mini App directory is coming soon. You’ll browse and install featured apps right here.';
     soon.append(t);
-    if (onBrowseWeb) {                                   // fallback — the web directory exists today
+    if (onBrowseWeb) {                                   // the web page is there already
       soon.append(createButton({
         label: strings.browseWeb || 'Browse on the web', type: 'outline', size: 44,
         icon: icon('arrow-right', { size: 18 }), iconPosition: 'trailing',
@@ -158,9 +142,7 @@ export function createAppsDiscover({ strings = getStrings(), categories = APP_CA
   return el;
 }
 
-/** Free fn (#44): feed arrived — flip a parked view live (or refresh a live one) and
- *  render. `feed` = parseAppsFeed output; its categories rebuild the chip row when they
- *  differ from what's shown. Keeps the current category selection when still present. */
+/** The list has come, or a newer one (`feed` from parseAppsFeed). The chosen kind stays when it is still there. */
 export function setDiscoverFeed(el, feed, { strings = getStrings(), onCategory, onOpen } = {}) {
   if (!el || !feed) return el;
   el._feed = feed;

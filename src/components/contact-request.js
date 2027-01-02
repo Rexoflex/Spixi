@@ -1,22 +1,9 @@
-/**
- * c-contact-request — incoming contact-request row in the Chats list (step 3;
- * spec §5). Promotes the app-frame inline block into a real component. Rendered
- * at the top of the list for pending requests. Decline fires onDecline
- * SINGLE-CLICK (⑩/#266 — the confirm modal was dropped: declines are
- * reversible, confirms are for the irreversible); Accept fires onAccept(row).
- * EITHER action SPENDS the whole card (Q1 review, #267 loop): both buttons are
- * disabled before the callback runs, so a card that survives its own verb (the
- * chat shell's pane outlives the async C# page-pop) can't fire the OTHER verb on
- * a friend the first one already resolved/removed. The
- * #109 STAGED HANDSHAKE (step 6): the caller latches the Accept button via
- * setRequestAccepting(row) — "Accepting…" loading — then transitions the request
- * into a handshaking chat; entry unblocks only on the bridge handshake-complete
- * signal. Non-contacts keep composer disabled downstream (#86, shell duty).
- *
- * createContactRequest({ name, nick, address, avatar, timestamp, strings, host,
- *                        onAccept, onDecline }) → row element
- * setRequestAccepting(row, strings) — latch Accept to "Accepting…" (loading).
- */
+/** A request of a person who wants to be a contact, as a card in the chats list. createContactRequest({ name, nick,
+ * address, avatar, timestamp, strings, host, onAccept(row), onDecline }); setRequestAccepting(row) shows
+ * "Accepting…" until C# is ready.
+ * Either button switches BOTH off before its callback runs: the card can stay a moment, and the other button would
+ * then act on a contact that is added or gone. Decline does not ask: in Account → Declined requests the user
+ * can allow the person again, who must then send a new request. Until then C# drops each request of that person. */
 import { getStrings } from './strings-runtime.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading } from './button.js';
@@ -24,26 +11,24 @@ import { formatChatTimestamp } from './timestamp.js';
 import { icon } from './icons.js';
 
 export function createContactRequest({ name = '', nick = '', address = '', avatar = null, timestamp, strings = getStrings(), host, onAccept, onDecline } = {}) {
-  // a name wins (realNick); without one the card shows the sender's address cut in the middle, never in full
+  // A name, else the address with its middle left out, never the whole one.
   const realName = realNick(nick, address) || realNick(name, address);
-  const display = realName || truncateAddressMiddle(address);   // iOS-14: ONE canon helper (was a local 6…4 duplicate)
+  const display = realName || truncateAddressMiddle(address);
 
   const row = document.createElement('div');
   row.className = 'c-contact-request';
   row.dataset.kind = 'request';
 
-  // photo if present, else deterministic hue off the ADDRESS (identity-stable);
-  // initials only from a REAL name (else the user glyph, avatar.js).
+  // The colour comes from the address and stays the same; letters only for a real name.
   row.append(createAvatar({ src: avatar, name: realName, address, size: 48 }));
 
   const body = document.createElement('div');
   body.className = 'c-contact-request__body';
   const nameEl = document.createElement('span');
   nameEl.className = 'c-contact-request__name';
-  // iOS-14: no nick → this slot holds an ADDRESS, not a name. The marker lets
-  // contact-request.css drop it to the excerpt role (a real nick keeps body-lg).
+  // An address in place of the name gets a quieter look (contact-request.css).
   if (!realName) nameEl.dataset.address = '';
-  nameEl.textContent = display;                      // user data → textContent (XSS-safe)
+  nameEl.textContent = display;                      // from another person: textContent only
   const sub = document.createElement('span');
   sub.className = 'c-contact-request__sub';
   sub.textContent = strings.wantsToConnect || 'Wants to connect';
@@ -53,17 +38,7 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
   actions.className = 'c-contact-request__actions';
   const declineLabel = strings.decline || 'Decline';
   const acceptLabel = strings.accept || 'Accept';
-  // ⑩ (#266): Decline is SINGLE-CLICK — the confirm modal is gone. Damir F5'd
-  // the two-step as a bug; a decline is reversible (the peer can simply send
-  // another request), and confirms are reserved for actions that can't be
-  // undone (delete-chat/-contact keep theirs). One-shot: disable on fire so a
-  // list re-flush can't double-emit the verb from a stale row.
-  // Q1 review (#267 loop): the ONE-SHOT is CARD-WIDE, not button-wide. Disabling
-  // only the button that fired left the other one live on a card that survives
-  // the verb (the chat shell's request pane isn't removed until C# pops the page,
-  // asynchronously) — a Decline (ixian:undorequest → removeFriend) followed by a
-  // tap on the still-live Accept fired ixian:accept → sendAcceptAdd on a friend
-  // that no longer exists, and vice-versa. Either action now SPENDS the card.
+  // One tap for the whole card, see the top.
   let decline, accept;
   const spend = () => {
     if (decline) decline.disabled = true;
@@ -77,9 +52,8 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
   decline.setAttribute('aria-label', declineLabel + ' ' + display);
   accept = createButton({
     label: acceptLabel, type: 'fill', size: 32, icon: icon('check', { size: 16 }),
-    // spend BEFORE the callback: onAccept may synchronously call setRequestAccepting,
-    // whose setLoading() sees an already-disabled button, keeps it disabled (button.js
-    // only restores what IT disabled) and still paints the "Accepting…" spinner.
+    // Off before the callback: setRequestAccepting can run inside it, and setLoading leaves a button off that was off
+    // before.
     onClick: () => { spend(); if (onAccept) onAccept(row); },
   });
   accept.dataset.accept = '';
@@ -90,23 +64,21 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
 
   const time = document.createElement('span');
   time.className = 'c-contact-request__time';
-  if (timestamp) time.dataset.ts = String(timestamp);   // refreshTimestamps moves it to "Yesterday"
+  if (timestamp) time.dataset.ts = String(timestamp);   // refreshTimestamps writes it anew
   time.textContent = formatChatTimestamp(timestamp, strings);
   row.append(time);
 
   return row;
 }
 
-/** Latch the Accept button into "Accepting…" loading (staged handshake, #109);
- *  Decline is disabled while accepting. The row is then transitioned into a
- *  handshaking chat by the shell (acceptContactRequest). */
+/** Shows "Accepting…"; the page then makes a chat of the row. */
 export function setRequestAccepting(row, strings = getStrings()) {
   const btn = row && row.querySelector('[data-accept]');
   if (!btn) return;
   const accepting = strings.accepting || 'Accepting…';
   const label = btn.querySelector('.c-button__label');
   if (label) label.textContent = accepting;
-  btn.setAttribute('aria-label', accepting);       // keep SR label in sync with the visible state
+  btn.setAttribute('aria-label', accepting);       // a screen reader hears the same
   setLoading(btn, true);
   const decline = row.querySelector('[data-decline]');
   if (decline) decline.disabled = true;

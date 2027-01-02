@@ -103,7 +103,7 @@
   font-family: var(--font-primary);
   font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
   line-height: 28px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }

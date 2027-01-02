@@ -1,51 +1,33 @@
-/**
- * Chat-row swipe accelerator (step 5, spec §6; Damir: option 1 = iOS-Mail reveal
- * + full-swipe). Pointer-only accelerator — the long-press sheet is the
- * accessible/keyboard path (the action buttons here are tabindex=-1 + aria-hidden
- * by design). Leading swipe = Pin/Unpin, trailing = Mute/Unmute, each shown ONLY
- * if its capability is enabled (parkable until BE persists them, #67/§8). Delete
- * stays menu-only; NON-destructive actions only.
- *
- *   wrapChatRowSwipe(rowEl, { chat, capabilities, strings, onAction, rtl }) → wrapper
- *     onAction('pin'|'mute') fires on full-swipe commit OR action-button tap.
- *   closeChatRowSwipe() — closes any currently-open drawer (call before a list
- *     re-render so the single-open invariant + GC hold).
- *
- * If neither pin nor mute is enabled, returns rowEl unwrapped (no swipe).
- * Behaviour: drag reveals the enabled side's labelled action; release past the
- * COMMIT ratio fires it; release past OPEN settles the button open (tap to fire);
- * otherwise springs back. Only one row open at a time. Tapping an open row (or
- * touching another row) closes the drawer.
- */
+/** A row that is pulled aside: Mute on one side, Pin on the other, each only with its capability.
+ * wrapChatRowSwipe(rowEl, { chat, capabilities, strings, onAction, rtl }) → the row in a wrapper, or the row itself
+ * when there is nothing to do. closeChatRowSwipe() closes an open one; call it before the list is drawn again.
+ * A long pull does it at once, a shorter one leaves the button open; one row is open at a time. Only for a finger:
+ * the menu does the same for the keys and a screen reader, so the buttons here are hidden from them. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 
-const SWIPE_OPEN_PX = 76;         // settle offset that holds the action button open (== CSS min-width)
-const SWIPE_COMMIT_RATIO = 0.4;   // drag past this fraction of the row width → fire
-const SWIPE_DIRLOCK_PX = 8;       // travel before we decide horizontal vs vertical
+const SWIPE_OPEN_PX = 76;         // how far an open button stands out, the min-width of the stylesheet
+const SWIPE_COMMIT_RATIO = 0.4;   // beyond this part of the row it is done at once
+const SWIPE_DIRLOCK_PX = 8;       // so far until it is clear whether the finger goes sideways
 
-let currentClose = null;          // close fn of the currently-open row (only one open)
+let currentClose = null;          // closes the open row
 function closeCurrent() { if (currentClose) { const c = currentClose; currentClose = null; c(); } }
 
-/** Close any open drawer — call before a list re-render (detaches would orphan it). */
+/** Closes the open row; call it before the list is drawn again. */
 export function closeChatRowSwipe() { closeCurrent(); }
 
 export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getStrings(), onAction, rtl } = {}) {
   const dir = rtl != null ? rtl
     : (typeof document !== 'undefined' && document.documentElement.getAttribute('dir') === 'rtl');
-  // physical sides ↔ logical actions (RTL mirrors leading/trailing)
-  /* ★ DT-1 (#1389, Damir 2026-10-13 12:07: "swap the mute and pin locations … always make mistake"): MUTE is the left (leading)
-     panel, PIN the right (trailing) one — was pin left / mute right. RTL mirrors as before. */
+  // Left and right as on screen; a right-to-left page swaps them.
+  /* Mute at the start, Pin at the end. */
   const leftAction = dir ? 'pin' : 'mute';
   const rightAction = dir ? 'mute' : 'pin';
   const enabled = (a) => (a === 'pin' ? !!capabilities.pin : !!capabilities.mute);
   const leftEnabled = enabled(leftAction);
   const rightEnabled = enabled(rightAction);
-  if (!leftEnabled && !rightEnabled) return rowEl;   // fully parked → no swipe wrapper
-  /* ★ #561 (Damir, screenshots 2026-08-25): NO swipe on DESKTOP — a mouse drag is
-   * not a swipe, the drawers misfired and stuck open there (his screenshot shows
-   * two rows stranded mid-reveal). Desktop keeps its own grammar: right-click
-   * menu (#268) + the long-press sheet path. Mobile is untouched. */
+  if (!leftEnabled && !rightEnabled) return rowEl;   // nothing to do
+  /* Not on a desktop: dragging with a mouse is no swipe, and there is the right click. */
   if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-desktop')) return rowEl;
 
   const wrap = document.createElement('div');
@@ -56,7 +38,7 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
     b.type = 'button';
     b.className = 'c-swipe__action c-swipe__action--' + side;
     b.dataset.action = action;
-    b.tabIndex = -1;                          // pointer-only accelerator (sheet is the a11y path)
+    b.tabIndex = -1;                          // for a finger only, the menu is the way for the others
     b.setAttribute('aria-hidden', 'true');
     const label = action === 'pin'
       ? (chat.pinned ? (strings.unpin || 'Unpin') : (strings.pin || 'Pin'))
@@ -81,46 +63,40 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
   content.append(rowEl);
   wrap.append(content);
 
-  let offset = 0;                 // current translateX (physical px)
+  let offset = 0;                 // how far it is pulled, in px
   let startX = 0, startY = 0, startOffset = 0;
   let dragging = false, decided = false, horiz = false, swiped = false;
 
   const setX = (x, animate) => {
-    content.style.transition = animate ? '' : 'none';   // '' = CSS transition (spring)
+    content.style.transition = animate ? '' : 'none';   // '' = with the transition of the stylesheet
     content.style.transform = x ? 'translateX(' + x + 'px)' : '';
     offset = x;
   };
   const close = () => { setX(0, true); delete wrap.dataset.open; if (currentClose === close) currentClose = null; };
   const openTo = (x) => { closeCurrent(); setX(x, true); wrap.dataset.open = ''; currentClose = close; };
-  /* ★ #561 (Damir): SETTLE FIRST, then fire. onAction re-renders the list, and a
-   * re-render mid-spring tore the animation down — a hard-dragged row "just
-   * appears at its own position instantly". The spring runs to rest, THEN the
-   * action fires; transitionend is the signal, a timeout is the belt (reduced
-   * motion / a hidden row never fires transitionend). */
+  /* First back to rest, then the action, because it draws the list again and would cut the motion off. A timer does
+   * it when the end is never told (reduced motion, a hidden row). */
   const fire = (action) => {
     delete wrap.dataset.open;
     if (currentClose === close) currentClose = null;
     let done = false;
     const go = (e) => {
-      /* r3 MINOR-1: transitionend BUBBLES — the row's own background/press fades
-       * (chatlist-item.css, base.css ::before) end mid-spring and would fire the
-       * action early, silently reproducing the abrupt snap. Only the CONTENT's
-       * transform ends the settle; the timeout belt passes no event. */
+      /* Only the transform of the content counts: the events of other parts of the row come up here too, and
+       * earlier. */
       if (e && (e.target !== content || e.propertyName !== 'transform')) return;
       if (done) return;
       done = true;
       content.removeEventListener('transitionend', go);
       if (onAction) onAction(action);
     };
-    if (!offset) { go(); return; }                 // already at rest — fire now
+    if (!offset) { go(); return; }                 // at rest already
     content.addEventListener('transitionend', go);
-    setTimeout(go, 280);                           // duration-200 + headroom
+    setTimeout(go, 280);                           // longer than the motion
     setX(0, true);
   };
 
-  /* capabilities.swipeTouchLock (a boolean or a getter, read when a gesture starts): a drag that is locked sideways also
-     cancels its touchmoves, so the browser makes no scroll gesture and no fling of it. Under touch-action: pan-y such a
-     fling moves nothing, but it stays active, and the next tap only stops it (no click). No cap = no touch listener. */
+  /* swipeTouchLock: a pull sideways also stops its touchmoves, so that the browser makes no scroll of it. Such a
+   * scroll moves nothing, but the next tap would only stop it and do nothing else. */
   const lockCap = () => { const c = capabilities.swipeTouchLock; return !!(typeof c === 'function' ? c() : c); };
   let lockArmed = false;
   const armTouchLock = () => {
@@ -135,8 +111,8 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
   content.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     armTouchLock();
-    swiped = false;                                         // reset per gesture (#2: never suppress a fresh tap)
-    if (currentClose && currentClose !== close) closeCurrent();   // touching another row closes the open one
+    swiped = false;                                         // each press starts anew
+    if (currentClose && currentClose !== close) closeCurrent();   // another row closes the open one
     startX = e.clientX; startY = e.clientY; startOffset = offset;
     dragging = true; decided = false; horiz = false;
   });
@@ -144,22 +120,21 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
     if (!dragging) return;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     if (!decided) {
-      // with the lock, decide by distance: Chromium starts its scroll once the straight-line move passes its slop (8 dp)
+      // with the lock by the distance: Chromium starts to scroll at 8 dp
       if (Math.abs(dx) < SWIPE_DIRLOCK_PX && Math.abs(dy) < SWIPE_DIRLOCK_PX && !(lockCap() && Math.hypot(dx, dy) >= SWIPE_DIRLOCK_PX)) return;
       decided = true;
       horiz = Math.abs(dx) > Math.abs(dy);
       if (horiz) {
         swiped = true;
-        // cancel a pending long-press on the ROW without ending our own gesture
-        // (non-bubbling so it doesn't reach content's pointercancel → end). #3
+        // Ends a long press that waits on the ROW. The event does not bubble, or it would end this pull too.
         try { rowEl.dispatchEvent(new Event('pointercancel', { bubbles: false })); } catch (_) {}
         if (content.setPointerCapture) { try { content.setPointerCapture(e.pointerId); } catch (_) {} }
       }
     }
-    if (!horiz) return;            // vertical intent → let the list scroll, don't hijack
+    if (!horiz) return;            // up or down: the list scrolls
     e.preventDefault();
     let x = startOffset + dx;
-    if (x > 0 && !leftEnabled) x = 0;      // can't reveal a parked side
+    if (x > 0 && !leftEnabled) x = 0;      // nothing on that side
     if (x < 0 && !rightEnabled) x = 0;
     const w = wrap.offsetWidth || 320;
     x = Math.max(-w, Math.min(w, x));
@@ -168,7 +143,7 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
   const end = () => {
     if (!dragging) return;
     dragging = false;
-    if (!horiz) return;            // stationary / vertical gesture — nothing to settle
+    if (!horiz) return;            // nothing was pulled
     const w = wrap.offsetWidth || 320;
     const commit = w * SWIPE_COMMIT_RATIO;
     if (offset >= commit && leftEnabled) return fire(leftAction);
@@ -180,7 +155,7 @@ export function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings 
   content.addEventListener('pointerup', end);
   content.addEventListener('pointercancel', end);
 
-  // a swipe must not also open the chat; and tapping an OPEN row closes the drawer
+  // The click after a pull opens no chat, and a tap on an open row closes it.
   content.addEventListener('click', (e) => {
     if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; return; }
     if (wrap.dataset.open !== undefined) { e.preventDefault(); e.stopPropagation(); close(); }

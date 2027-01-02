@@ -2,24 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Developer</title>
@@ -64,7 +59,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -218,7 +213,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -231,7 +226,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -249,14 +243,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -365,7 +361,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -467,7 +463,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -529,7 +525,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -540,7 +536,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -610,7 +606,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -798,7 +794,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -851,7 +847,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1024,7 +1020,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1103,7 +1099,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1125,7 +1121,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -1256,7 +1252,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 /* A switch that is off has a clear edge. */
 .c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
-</style><!-- shared body/note grammar -->
+</style><!-- the frame of the page -->
 <style data-src="../styles/components/settings-app.css">
 /* The pages Downloads, Developer, Contributors and About of the settings (settings-app.js). The rows, sections
    and discs come from settings-shell.css. Logical properties, so that it is right from right to left too. */
@@ -1293,7 +1289,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-action-default);
   font: inherit;
   font-size: 15px;                  /* sanctioned: the bar action */
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1312,7 +1308,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the summary figure */
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; }
@@ -1374,7 +1370,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-error);
   font: inherit;
   font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1406,7 +1402,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1441,7 +1437,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-02);
   font-size: 14px;
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__grid:first-child,
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__files:first-child { margin-block-start: var(--spacing-16); }
@@ -1517,7 +1513,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: #1b2340;                   /* sanctioned: dark ink on the white tag */
   font-size: 9px;
   line-height: 1.4;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: .02em;
 }
 .c-settings-dl__sz {
@@ -1531,7 +1527,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
   font-size: 11px;                  /* sanctioned: the size badge */
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -1626,7 +1622,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .32s;
 }
 .c-settings-dl__selbar[data-on] { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-semibold); }
+.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-medium); }
 .c-settings-dl__selbar button {
   flex: none;
   display: inline-flex;
@@ -1638,7 +1634,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   border-radius: 22px;
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1711,7 +1707,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the heading */
   line-height: 1.2;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-contrib__lead {
@@ -1768,7 +1764,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: 13px;
   line-height: 1;
   font-style: normal;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, .2);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-contrib__initial[data-tone="1"] { background: var(--dc-av-1); }
@@ -1779,7 +1775,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-contrib__name {
   font-size: 15px;
   line-height: 1;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .c-settings-contrib__spark {
@@ -1845,7 +1841,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 15.5px;
   line-height: 1.3;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-contrib__credit-who {
   color: var(--text-neutral-02);
@@ -1863,7 +1859,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-action-default);
   font-size: 12px;
   line-height: 1.3;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 @media (prefers-reduced-motion: reduce) {
   .c-settings-contrib__chip, .c-settings-contrib__chip.is-burst { animation: none; }
@@ -1938,7 +1934,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-display-md);
   line-height: var(--line-height-display-md);
   letter-spacing: -0.6px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 /* desktop's display-md is 44 px — too loud in a pane; the name keeps the pre-banner desktop size there */
@@ -1966,7 +1962,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 }
 .c-settings-about__version-num {
   color: var(--text-accent);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* One entrance: the gradient of the band drifts into place while the icon grows from .92 to 1.
    createSettingsAbout then sets `data-held`, so that a new layout does not play it again. Under reduced motion
@@ -2032,7 +2028,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   flex-direction: column;
   gap: var(--spacing-2);
 }
-.c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
+.c-settings-links__label { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 /* A label that stands directly in a row takes the free width, so that the chevron stays at the end; in the rows
    with a tile the text column does that. */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }
@@ -2064,7 +2060,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   color: var(--text-neutral-02);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-howto__bar {
   flex: 1;
@@ -2146,8 +2142,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-about--hdr > .c-topbar:not([data-solid]) .c-topbar__title,
 .c-settings-contrib--hdr > .c-topbar:not([data-solid]) .c-topbar__title {
   font-size: 22px;
-  font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 2px rgba(0, 20, 70, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  /* A soft shade round the letters: with it they read 4.5:1 on the picture at the top of the page, and the picture stays
+     as it is. */
+  text-shadow: 0 0 4px var(--ab-scrim), 0 0 4px var(--ab-scrim), 0 0 8px var(--ab-scrim), 0 0 8px var(--ab-scrim);
 }
 .c-settings-about--hdr > .c-settings__body,
 .c-settings-contrib--hdr > .c-settings__body { padding-block-start: 0; }
@@ -2173,7 +2170,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -2460,7 +2457,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- overlay stack (scrim) for the incoming-call overlay -->
+</style><!-- for the sheets -->
 <style data-src="../styles/components/avatar.css">
 /* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
    11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
@@ -2547,7 +2544,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -2626,7 +2623,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
-</style><!-- caller avatar in the incoming-call overlay -->
+</style><!-- photos in them -->
 <style data-src="../styles/components/toast.css">
 /* c-toast — transient feedback, bottom-anchored above the bottom bar.
    z-70 (above modals — feedback about the action just taken must be visible). */
@@ -2680,12 +2677,9 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   -webkit-box-orient: vertical;
 }
 
-</style><!-- ★ S19 F8 (#1371): the Reset moment sheets confirmation (showToast ran unstyled without it — the #314 lesson) -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
+</style><!-- the message after a reset -->
 <style>
-  /* Production shell: fill the WebView. dev.html is loaded by the C# DevPage
-     (presented MODALLY — back = PopModalAsync). createSettingsDev provides its
-     own topbar (variant 'view') with a back button. */
+  /* The page fills the WebView. DevPage opens it over the app; the component has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #dev-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -2698,38 +2692,22 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Developer-log shell — the redesigned read-only log viewer wired to
-   * the REAL C# MAUI bridge (native.js in the bundle). Loaded by DevPage.
-   * ZERO C# change, frozen bridge (bridge-audit-B §7).
-   *
-   * Contract (DevPage.xaml.cs):
-   *   C#→JS: setLog(text) — the WHOLE ixian.log as one string. May arrive twice
-   *          (OnAppearing + ixian:onload) → setDevLog is an idempotent replace.
-   *   JS→C#: ixian:onload · ixian:back (PopModalAsync).
-   *
-   * Viewer + Copy only (Damir) — no export/tail command exists. "Send log" is
-   * §9-gated by onSendLog: NO bridge verb exists → the button is omitted (the
-   * proposal is C# opening the OS email/share sheet with ixian.log attached,
-   * spec §9b ask ⑦). SECURITY: log text is UNTRUSTED → textContent only.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page for developers (DevPage.xaml.cs): the log of the app, to read and to copy. C# sends the whole log with
+     setLog, sometimes twice, and it replaces the one before. ⚠ The log can hold text of other people: textContent only. */
   const {
     createSettingsDev, setDevLog,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     applyPushedTheme,
-    showToast,   // ★ S19 F8 (#1371): the Reset moment sheets confirmation
+    showToast,   // the message after a reset
     } = window.Spixi;
   const strings = window.SL || {};
 
@@ -2738,19 +2716,15 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
   const root = document.getElementById('dev-root');
 
-  // #321 (R5 parity): Send-log is UN-GATED behind the C# cap — DevPage now pushes
-  // setCaps('sendlog') and dispatches ixian:sendlog (mobile = OS share sheet with
-  // the log attached; Windows = save to Downloads; C# names the file, §3 rule).
-  // The screen builds in a function so a cap landing AFTER the boot build (the
-  // onLoad burst follows parse) rebuilds WITH the button; the log re-applies from
-  // the cache. Old exe: cap never arrives → button never renders (no dead tap).
+  // "Send log" only with the cap `sendlog`; C# names the file and opens the share window, or saves the file on Windows.
+  // The caps can come after the first drawing, so the screen is made by a function, and the log is kept for it.
   let devEl = null;
   let lastLog = '';
   function buildDev() {
     devEl = createSettingsDev({
       strings,
       onBack: () => bridge.send('ixian:back'),
-      // done = the verb is out; the share sheet gives no completion signal, so the button claims nothing
+      // C# does not say how the share window ended, so the button claims nothing
       ...(bridge.cap('sendlog')
         ? { onSendLog: (ctrl) => { bridge.send('ixian:sendlog'); ctrl.done(); } }
         : {}),
@@ -2758,15 +2732,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     root.replaceChildren(devEl);
     if (lastLog) setDevLog(devEl, lastLog);
     mountFlashDev();
-    mountContainerDev();   // ★ S14 (#1282): also when no flash positions came yet
-    mountFlagsDev();   // ★ S16 (#1312)
+    mountContainerDev();   // also when the switches above it are not there
+    mountFlagsDev();
   }
 
-  /* ★ S11 C (#1262) 10-FLASH probe build — the Developer switches for the chat-open hold (Android; DevPage stores them as
-     ONE C# preference, they act only while dev mode is on). Shown only after C# pushed their positions (setFlashDev — an
-     exe without the verb never does, so no dead switch). Each tap = `ixian:devflash:<name>:<0|1>` (1 = the action is
-     OFF), optimistic; C# echoes the stored positions. Default: all three ON (the candidate fix, the shipped release). */
-  let flashDev = null;   // [candidateOn, groundsAtRelease, inputAtRelease] once C# told us
+  /* Three switches for the way a chat opens on Android. C# stores them, and they only count in developer mode. Shown
+     only after C# has sent their state. A tap sends `ixian:devflash:<name>:<0|1>`, where 1 = OFF, and C# sends the
+     stored state back. */
+  let flashDev = null;   // [candidate, grounds, input], true = on; null before the push
   function mountFlashDev() {
     if (!flashDev || !devEl) return;
     const body = devEl.querySelector('.c-settings__body');
@@ -2809,16 +2782,15 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       row.append(lab, sw);
       card.append(row);
     });
-    const note = body.querySelector(':scope > .c-settings__note');   // ★ S14 (#1282): the body's own note, never a card's title
+    const note = body.querySelector(':scope > .c-settings__note');   // the note of the page and never the title of a card
     if (note && note.nextSibling) body.insertBefore(card, note.nextSibling);
     else body.prepend(card);
     mountContainerDev();
   }
 
-  /* ★ S14 (#1282) — the overlay-container probe (Android; C# pushes setContainerDev only there, so no dead row). One of three:
-     clip (default) · shadow (the 13c zero shadow) · none (no container, no input flip on a non-held overlay). A tap sends
-     `ixian:devflash:container:<word>`, optimistic; C# echoes the stored word. */
-  let containerDev = null;   // 'clip' | 'shadow' | 'none' once C# told us
+  /* How a page lies over another on Android, one of three: clip (the default), shadow, none. Only there C# sends
+     setContainerDev. A tap sends `ixian:devflash:container:<word>`. */
+  let containerDev = null;   // 'clip', 'shadow' or 'none'; null before the push
   function mountContainerDev() {
     if (!containerDev || !devEl) return;
     const body = devEl.querySelector('.c-settings__body');
@@ -2873,18 +2845,16 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     else body.prepend(card);
   }
 
-  /* ★ S16 (#1312 rule 1) — the release-flag switches (SpixiFlags; every platform). C# pushes the STORED values
-     (setFlagsDev "<securepass 0|1>,<mediagate 0|1>", 1 = the S16 path ON); an exe without the verb never does, so no dead
-     row. A tap sends `ixian:devflash:<securepass|mediagate>:<1|0>`, optimistic; C# echoes. C# reads the flags once per
-     start, so the card says a change acts after a restart. */
-  let flagsDev = null;   // [securePassOn, mediaGateOn] once C# told us
-  let flagsDevS20 = null;   // ★ S20 (P29): the S20FileSize switch, its own push (setFlagsDev stays at 4 digits)
-  let flagsDevS20G = null;   // ★ S20G (P30, #46 r1 A-4): the S20G switch, its own push the same way
-  let flagsDevV1 = null;     // ★ V1A-M (P31): [ixihelp, hints] — the V1IxiHelp + V1Hints switches, their own push "<0|1>,<0|1>"
-  let flagsDevSafety = null; // ★ Session Safety (P33–P37): the six safety switches, their own push "a,b,c,d,e,f" (SafetyRules.devFlagsArg)
-  let flagsDevRows = null;   // the switch rows of SwitchRowRules.Rows: setFlagsDevSafety's SECOND argument, one 0 | 1 per row
-  /* The rows of SwitchRowRules.Rows, in its order (1 = the switch ON = the new path, as the safety rows). Fixed English: a
-     developer surface whose labels name the preference key; each switch is read once per start. */
+  /* The switches of the release. C# sends the stored state, 1 = the new way is on, and a card only shows what was sent.
+     A tap sends `ixian:devflash:<name>:<1|0>`. C# reads them once at its start, so a change counts after a restart. */
+  let flagsDev = null;   // the first switches, in the order of setFlagsDev
+  let flagsDevS20 = null;   // the switch for the size of a file; a push of its own
+  let flagsDevS20G = null;   // the switch for restore and Account; a push of its own
+  let flagsDevV1 = null;     // the two switches for "What is IXI?" and for the tips
+  let flagsDevSafety = null; // six switches, in the order of SafetyRules.DevSwitchNames
+  let flagsDevRows = null;   // the switches of SWITCH_ROWS, one 0 or 1 each
+  /* ⚠ The same rows in the same order as SwitchRowRules.Rows in C#. In English only, with the key of the setting in the
+     text. */
   const SWITCH_ROWS = [
     ['mediaautoword', 'Load pictures word to chats — flagMediaAutoWord (not the voice and paste row; next start)'],
     ['mediasettings', 'Settings row shows the Load pictures value of C# — flagMediaSettingsWord (next start)'],
@@ -2908,7 +2878,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     ['albumgeo', 'Chats: an album that comes in has its full size from the first photo on; off = the bubble grows with each photo — flagD2AlbumGeo (next start)'],
     ['avatarheal', 'After a restore each contact is asked for the picture, and who answers gets the own one; a chat with no picture asks one time a day; off = nothing is asked or sent — flagAvatarHeal (next start)'],
   ];
-  const RESET_QUIET_MS = 1000;   // ★ S19 F8 (#1371): taps on Reset moment sheets inside this window after one are ignored
+  const RESET_QUIET_MS = 1000;   // a second tap on "Reset" within this time does nothing
   let lastResetAt = -1e9;
   function mountFlagsDev() {
     if (!flagsDev || !devEl) return;
@@ -2926,15 +2896,15 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       ['securepass', strings.devFlagsSecurePass || 'Wallet password in secure storage'],
       ['mediagate', strings.devFlagsMediaGate || 'Voice and paste only in the open chat'],
     ];
-    if (flagsDev.length > 2) rows.push(['s17', strings.devFlagsS17 || 'What’s new and the About bar ink (S17)']);   // ★ S17 (P26)
-    if (flagsDev.length > 3) rows.push(['s17m', strings.devFlagsS17m || 'Moment sheets (S17)']);   // ★ S17 F (P28)
-    if (flagsDevS20 !== null) rows.push(['s20size', strings.devFlagsS20Size || 'File size on sent files (S20)', flagsDevS20]);   // ★ S20 E (P29)
-    if (flagsDevS20G !== null) rows.push(['s20g', strings.devFlagsS20G || 'Restore keeps contacts, Account closes the chat (S20G)', flagsDevS20G]);   // ★ S20G (P30)
-    if (flagsDevV1 !== null) {   // ★ V1A-M (P31): the "What is IXI?" moment (M1) + the new-word tips (M2)
+    if (flagsDev.length > 2) rows.push(['s17', strings.devFlagsS17 || 'What’s new and the About bar ink (S17)']);
+    if (flagsDev.length > 3) rows.push(['s17m', strings.devFlagsS17m || 'Moment sheets (S17)']);
+    if (flagsDevS20 !== null) rows.push(['s20size', strings.devFlagsS20Size || 'File size on sent files (S20)', flagsDevS20]);
+    if (flagsDevS20G !== null) rows.push(['s20g', strings.devFlagsS20G || 'Restore keeps contacts, Account closes the chat (S20G)', flagsDevS20G]);
+    if (flagsDevV1 !== null) {   // the sheet "What is IXI?" and the tips for new words
       rows.push(['v1ixihelp', strings.devFlagsV1IxiHelp || 'What is IXI moment (V1A)', flagsDevV1[0]]);
       rows.push(['v1hints', strings.devFlagsV1Hints || 'New-word tips (V1A)', flagsDevV1[1]]);
     }
-    if (flagsDevSafety !== null) {   // ★ Session Safety (P33–P37): one switch per fix; the names = SafetyRules.DevSwitchNames
+    if (flagsDevSafety !== null) {   // the names of SafetyRules.DevSwitchNames
       rows.push(['safeappid', strings.devFlagsSafeAppId || 'Mini app id check (Safety S-2)', flagsDevSafety[0]]);
       rows.push(['safestorage', strings.devFlagsSafeStorage || 'Mini app storage stays in its folder (Safety S-1)', flagsDevSafety[1]]);
       rows.push(['safepick', strings.devFlagsSafePick || 'Picked file name is a base name (Safety S-3)', flagsDevSafety[2]]);
@@ -2968,8 +2938,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       row.append(lab, sw);
       card.append(row);
     });
-    /* ★ S18 D3 (P28, dev surface): Reset moment sheets — ONE fixed verb, no argument; C# (DevPage, dev mode only) clears the
-       seen lists + the session bits. Only when C# declared the verb (cap `devmoments`) and the Moment-sheets flag row exists. */
+    /* "Reset moment sheets": one word without an argument; C# clears what it has stored as shown. Only when C# knows
+       the word (cap `devmoments`). */
     if (flagsDev.length > 3 && bridge.cap('devmoments')) {
       const reset = document.createElement('button');
       reset.type = 'button';
@@ -2979,15 +2949,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       lab.className = 'c-settings__row-label';
       lab.textContent = strings.devResetMoments || 'Reset moment sheets';
       reset.append(lab);
-      /* ★ S19 F8 (#1371, Damir tapped it 10× in 1.5 s — nothing said it worked): a short toast confirms, and taps for
-         RESET_QUIET_MS after one are ignored (no second verb, no second toast). The tap time lives on the module, so a
-         flags push that remounts the card does not re-open the window. */
+      /* A message says that the tap has worked, and more taps shortly after it do nothing. The time is kept outside of
+         the card, because the card can be made anew. */
       reset.addEventListener('click', () => {
         const now = Date.now();
         if (now - lastResetAt < RESET_QUIET_MS) return;
         lastResetAt = now;
         bridge.send('ixian:devmoments:reset');
-        /* #46 S19 security N2: the toast says what happened HERE — the verb was SENT (C# acts after it); no success claim */
+        /* the word was sent; what C# did with it is not known here */
         showToast({ text: strings.devResetMomentsDone || 'Reset sent. Restart the app.', tone: 'info' });
       });
       card.append(reset);
@@ -3001,19 +2970,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   buildDev();
 
   const handlers = {
-    /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-     * theme flip, which threw the user back to Chats (N78) and discarded unsaved
-     * input; it pushes now, so this shell must be able to receive one. Shared body
-     * (theme-runtime.js) — never re-derive 'auto' from matchMedia here, the
-     * WebView's prefers-color-scheme can disagree with the app theme. */
+    /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. */
     setTheme(name) { applyPushedTheme(name); },
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage.
+    // the log
     setLog(text) { lastLog = text || ''; setDevLog(devEl, lastLog); },
-    // #321: capability declaration (settings.html:1028 grammar — in-place store
-    // mutation; rebuild only when the send button is newly unlocked).
+    // The words that this app handles. Drawn again only when a button is new.
     setCaps(list) {
       const had = bridge.cap('sendlog');
-      const hadReset = bridge.cap('devmoments');   // ★ S18 D3
+      const hadReset = bridge.cap('devmoments');
       String(list || '').split(',').forEach((c) => {
         c = c.trim();
         if (c) bridge.capabilities[c] = true;
@@ -3021,54 +2985,50 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       if (!had && bridge.cap('sendlog')) buildDev();
       else if (!hadReset && bridge.cap('devmoments')) mountFlagsDev();
     },
-    /* ★ S11 C (#1262, 🟡 new push): the flash switches' positions "c,g,i" (1 = ON) — the onLoad seed + the echo of
-       ixian:devflash. Anything but three 0/1 digits is ignored. */
+    /* the three switches "c,g,i", 1 = on; any other form is ignored */
     setFlashDev(v) {
       const m = /^([01]),([01]),([01])$/.exec(String(v || ''));
       if (!m) return;
       flashDev = [m[1] === '1', m[2] === '1', m[3] === '1'];
       mountFlashDev();
     },
-    /* ★ S14 (#1282): the overlay-container word (clip | shadow | none); anything else is ignored. */
+    /* clip, shadow or none; any other word is ignored */
     setContainerDev(v) {
       const w = String(v || '');
       if (w !== 'clip' && w !== 'shadow' && w !== 'none') return;
       containerDev = w;
       mountContainerDev();
     },
-    /* ★ S16 (#1312, 🟡 new push): the stored flag switches "s,m" (1 = ON); anything but two 0/1 digits is ignored. */
+    /* the first switches, two to four digits; any other form is ignored */
     setFlagsDev(v) {
-      const m = /^([01]),([01])(?:,([01])(?:,([01]))?)?$/.exec(String(v || ''));   // ★ S17: an optional third digit (the S17 bridge) · ★ S17 F: a fourth (the Moment sheets)
+      const m = /^([01]),([01])(?:,([01])(?:,([01]))?)?$/.exec(String(v || ''));   // the third and the fourth can be missing
       if (!m) return;
       flagsDev = [m[1] === '1', m[2] === '1'].concat(m[3] ? [m[3] === '1'] : []).concat(m[4] ? [m[4] === '1'] : []);
       mountFlagsDev();
     },
-    /* ★ S20 E (P29): the S20FileSize switch ("0" | "1"); C# pushes it after setFlagsDev. */
+    /* "0" or "1" */
     setFlagsDevS20(v) {
       const w = String(v || '');
       if (w !== '0' && w !== '1') return;
       flagsDevS20 = w === '1';
       mountFlagsDev();
     },
-    /* ★ S20G (P30, #46 r1 A-4): the S20G switch ("0" | "1"); C# pushes it after setFlagsDevS20. */
+    /* "0" or "1" */
     setFlagsDevS20G(v) {
       const w = String(v || '');
       if (w !== '0' && w !== '1') return;
       flagsDevS20G = w === '1';
       mountFlagsDev();
     },
-    /* ★ V1A-M (P31): the V1IxiHelp + V1Hints switches ("<ixihelp 0|1>,<hints 0|1>", exactly); C# pushes it after
-       setFlagsDevS20G. Anything else is ignored. */
+    /* "<0|1>,<0|1>"; any other form is ignored */
     setFlagsDevV1(v) {
       const m = /^([01]),([01])$/.exec(String(v || ''));
       if (!m) return;
       flagsDevV1 = [m[1] === '1', m[2] === '1'];
       mountFlagsDev();
     },
-    /* ★ Session Safety (P33–P37): the six safety switches ("a,b,c,d,e,f", each 0 | 1, exactly — SafetyRules.devFlagsArg
-       order: safeappid, safestorage, safepick, nativeconfirm, historylock, winappmarker); C# pushes it after setFlagsDevV1.
-       Anything else is ignored. The second argument: one 0 | 1 per row of SWITCH_ROWS, in its order (= SwitchRowRules.Rows);
-       anything else (another count, another value, or none) shows none of them. */
+    /* Six digits in the order of SafetyRules.devFlagsArg; any other form is ignored. The second argument has one digit
+       for each row of SWITCH_ROWS; with another number of them none of these rows is shown. */
     setFlagsDevSafety(v, w) {
       const m = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(v || ''));
       if (!m) return;
@@ -3078,16 +3038,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       mountFlagsDev();
     },
   };
-  /* ★ L3 (#706): the iOS back signal. One level per gesture — a sheet on the shared
-     stack closes first (the level this shell never had before, docs/swipe-back-spec.md
-     §3.2), otherwise the same verb the topbar arrow sends. Desktop never attaches. */
+  /* Back from the edge on iOS: first an open sheet, then the page. */
   attachEdgeBack({ onBack: () => {
     if (dismissTopOverlay()) return;
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177). ————————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

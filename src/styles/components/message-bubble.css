@@ -121,7 +121,7 @@
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: hsl(var(--sender-h, 220), var(--sender-label-s), var(--sender-label-l));
   margin-bottom: var(--spacing-2);
 }
@@ -150,13 +150,10 @@ button.c-bubble__sender {
   align-items: center;
   gap: var(--spacing-8);
 }
-/* Two classes on purpose: badge.css loads after this sheet in every shell, so one class would lose the tie on
-   font-weight. */
 .c-badge.c-bubble__role {
   flex: none;
   margin-inline-start: auto;
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
 /* the chip in the family's indigo, over badge.css, which loads after this sheet: (0,4,0) */
 .c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
@@ -274,7 +271,7 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--reply-line);
 }
 .c-bubble__reply-text {
@@ -318,15 +315,18 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__link { color: var(--text-bubble-sent); }
 
-/* A mention of a person: bold on a tonal pill, readable on both bubbles. A mention of the reader (data-self)
+/* A mention of a person: medium on a tonal pill, readable on both bubbles. A mention of the reader (data-self)
    takes the stronger warning colours. */
 .c-bubble__mention {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   border-radius: 4px;
   padding: 0 3px;
   color: var(--text-action-default);
   background: var(--surface-action-tonal-default);
 }
+/* a name inside a text that is bold: a person's, or an agent's bold, heading or table head */
+.c-fmt-b .c-bubble__mention, .c-agent-md strong .c-bubble__mention, .c-agent-md__h1 .c-bubble__mention,
+.c-agent-md__h2 .c-bubble__mention, .c-agent-md th .c-bubble__mention { font-weight: inherit; }
 .c-bubble__mention[data-self] {
   color: var(--text-warning);
   background: var(--surface-warning-inverse);
@@ -368,7 +368,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-bubble__linkpreview-title {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -384,7 +384,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 /* The full bubble ink: the ink of the time is under 4.5:1 on the wash. */
 .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview-domain { color: var(--text-bubble-sent); }
 
-/* meta (time + status) — floats into the last text line, WhatsApp-style.
+/* meta (time + status) — floats into the last text line.
    float:inline-end is too new for the baseline (Chrome 118) → physical + RTL flip */
 .c-bubble__meta {
   float: right;
@@ -396,7 +396,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   transform: translateY(2px); /* optical baseline alignment with the text */
   font-size: var(--bubble-meta-size);
   line-height: var(--bubble-meta-line-height);
-  font-weight: var(--bubble-meta-weight);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-body-xs);
 }
 [dir="rtl"] .c-bubble__meta { float: left; }
@@ -510,7 +510,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }/* Without a blur: the opaque chip. Both spellings are tested, because WebKit had the prefixed form long before the plain one. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .c-datesep__pill {
@@ -566,12 +566,12 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 6.97 · 4.70 */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 6.94 · 4.62 */
 
-/* The name in two tones of the person's own colour, bold, like the avatar. Every tone reads 4.55:1 or more on
+/* The name in two tones of the person's own colour, like the avatar. Every tone reads 4.55:1 or more on
    the light bubble and 5.9:1 on the dark one (pins-artbatch2/c-small). In light a name on the canvas (above a
    file or a big emoji) keeps the darker colour above. An engine without background-clip: text shows the first
    tone. */
 /* sanctioned-block: the two tones of the twelve identity hues, light a b · dark a b */
-.c-bubble__sender[data-idhue] { font-weight: var(--font-weight-bold); letter-spacing: -.1px; }
+.c-bubble__sender[data-idhue] { letter-spacing: -.1px; }
 .c-bubble__sender[data-idhue="0"] { --name-la: #DE275A; --name-lb: #D34303; --name-da: #FF8386; --name-db: #FE895A; }
 .c-bubble__sender[data-idhue="1"] { --name-la: #D34303; --name-lb: #B26108; --name-da: #FD8A56; --name-db: #F3950B; }
 .c-bubble__sender[data-idhue="2"] { --name-la: #B95B08; --name-lb: #9C6B0D; --name-da: #F3950B; --name-db: #D5A713; }
@@ -807,7 +807,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   text-align: start;
   font-size: var(--bubble-meta-size);
   line-height: var(--bubble-meta-line-height);
-  font-weight: var(--bubble-meta-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-voice[data-away] .c-voice__time { cursor: pointer; }   /* its words take the tap */
 .c-bubble-row[data-direction="received"] .c-voice__time { color: var(--text-bubble-received-meta); }

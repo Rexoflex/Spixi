@@ -27,7 +27,7 @@ internal static class WebViewStoreRules
     /** 16 random bytes → 32 lower-case hex characters; any other length throws. */
     public static string newId(byte[] random) => random?.Length == 16 ? Convert.ToHexString(random).ToLowerInvariant() : throw new ArgumentException("an id takes 16 bytes");
 
-    public static string? root(string? localAppData) => rooted(localAppData) ? Path.Combine(localAppData!, "Spixi", "WebView2") : null;
+    public static string? root(string? localAppData) => rooted(localAppData) ? Path.Combine(localAppData!, SPIXI.Meta.AppEdition.DataFolder, "WebView2") : null;
     public static string? folder(string? localAppData, string? id) => root(localAppData) is string r && isId(id) ? Path.Combine(r, id!) : null;
     public static string? oldStore(string? baseDirectory) => rooted(baseDirectory) ? Path.Combine(baseDirectory!, OldStoreName) : null;
 

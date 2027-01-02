@@ -24,7 +24,7 @@
         on Windows nothing rounds it for you, so it has to be in the asset.
      ⚠ THE GROUND IS COPIED VERBATIM AND MUST STAY THAT WAY: flat #0076E1 under the same
      radial. That colour was settled by measurement in #689 — the icon was never too dark,
-     it was UNDER-SATURATED (ground L* 40.2 / chroma 38.1 against Discord's 43.8 / 68.1),
+     it was UNDER-SATURATED (ground L* 40.2 / chroma 38.1 against the 43.8 / 68.1 of another app),
      and the first fix, lightening it, made it worse. Do not re-tune it here. A change to
      the brand ground belongs in appicon.svg and should be mirrored into this file. -->
 <defs>

@@ -108,7 +108,7 @@
   font-size: var(--font-size-display-md);
   line-height: var(--line-height-display-md);
   letter-spacing: var(--tracking-heading-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* the name of the other person comes with no limit (Core): two lines, here and on the incoming call */
 .c-callscreen__name, .c-callin__name {
@@ -141,7 +141,7 @@
 .c-callscreen__ctl-label {
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--call-ink-2);
 }
 .c-callscreen__controls .c-callctl { width: 60px; height: 60px; }

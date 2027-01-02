@@ -85,6 +85,7 @@
     <Compile Include="../../Spixi/Utils/V1AMRules.cs" />   <!-- ★ V1A-M (P31): the "What is IXI?" moment + the word tips + the two flag lines (tests: V1AMTests.cs; SpixiFlags.init calls it) -->
     <Compile Include="../../Spixi/Utils/S19FetchRules.cs" />   <!-- ★ S19 F6 (AA-LINK): the link fetch's network / http reason (tests: S19FetchTests.cs) -->
     <Compile Include="../../Spixi/Utils/LinkRule.cs" />   <!-- ★ S20 F (#46 r1): the #1106 link rule — the format strip's step 0 (URLs opaque); its corpus test stays in Spixi-UnitTests -->
+    <Compile Include="../../Spixi/Meta/AppEdition.cs" />   <!-- what differs between Spixi and Spixi Next (tests: AppEditionTests.cs) -->
     <Compile Include="../../Spixi/Utils/DtTitleBarRules.cs" />   <!-- ★ DT-1 B: the Windows title bar's way switch, title and token palette (tests: DtTitleBarTests.cs) -->
     <Compile Include="../../Spixi/Utils/S16PassRules.cs" />   <!-- ★ S16 a-l8 (#1312, L8): the walletpass store's flags, sources, verify rule + decision core (tests: S16PassTests.cs) -->
     <Compile Include="../../Spixi/Utils/SpixiFlags.cs" /><Compile Include="../../Spixi/Meta/WalletPassStore.cs" />   <!-- ★ S16 #46 r1 (R4 MAJOR-4): the REAL walletpass shell, run end to end over StubsS16.cs (tests: S16StoreTests.cs) -->
@@ -159,6 +160,7 @@
     <Compile Include="../../Spixi-UnitTests/ImageSniffTests.cs" />
     <!-- ★ Session Safety (P33, Lane A): the REAL mini-app path code — S-1 storage table, S-2 app id — run over StubsSafety.cs in temp folders (tests: SafetyAppTests.cs) -->
     <Compile Include="../../Spixi/MiniApps/MiniApp.cs" /><Compile Include="../../Spixi/MiniApps/MiniAppStorage.cs" /><Compile Include="../../Spixi/MiniApps/MiniAppManager.cs" />
+    <Compile Include="../../Spixi/Utils/ChatRowRule.cs" /><Compile Include="../../Spixi/Utils/SentValues.cs" />   <!-- one row or the whole chats list, and what the document of Chat info has got (tests: ChatRowRuleTests.cs, SentValuesTests.cs, beside this file) -->
     <Compile Include="../../Spixi/Utils/PaymentAmounts.cs" /><Compile Include="../../../Ixian-Core/Utils/IxiNumber.cs" />   <!-- the amount and the fee that the app shows for a payment, over the real number type of Core (tests: PaymentAmountsTests.cs, beside this file) -->
     <Compile Include="../../../Ixian-Core/Utils/IxiVarInt.cs" /><Compile Include="../../../Ixian-Core/Utils/IxiUtils.cs" /><Compile Include="../../../Ixian-Core/Utils/ByteArrayComparer.cs" />
   </ItemGroup>

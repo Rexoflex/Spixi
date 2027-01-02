@@ -1,45 +1,28 @@
-/**
- * c-settings-backup — the Backup screen (docs/backup-ux-spec.md §3.2, built per
- * docs/settings-shell-spec.md §5, DECISIONS #146).
- *
- * ONE primary action: "Back up Spixi" = the full encrypted account backup
- * (identity + wallet + contacts + avatar — ixian:backupAccount is a strict
- * SUPERSET of the wallet backup). Wallet-only export is demoted to an Advanced
- * reveal (ixian:backupWallet — cold storage / other Ixian tools).
- *
- * CTA → fires the backup DIRECTLY (NO password prompt — DECISIONS #199 / be-cutover
- * S12): ixian:backupAccount ignores any entered password and encrypts with the stored
- * `walletpass` pref (bridge-audit-B §2), and the wallet-only export never prompted —
- * so the confirm modal was pure theater + inconsistent. Real password-protected backup = BE ask S12.
- *
- * The buttons claim nothing at the tap: C# answers each end of a backup with `setLastBackup`, and only a NEWER date there
- * (setBackupScreenStatus) makes the button that was tapped say "Backed up" (#29) — after a cancel or a failure the date is the
- * same, and the button stays as it was. A second tap inside TAP_QUIET_MS does nothing (the system sheet is on its way).
- *
- * Hero = token-styled PLACEHOLDER composition (#146④): shield-lock on a wash
- * disc + satellite motifs (identity/wallet/contacts). `.c-settings-backup__art`
- * is the swap slot for illustration #6 when the illustration language lands.
- */
+/** The page "Backup": one button for the whole account (ixian:backupAccount: wallet, name, contacts, photo), and
+ * under "Advanced" the wallet alone (ixian:backupWallet). No password is asked here: C# protects the file with the
+ * one of the wallet.
+ * A tap claims nothing. C# answers the end of each backup with setLastBackup, and only a NEWER date there
+ * (setBackupScreenStatus) makes the button say "Backed up"; after Cancel or a failure the date is the same. A second
+ * tap within TAP_QUIET_MS does nothing, because the window of the system is on its way. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { illustrationFor } from './illustrations.js';   // ★ S11 B (#1262)
+import { illustrationFor } from './illustrations.js';
 import { discGrad, spreadDiscs } from './disc.js';
 import { createButton, setSuccess } from './button.js';
 import { createTopbar } from './topbar.js';
-import { overlayId } from './overlay.js';           // advanced-reveal aria id only (password modal removed, #199)
+import { overlayId } from './overlay.js';           // an id for "Advanced"
 import { backupStatusParts } from './settings-shell.js';
 
 const TAP_QUIET_MS = 1000;
 
 export function createSettingsBackup({
-  status = {},                   // { last, at, dirtyCount } — same vocabulary as the hub row; at = the time of the last backup (seconds)
+  status = {},                   // { last, at, dirtyCount }; at = the time of the last backup in seconds
   host,
-  illustration = null,           // OPTIONAL art: an illustrations.js NAME ('backup' — what every host passes,
-                                 // ★ S11 G3 #1263 NIT-1), a factory, else an image src (decorative alt="", img
-                                 // error → the token-styled shield placeholder); none → that placeholder.
+  illustration = null,           // a name of illustrations.js, a function, or the address of a picture;
+                                 // without one, or when it does not load, a shield
   onBack,
-  onBackup,                      // () — ixian:backupAccount (no password arg, #199)
-  onExportWallet,                // () — ixian:backupWallet (Advanced)
+  onBackup,                      // ixian:backupAccount
+  onExportWallet,                // ixian:backupWallet
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
@@ -55,13 +38,13 @@ export function createSettingsBackup({
   live.setAttribute('aria-live', 'polite');
   el.append(live);
 
-  /* ——— hero: placeholder art + copy (illustration #6 swap slot) ——— */
+  /* ——— the picture and the texts ——— */
   const heroSec = document.createElement('div');
   heroSec.className = 'c-settings-backup__hero';
   const art = document.createElement('div');
   art.className = 'c-settings-backup__art';
   art.setAttribute('aria-hidden', 'true');
-  const buildPlaceholderArt = () => {          // token-styled fallback (shield + satellites)
+  const buildPlaceholderArt = () => {          // the shield
     const disc = document.createElement('span');
     disc.className = 'c-settings-backup__art-disc';
     disc.append(icon('shield-lock', { size: 48 }));
@@ -76,11 +59,10 @@ export function createSettingsBackup({
   };
   const inlineArt = illustrationFor(illustration);
   if (inlineArt) {
-    // ★ S11 B (#1262): the approved backup art (round 3 — the SAME drawing as the nudge),
-    // inline in the 128 slot; the hosts pass its NAME 'backup' (★ S11 G3 #1263 NIT-1: the PNG is deleted)
+    // the drawing of illustrations.js
     art.append(inlineArt({ className: 'c-settings-backup__illustration' }));
   } else if (illustration) {
-    // launch/backup-nudge grammar: decorative img, fail-soft to the placeholder
+    // decoration; the shield when it does not load
     const img = document.createElement('img');
     img.className = 'c-settings-backup__illustration';
     img.src = illustration;
@@ -100,21 +82,16 @@ export function createSettingsBackup({
     'Your identity, wallet and contacts: encrypted with your password into a single backup file.';
   heroSec.append(heroTitle, heroBody);
 
-  /* status line — shared source with the hub row */
+  /* the last backup, with the words of the Account page */
   const statusLine = document.createElement('p');
   statusLine.className = 'c-settings-backup__status';
   heroSec.append(statusLine);
   body.append(heroSec);
 
-  /* ——— primary CTA → latched backup (NO password prompt, #199) ———
-     lives ON the hero panel (#148③): promise → status → action, one moment.
-     The password-confirm modal was REMOVED: ixian:backupAccount ignores any typed
-     password + encrypts with the stored walletpass pref, and wallet-export never
-     prompted, so the confirm step was theater + inconsistent. Real password-protected
-     backup = BE ask S12. */
+  /* ——— the button ——— */
   const bits = { strings, live, at: Number(status.at) || 0, tapped: null };   // setBackupScreenStatus reads it
   let tappedAt = -TAP_QUIET_MS;
-  /* one tap on either button: the verb goes out, and the button waits for the date (see the head) */
+  /* A tap on either button: the command goes out, and the button waits for the date. */
   const start = (btn, send, failText) => {
     if (Date.now() - tappedAt < TAP_QUIET_MS) return;
     tappedAt = Date.now();
@@ -129,7 +106,7 @@ export function createSettingsBackup({
   cta.classList.add('c-settings-backup__cta');
   heroSec.append(cta);
 
-  /* ——— what's inside — 2×2 disc tiles (#148③ premium pass) ——— */
+  /* ——— what is inside ——— */
   const inside = document.createElement('div');
   inside.className = 'c-settings-backup__inside';
   const insideTitle = document.createElement('h3');
@@ -161,17 +138,17 @@ export function createSettingsBackup({
     tile.append(disc, tt, ts);
     grid.append(tile);
   }
-  spreadDiscs(grid);   // ★ #1022 (Opus r1 M1): the four tiles take distinct colours — with 11 slots 'wallet' and 'users' hashed to the same violet
+  spreadDiscs(grid);   // four different colours
   body.append(inside);
 
-  /* restore note — the honesty line (P2P: no server escrow) */
+  /* what nobody can restore for the user */
   const note = document.createElement('p');
   note.className = 'c-settings-backup__note';
   note.textContent = strings.backupRestoreNote ||
     'Restoring needs this file and your password. Spixi can’t recover either for you.';
   body.append(note);
 
-  /* ——— Advanced reveal — wallet-only export (QR-reveal grammar) ——— */
+  /* ——— Advanced: the wallet alone ——— */
   if (onExportWallet) {
     const adv = document.createElement('div');
     adv.className = 'c-settings-backup__advanced';
@@ -185,7 +162,7 @@ export function createSettingsBackup({
     advRow.append(chev);
     const advBox = document.createElement('div');
     advBox.className = 'c-settings-backup__adv-box';
-    advBox.setAttribute('aria-hidden', 'true');       // animated reveal (#147) — data-open drives it
+    advBox.setAttribute('aria-hidden', 'true');       // data-open opens it
     advBox.id = overlayId('c-settings-backup-adv');
     advRow.setAttribute('aria-controls', advBox.id);
     const advNote = document.createElement('p');
@@ -214,7 +191,7 @@ export function createSettingsBackup({
   return el;
 }
 
-/* free fn (#44): the screen's status line — same vocabulary as the hub row — and the answer to a tap: a newer date */
+/* The line with the last backup, and the answer to a tap: a newer date. */
 export function setBackupScreenStatus(el, status = {}) {
   const bits = el._statusBits;
   if (!bits) return;

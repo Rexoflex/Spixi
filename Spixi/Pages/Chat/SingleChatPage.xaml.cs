@@ -6740,11 +6740,11 @@ namespace SPIXI
             {
                 SThreads.seen(friend, selectedChannel);
                 friend.saveMetaData();
-                // The count that is left (0 when no other thread waits) goes into the status
-                // CACHE of HomePage too (as in loadMessages): a
-                // presence push can have cached the OLD count, and the next tick flushes that
-                // cache AFTER the row push below, which would put the badge back. Timestamp 0 =
-                // the display-only push, which overwrites the cached unread.
+                // The state of this contact goes into the status CACHE of HomePage too (as in
+                // loadMessages). Its flush at the next tick sends the count of that
+                // moment, so an older count in the cache does not put the badge back.
+                // Timestamp 0 = the display-only push: the row of the chats list keeps
+                // its time.
                 UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                 pushZeroedChatRow();   // and the true row of the chats list, at once
             }

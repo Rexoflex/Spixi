@@ -5,7 +5,7 @@
  * are EXECUTED in scripts/csh/ChatsListRulesTests.cs).
  * Deliberate breaks (#802) — each fails exactly the named pin:
  *   home.html scheduleChatRowPatch → renderChatsNow() always             → P-03 patch
- *   chats-shell patchChatRows: drop the order-key check                  → P-03 patch (the reorder case)
+ *   chats-shell patchChatRows: never move a row (oneRowMoved → null)      → P-03 patch (the reorder case)
  *   home.html runRowBatch: skip `before()`                               → P-03 batch
  *   home.html avatarFor: ignore the map                                  → P-04 shell
  *   contacts-shell GROUP_MAX_MEMBERS = 11                                → V-4 picker
@@ -143,11 +143,11 @@ export default async function (h) {
     await s.frame();
     r.avatarOnlyE = JSON.stringify(changed(m0)) === JSON.stringify([E]);
     r.avatarShown = (rowOf(s.d, E).querySelector('img.c-avatar__img') || { getAttribute: () => '' }).getAttribute('src') === PNG1;
-    // (e) a reorder (E gets the newest message) → the full render, E on top
+    // (e) E gets the newest message: its row goes to the top, the others keep their elements
     m0 = snap();
     s.push('addChat', ...chatArgs(E, 'Eve', now + 5, '', { excerpt: 'newest' }));
     await s.frame();
-    r.reorderFull = changed(m0).length === 5 && listKids(s.d)[0] === topOf(s.d, E);
+    r.reorderOneRow = JSON.stringify(changed(m0)) === JSON.stringify([E]) && listKids(s.d)[0] === topOf(s.d, E);
     // (f) desktop selection: only the two rows whose highlight moved
     s.push('selectChat', A);
     m0 = snap();
@@ -155,7 +155,7 @@ export default async function (h) {
     r.selectTwo = JSON.stringify(changed(m0).sort()) === JSON.stringify([A, B].sort()) && rowOf(s.d, B).getAttribute('aria-current') === 'true' && !rowOf(s.d, A).hasAttribute('aria-current');
     r.noErrors = s.errs.filter((e) => /ReferenceError|TypeError|dispatch failed/.test(e)).length === 0;
     ok(Object.values(r).every((v) => v === true),
-      '★★ #1166 P-03 (patch): the chats list no longer rebuilds for a small change — a presence/unread tick, a typing edge (a lone addChat), a reaction (addChatReaction) and a new avatar (setAvatarFor) each REPLACE ONE row node and every other row (and the request card) keeps its node; the count, the dots, the reaction line and the photo show; the nav badge follows; a reorder still renders in full (newest on top); the desktop highlight moves by patching the two rows — ' + JSON.stringify(r) + ' errs: ' + s.errs.filter((e) => !/^warn:/.test(e)).slice(0, 2).join(' | '));
+      '★★ #1166 P-03 (patch): the chats list no longer rebuilds for a small change — a presence/unread tick, a typing edge (a lone addChat), a reaction (addChatReaction) and a new avatar (setAvatarFor) each REPLACE ONE row node and every other row (and the request card) keeps its node; the count, the dots, the reaction line and the photo show; the nav badge follows; a new message takes its ONE row to the top; the desktop highlight moves by patching the two rows — ' + JSON.stringify(r) + ' errs: ' + s.errs.filter((e) => !/^warn:/.test(e)).slice(0, 2).join(' | '));
     try { s.dom.window.close(); } catch (e) {}
   }
 
@@ -193,7 +193,7 @@ export default async function (h) {
     const uiT = stripCode(rd('Spixi/Utils/UIHelpers.cs'));
     r.csMarksBothEdges = /SReactionFlags\.has\(fmh\.walletAddress\)\.ToString\(\), typingEdge \? "1" : ""\);/.test(hpT)
       && /refreshChatRowLive\(Friend friend\) => rowLive\(friend, true, /.test(uiT) && /home\.updateChat\(friend, typingEdge\);/.test(uiT)
-      && (uiT.match(/\.updateChat\(friend\);/g) || []).length === 4;   // the message-event callers stay unmarked
+      && (uiT.match(/pushChatRowLive\(friend\);/g) || []).length === 4 && !/\.updateChat\(friend\)/.test(uiT);   // the message-event callers stay unmarked
     r.shellReadsMarker = /typingEdge === '1'/.test(stripCode(rd('src/shells/home.html')));
     s.push('addChat', ...chatArgs(C, 'Carol', now + 9, '', { excerpt: 'new message' }));
     await s.frame();
@@ -249,7 +249,7 @@ export default async function (h) {
     const body = (src, sig, end) => { const i = src.indexOf(sig); return i < 0 ? '' : src.slice(i, end ? src.indexOf(end, i) : i + 6000); };
     const loadChats = body(hp, 'private void loadChats()', 'private void warmAccountAfterFirstPaint');
     const loadContacts = body(hp, 'private void loadContacts()', 'private bool hasUnreadMention');
-    const updateChat = body(hp, 'public void updateChat(Friend friend, bool typingEdge = false)', 'public void updateChatReaction');
+    const updateChat = body(hp, 'public bool updateChat(Friend friend, bool typingEdge = false)', 'public void updateChatReaction');
     const typing = body(sp, 'protected void handleFriendIsTyping(', 'private static void handleAppProtocols');
     const reaction = body(sp, 'case SpixiMessageCode.msgReaction:', 'case SpixiMessageCode.leaveConfirmed:');
     const receipt = body(sp, 'case SpixiMessageCode.msgReceived:', 'case SpixiMessageCode.msgDelete:');
@@ -269,11 +269,10 @@ export default async function (h) {
         && /public void reloadShell\(\)[\s\S]{0,1200}avatarLedger\.reset\(\);/.test(hp),
       avatarPushOncePerAddress: /string arg = avatarLedger\.rowArg\(address, avatar, out string\? push\);\s*if \(push != null\)\s*\{\s*if \(batch != null\)\s*\{\s*batch\.add\("setAvatarFor", address, push\);\s*\}\s*else\s*\{\s*Utils\.sendUiCommand\(this, "setAvatarFor", address, push\);/.test(hp),
       typingNoFlag: !/shouldRefreshContacts/.test(typing) && (typing.match(/UIHelpers\.refreshChatRowLive\(friend\);/g) || []).length === 2,
-      reactionNoFlag: !/shouldRefreshContacts/.test(reaction) && /UIHelpers\.flagChatsUnlessHomeLive\(\);/.test(reaction),
-      receiptOneRow: /UIHelpers\.updateReactions\(friend, ch, fm\.id\);\s*UIHelpers\.flagChatsUnlessHomeLive\(\);/.test(receipt),
+      reactionNoFlag: !/shouldRefreshContacts/.test(reaction) && /UIHelpers\.updateReactions\(friend, /.test(reaction),
+      receiptOneRow: /UIHelpers\.updateReactions\(friend, ch, fm\.id\);\s*\}\s*\}\s*break;/.test(receipt) && !/shouldRefreshContacts|ChatRowLive/.test(receipt),
       helpersFallBackToFlag: /public static void refreshChatRowLive\(Friend friend\) => rowLive\(friend, true, "refreshChatRowLive"\);/.test(ui)
-        && /private static void rowLive\(Friend friend, bool typingEdge, string caller\)\s*\{\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*if \(home != null\)\s*\{\s*home\.updateChat\(friend, typingEdge\);\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\(caller \+ ": " \+ ex\.GetType\(\)\.Name\);\s*\}\s*shouldRefreshContacts = true;\s*\}/.test(ui)
-        && /public static void flagChatsUnlessHomeLive\(\)\s*\{\s*try\s*\{\s*if \(liveHome\(\) != null\)\s*\{\s*return;\s*\}\s*\}\s*catch \(Exception\)\s*\{\s*\}\s*shouldRefreshContacts = true;/.test(ui),
+        && /private static void rowLive\(Friend friend, bool typingEdge, string caller\)\s*\{\s*if \(MainThread\.IsMainThread\)\s*\{\s*System\.Threading\.Tasks\.Task\.Run\(\(\) => rowLive\(friend, typingEdge, caller\)\);\s*return;\s*\}\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*bool taken = home != null && home\.updateChat\(friend, typingEdge\);\s*if \(ChatRowRule\.isDone\(home != null, taken, typingEdge, App\.isInForeground\)\)\s*\{\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\(caller \+ ": " \+ ex\.GetType\(\)\.Name\);\s*\}\s*shouldRefreshContacts = true;\s*\}/.test(ui),
     };
     ok(Object.values(r).every((v) => v === true),
       '★★ #1166 P-03 / P-04 (C#): loadChats and loadContacts push ONE batch each (addChats / addContacts — no per-row push left), every row site (chats · requests · contacts · the lone updateChat pair) carries avatarArg (the ledger: setAvatarFor once per address per document, reset in onLoaded · reload · reloadShell), and typing (both edges), reactions and delivery receipts no longer raise the full-flush flag when HomePage is live — the row push is the change, the flag stays the recovery — ' + JSON.stringify(r));
@@ -283,7 +282,7 @@ export default async function (h) {
   {
     const hp = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
     const r = {
-      updateChatSkips: /public void updateChat\(Friend friend, bool typingEdge = false\)\s*\{\s*lock \(refreshLock\)\s*\{\s*if \(friend\.pendingDeletion\)\s*\{\s*return;\s*\}\s*var fmh = getFriendMessageHelper\(/.test(hp),
+      updateChatSkips: /public bool updateChat\(Friend friend, bool typingEdge = false\)\s*\{\s*lock \(refreshLock\)\s*\{\s*if \(friend\.pendingDeletion\)\s*\{\s*return true;\s*\}\s*var fmh = getFriendMessageHelper\(/.test(hp),
       loadChatsSkips: /foreach \(Friend friend in friends\)\s*\{\s*if \(friend\.pendingDeletion\)\s*\{\s*continue;\s*\}/.test(hp),
     };
     ok(Object.values(r).every((v) => v === true),

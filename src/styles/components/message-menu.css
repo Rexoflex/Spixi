@@ -96,7 +96,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -174,7 +174,7 @@
   margin: 0 0 var(--spacing-4);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-remove-contact__row {
@@ -193,7 +193,7 @@
   flex: 1; min-width: 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

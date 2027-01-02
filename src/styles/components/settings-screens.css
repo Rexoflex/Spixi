@@ -191,7 +191,7 @@
 .c-settings-security__tier-name {
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-security__tier-desc {
   color: var(--text-neutral-02);
@@ -222,7 +222,6 @@
   padding: var(--spacing-16) 18px 6px;   /* sanctioned: the 18 px card inset */
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: 650;
   letter-spacing: .02em;
   color: var(--text-action-default);
 }
@@ -262,7 +261,7 @@
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -283,7 +282,7 @@
   display: block;
   margin-block-end: 1px;
   font-size: .82em;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);    /* the name keeps its own ink and never takes the bubble colour */
 }
 .c-settings-appearance__meta {
@@ -358,13 +357,13 @@
 .c-settings-appearance__range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--surface-action-default); }
 .c-settings-appearance__range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(20, 30, 80, .3); }   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 .c-settings-appearance__range:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
-.c-settings-appearance__a { font-weight: var(--font-weight-bold); color: var(--text-neutral-02); }
+.c-settings-appearance__a { font-weight: var(--font-weight-medium); color: var(--text-neutral-02); }
 .c-settings-appearance__a--s { font-size: 12px; }    /* sanctioned: the slider's end marks ARE its range */
 .c-settings-appearance__a--l { font-size: 20px; }    /* sanctioned: as above */
 .c-settings-appearance__val {
   min-inline-size: 26px;
   text-align: end;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
 }
 .c-settings-appearance__cn { flex: none; width: 22px; height: 18px; border: 2.2px solid var(--text-neutral-02); border-inline-start: 0; border-block-end: 0; }
@@ -442,7 +441,7 @@
   background: rgba(255, 255, 255, .82); /* sanctioned: the name pill on a picture, both themes */
   color: #1b1d2a;                       /* sanctioned: dark ink on that pill */
   font-size: 11px;
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -478,7 +477,6 @@
   background: rgba(255, 255, 255, .82); /* sanctioned: the label pill on a picture */
   color: #1b1d2a;                       /* sanctioned */   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
   font-size: 11px;
-  font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -509,7 +507,7 @@
   box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .18), inset 0 2px 3px rgba(255, 255, 255, .25);   /* sanctioned: the gloss */
   color: var(--text-bubble-sent);
   font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -578,7 +576,7 @@
 .c-settings-appearance__minitx { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-block-start: 2px; }
 .c-settings-appearance__minit, .c-settings-appearance__minil { display: block; height: 5px; border-radius: 3px; background: var(--text-neutral-02); opacity: .35; }
 .c-settings-appearance__minit { width: 60%; opacity: .7; }
-.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-semibold); }
+.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-medium); }
 /* List density, desktop only: three small lists for Comfortable, Compact and Dense. The tiles are those of the
    message preview; only the lists inside differ. */
 .c-settings-appearance__density { grid-template-columns: repeat(3, minmax(0, 1fr)); }

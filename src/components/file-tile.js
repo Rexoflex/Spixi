@@ -1,17 +1,8 @@
-/**
- * c-file-tile — the FILE TYPE TILE (★ S20G Q-1, #1414 queue, Damir): ONE builder for the Downloads rows (settings-app.js)
- * and chat info › Files (shared-items.js).
- *
- * createKindTile(name) → span.c-file-tile[data-kind] (aria-hidden): the 44 px tile on its kind gradient (--dl-tile-*),
- *   a white glyph, the format tag (PDF, ZIP) on its corner. Classified by typed-bubbles' fileKind (the chat's own family
- *   table). Decoration only: the row's name is the file name.
- *
- * ★ S20G B-5 (#46 r1): its own module + its own stylesheet (file-tile.css) so a shell that only shows the tile (settings,
- * downloads) links ~2 KB instead of all of shared-items.css (+9–10 KB dead CSS). The W-h gate derives the link from
- * this module: every shell whose bundle code reaches createKindTile must link file-tile.css.
- */
+/** The sign for the kind of a file, with its ending (PDF, ZIP), for the downloads and the files of a chat.
+ * createKindTile(name) → span, decoration only: the row has the name. A file and a stylesheet (file-tile.css) of its
+ * own, so that a page which only needs the sign does not load more. */
 import { icon } from './icons.js';
-import { fileKind } from './typed-bubbles.js';   // pure: one file classifier (no typed-bubbles CSS)
+import { fileKind } from './typed-bubbles.js';   // one place that knows the kinds
 
 export const DL_GLYPH = { image: 'photo', pdf: 'file-text', doc: 'file-text', archive: 'file-zip', audio: 'volume', video: 'player-play', code: 'code', other: 'file-isr' };
 export function createKindTile(name) {

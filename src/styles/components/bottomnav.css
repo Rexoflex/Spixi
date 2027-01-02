@@ -105,18 +105,12 @@
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   position: relative; /* paint above the ::before pill (iconwrap is already positioned) */
-  /* The weight animates only with a variable font; elsewhere it jumps, which is accepted. */
-  transition:
-    color var(--duration-200) var(--easing-standard),
-    font-weight var(--duration-200) var(--easing-standard);
+  transition: color var(--duration-200) var(--easing-standard);
 }
-.c-bottomnav__item[aria-current] .c-bottomnav__label {
-  color: var(--text-action-default);
-  font-weight: var(--font-weight-bold);
-}
+.c-bottomnav__item[aria-current] .c-bottomnav__label { color: var(--text-action-default); }
 
 /* The unread count on the corner of the icon. It is red and not blue: blue would vanish against the pill of the
    selected item. The ring in the colour of the bar is a shadow, so it moves nothing. */
@@ -135,7 +129,7 @@
   box-shadow: 0 0 0 2px var(--surface-bottombar);
   font-size: var(--font-size-label-xs);
   line-height: 18px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 

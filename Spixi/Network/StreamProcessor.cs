@@ -205,7 +205,6 @@ namespace SPIXI
                         // The page builds the detail of a long press from the reactions that it was sent: send them again, so that
                         // an open chat shows the download at once, as it does "delivered" and "read" (msgReceived below).
                         UIHelpers.updateReactions(friend, ft.channel, chat_message.id);
-                        UIHelpers.flagChatsUnlessHomeLive();   // with the home page on top updateReactions pushed the row; else this asks for a refresh of the whole list
                         if (chat_message.completed)
                         {
                             TransferManager.completeFileTransfer(sender, uid);
@@ -543,6 +542,7 @@ namespace SPIXI
                     case SpixiMessageCode.acceptAdd2:
                         {
                             Node.addMessageWithType(new byte[] { 1 }, FriendMessageType.standard, friend.walletAddress, 0, string.Format(SpixiLocalization._SL("global-friend-request-connected"), friend.nickname));
+                            UIHelpers.shouldRefreshContacts = true;   // the relation in the directory, also when the line above stood there already
                             CoreProtocolMessage.resubscribeEvents();
                             CoreStreamProcessor.fetchFriendsPresence(friend, true);
                         }
@@ -557,6 +557,7 @@ namespace SPIXI
                     case SpixiMessageCode.acceptAddBot:
                         {
                             Node.addMessageWithType(new byte[] { 1 }, FriendMessageType.standard, friend.walletAddress, 0, string.Format(SpixiLocalization._SL("global-friend-request-connected"), friend.nickname));
+                            UIHelpers.shouldRefreshContacts = true;   // the contact is a room now
                             var chat_page = Utils.getChatPage(friend);
                             if (chat_page != null)
                             {
@@ -754,12 +755,7 @@ namespace SPIXI
                                 UIHelpers.updateMessage(friend, ch, fm);
                                 // the counts for the detail of a long press
                                 UIHelpers.updateReactions(friend, ch, fm.id);
-                                UIHelpers.flagChatsUnlessHomeLive();   // with the home page on top the row was pushed; else this asks for a refresh of the whole list
-                            }
-                            else
-                            {
-                                UIHelpers.shouldRefreshContacts = true;   // nothing was pushed, so the whole list is refreshed
-                            }
+                            }   // no message with this id (a receipt for a request, a nickname, a picture): no row shows it
                         }
                         break;
 
@@ -787,8 +783,7 @@ namespace SPIXI
                                     UIHelpers.isMessageSeenNow(friend, resolveMessageChannel(friend, reaction.msgId, channel)))
                                 && SReactionFlags.set(friend.walletAddress.ToString()))
                             {
-                                // Nothing to do here: the push of the row below carries the heart, or the refresh that flagChatsUnlessHomeLive
-                                // asks for. The heart must be set BEFORE both.
+                                // Nothing to do here: the push of the row below carries the heart. The heart must be set BEFORE it.
                             }
                         }
                         catch (Exception rex)
@@ -800,7 +795,6 @@ namespace SPIXI
                         UIHelpers.updateReactions(friend, resolveMessageChannel(friend, reaction.msgId, channel), reaction.msgId);
                         // the reaction line of the row in the chats list: a reaction never becomes the last message
                         UIHelpers.updateChatReaction(friend, group_sender_address != null ? group_sender_address : sender_address, reaction.reaction);
-                        UIHelpers.flagChatsUnlessHomeLive();   // as for a receipt: the refresh only when the home page is not on top
                         break;
 
                     case SpixiMessageCode.leaveConfirmed:
@@ -1134,7 +1128,7 @@ namespace SPIXI
                                     {
                                         SThreads.count(friend, 0);
                                         friend.saveMetaData();
-                                        UIHelpers.shouldRefreshContacts = true;
+                                        UIHelpers.pushChatRowLive(friend);   // the insert above pushed the row before this call was counted
                                     }
                                 }
                                 // Tell the user: the notification "Missed call" of a call that rang comes from VoIPManager.endVoIPSession,
@@ -1427,6 +1421,10 @@ namespace SPIXI
 
                 case SpixiBotActionCode.banUser:
                     Node.addMessageWithType(null, FriendMessageType.banned, bot.walletAddress, channel, SpixiLocalization._SL("chat-banned"), true);
+                    break;
+
+                case SpixiBotActionCode.info:
+                    UIHelpers.shouldRefreshContacts = true;   // Core took the name of the room from it
                     break;
             }
         }

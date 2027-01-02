@@ -4,54 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi</title>
-<!-- #228 platform type flag (queued for launch at its next rebuild — this batch):
-     desktop OS → compact desktop type/density (tokens.css :root[data-desktop]);
-     set BEFORE first paint, constant across window resize. iPad (Macintosh UA +
-     touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
-<!-- ★ L5 (Damir, 2026-08-31): "while the phone is in dark theme, the terms/languages/
-     privacy sheet is in light mode. I think it should follow the phone theme."
-     ROOT CAUSE, read at source: of the eighteen shells, this one and lock.html were the
-     ONLY two that set no root data-theme at all — so every token-driven surface in them
-     resolved the LIGHT :root block, on every phone, forever. The launch CHROME never
-     showed it because launch-shell.js pins data-theme="dark" on the .c-launch section
-     itself and everything outside that section is a hard-coded literal (#1b163c,
-     #ffffff, above). But a SHEET mounts on document.body, OUTSIDE the pin — and
-     launch-shell.js's own comment says so, calling them "themed pickers". They were
-     meant to follow the app theme all along; there was simply no theme on this
-     document to follow.
-     So the root carries the real theme now, exactly as the other sixteen shells do, and
-     for the same pre-paint reason. It cannot repaint the fixed chrome: an element
-     carrying data-theme redefines the tokens for its own subtree regardless of the
-     root, so .c-launch stays dark in a light app. -->
+<!-- The theme of the app, set before the first paint. The start pages themselves are always dark: .c-launch carries
+     data-theme="dark" on itself. But a sheet (Terms, Privacy, the languages) opens on the body, outside of it, and
+     follows this one. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <style>
-  /* The launch flow is a FIXED-DARK brand surface in BOTH themes (--gradient-
-     launch, lock.html precedent #160): paint a deep dark IMMEDIATELY — launch
-     previously had NO instant-bg at all, so a slow load flashed default-white.
-     ★ N73 (#391): the value is the TOP of --gradient-launch (linear 200deg, first
-     stop #1b163c), not the lock's #13171b — the status-bar strip and the boot
-     cover now match the first pixels the shell actually paints. */
+  /* Paint the ground before the styles load. The start pages are dark in both themes; the value is the first colour of
+     --gradient-launch. */
   html { background: #1b163c; }
-  /* Splash boot moment (Batch B, #256 ⑭) — dark-pinned variant (lock grammar):
-     pulsing brand logo in white over the deep surface, dropped at window load. */
+  /* The cover while the page loads: the ground and a white pulsing logo, until the load event (signalReady). */
   .app-boot {
     position: fixed; inset: 0; z-index: 99;
     display: flex; align-items: center; justify-content: center;
     background: #1b163c; transition: opacity var(--duration-200, 200ms) ease-out;
-    /* never intercept input — see home.html app-boot note (audit B-1). */
+    /* takes no touch: while it fades out the screen below it may already be used */
     pointer-events: none;
   }
   .app-boot__logo { width: 64px; height: 64px; color: #ffffff; animation: app-boot-pulse 1.4s ease-in-out infinite; }
@@ -78,7 +55,7 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-</style><!-- ★ ON-1 (#1421 (4)): Sora latin-ext (15.5 KB, OFL) — THIS shell only, after base.css's Latin face -->
+</style><!-- more letters of the font, on this page only; after base.css, which has the Latin ones -->
 <style data-src="../styles/components/button.css">
 /* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
    destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
@@ -113,7 +90,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -267,7 +244,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -280,7 +257,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -298,14 +274,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -414,7 +392,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -561,7 +539,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -907,7 +885,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- c-sheet: Terms/Privacy doc sheet + the settings pickers -->
+</style><!-- the sheets for Terms and Privacy, and the pickers -->
 <style data-src="../styles/components/toast.css">
 /* c-toast — transient feedback, bottom-anchored above the bottom bar.
    z-70 (above modals — feedback about the action just taken must be visible). */
@@ -1039,7 +1017,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the lock is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-lock__copy {
   margin: 0;
@@ -1235,7 +1213,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-encpass__card { --surface-input: var(--surface-input-on-settings-card); }
 /* ART PACK: end */
 
-</style><!-- passwordField (c-lock__field) grammar (launch-spec §5) -->
+</style><!-- the password fields -->
 <style data-src="../styles/components/settings-shell.css">
 /* c-settings: the Account page and the "Delete data" page (docs/settings-shell-spec.md): the head with the
    avatar and the name, the icon discs, the group cards, the theme tiles. The subscreens (settings-screens.js)
@@ -1277,7 +1255,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -1339,7 +1317,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -1350,7 +1328,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -1420,7 +1398,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -1608,7 +1586,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -1661,7 +1639,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1834,7 +1812,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1913,7 +1891,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1935,7 +1913,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -2066,7 +2044,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 /* A switch that is off has a clear edge. */
 .c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
-</style><!-- language/theme sheets (one picker grammar) -->
+</style><!-- the picker for the language -->
 <style data-src="../styles/components/settings-screens.css">
 /* The subscreens of Account (settings-screens.js): chat appearance, privacy, notifications, security level.
    Rows, sections, switches and discs come from settings-shell.css. */
@@ -2261,7 +2239,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-security__tier-name {
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-security__tier-desc {
   color: var(--text-neutral-02);
@@ -2292,7 +2270,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   padding: var(--spacing-16) 18px 6px;   /* sanctioned: the 18 px card inset */
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: 650;
   letter-spacing: .02em;
   color: var(--text-action-default);
 }
@@ -2332,7 +2309,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2353,7 +2330,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: block;
   margin-block-end: 1px;
   font-size: .82em;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);    /* the name keeps its own ink and never takes the bubble colour */
 }
 .c-settings-appearance__meta {
@@ -2428,13 +2405,13 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-appearance__range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--surface-action-default); }
 .c-settings-appearance__range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(20, 30, 80, .3); }   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 .c-settings-appearance__range:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
-.c-settings-appearance__a { font-weight: var(--font-weight-bold); color: var(--text-neutral-02); }
+.c-settings-appearance__a { font-weight: var(--font-weight-medium); color: var(--text-neutral-02); }
 .c-settings-appearance__a--s { font-size: 12px; }    /* sanctioned: the slider's end marks ARE its range */
 .c-settings-appearance__a--l { font-size: 20px; }    /* sanctioned: as above */
 .c-settings-appearance__val {
   min-inline-size: 26px;
   text-align: end;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
 }
 .c-settings-appearance__cn { flex: none; width: 22px; height: 18px; border: 2.2px solid var(--text-neutral-02); border-inline-start: 0; border-block-end: 0; }
@@ -2512,7 +2489,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: rgba(255, 255, 255, .82); /* sanctioned: the name pill on a picture, both themes */
   color: #1b1d2a;                       /* sanctioned: dark ink on that pill */
   font-size: 11px;
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -2548,7 +2525,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: rgba(255, 255, 255, .82); /* sanctioned: the label pill on a picture */
   color: #1b1d2a;                       /* sanctioned */   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
   font-size: 11px;
-  font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2579,7 +2555,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .18), inset 0 2px 3px rgba(255, 255, 255, .25);   /* sanctioned: the gloss */
   color: var(--text-bubble-sent);
   font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2648,7 +2624,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-appearance__minitx { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-block-start: 2px; }
 .c-settings-appearance__minit, .c-settings-appearance__minil { display: block; height: 5px; border-radius: 3px; background: var(--text-neutral-02); opacity: .35; }
 .c-settings-appearance__minit { width: 60%; opacity: .7; }
-.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-semibold); }
+.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-medium); }
 /* List density, desktop only: three small lists for Comfortable, Compact and Dense. The tiles are those of the
    message preview; only the lists inside differ. */
 .c-settings-appearance__density { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2673,7 +2649,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   .c-settings-appearance__colour-face { transition: none; }
 }
 
-</style><!-- #147 theme preview tiles -->
+</style><!-- the tiles for the theme -->
 <style data-src="../styles/components/launch-shell.css">
 /* c-launch: the welcome slides, create, restore and retry (docs/launch-spec.md). The password fields use the
    c-lock__field rules, so lock-shell.css must be linked wherever this shell is used. */
@@ -2770,7 +2746,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
@@ -2808,7 +2784,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the launch is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__slide-copy {
   flex: none;                       /* the text never gives way, the drawing does */
@@ -2857,7 +2833,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-family: var(--font-primary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__terms-h:first-child { margin-top: 0; }
 /* The headings of the sub-sections (4.1 …) are one step smaller than those of the sections. */
@@ -2865,7 +2841,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   margin-top: var(--spacing-12);
   font-size: var(--font-size-body-sm);
 }
-.c-launch__terms-body strong { font-weight: var(--font-weight-semibold); }
 .c-launch__terms-list {
   margin: 0 0 var(--spacing-12);
   padding-left: var(--spacing-20);
@@ -3087,7 +3062,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-xs);
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--launch-label);
 }
 .c-launch__progress { flex: none; display: flex; gap: 6px; margin: var(--spacing-4) var(--spacing-24) 0; }
@@ -3141,7 +3116,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-display);            /* a brand moment, so the display face (with the wider Latin set of launch-font.css) */
   font-size: 28px;
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -3154,7 +3129,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   line-height: 1.4;
   text-wrap: balance;
 }
-.c-launch__nick { font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }   /* the nickname on step 2 */
+.c-launch__nick { font-weight: var(--font-weight-medium); color: var(--text-neutral-01); }   /* the nickname on step 2 */
 /* The drawing of the restore page is inline and takes its dark set. */
 .c-launch__hero-illo {
   display: block;
@@ -3247,7 +3222,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-text-tag);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__tag svg { flex: none; opacity: 0.85; }
 
@@ -3279,11 +3254,11 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
   transition: top var(--duration-200) var(--easing-standard), font-size var(--duration-200) var(--easing-standard);
 }
-.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: var(--font-weight-medium); }
+.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; }
 /* the shared input, re-skinned inside the field (lock-shell.css keeps its own look elsewhere) */
 .c-launch__field .c-launch__field-input {
   position: absolute;
@@ -3324,7 +3299,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 13.5px;
   line-height: 18px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__ferr svg { flex: none; margin-top: 1px; }
 
@@ -3345,7 +3320,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-label);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__meter[data-level="1"] .c-launch__meter-label { color: var(--launch-meter-text-1); }
 .c-launch__meter[data-level="2"] .c-launch__meter-label { color: var(--launch-meter-text-2); }
@@ -3411,7 +3386,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-on-tile);
   background: var(--launch-warn);
 }
-.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-bold); }
+.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-medium); }
 .c-launch__banner-body { margin: 0; color: var(--launch-text-body); font-family: var(--font-secondary); font-size: 14px; line-height: 19px; }
 
 /* the restore file card (no outline) */
@@ -3444,10 +3419,10 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   .c-launch__filecard[data-file-set]:hover:not(:disabled) { background-image: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)); }   /* sanctioned: the AA-safe wash on green */
 }
 .c-launch__filecard-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
+.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
 .c-launch__filecard-sub { color: var(--launch-label); font-family: var(--font-secondary); font-size: 13px; line-height: 17px; }
 .c-launch__filecard-end { flex: none; display: flex; align-items: center; color: var(--launch-label); }
-.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-semibold); }
+.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-medium); }
 
 /* notes: the address note above Continue, the restore honesty line under the field */
 .c-launch__fnote {
@@ -3602,7 +3577,7 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
 /* ══ Desktop: the layout with two columns, from 900px on, is in the <style> of src/shells/launch.html, because
    a component sheet has no query for a wide viewport. Below 900px the rules above are the desktop layout. ══ */
 
-</style><!-- ★ ON-1 (#1420–#1422): create / restore, the rings, the launch motion — this shell only -->
+</style><!-- the forms to create and to restore, the rings and the movements; on this page only -->
 <style data-src="../styles/components/illo.css">
 /* The motion of the inline drawings (illustrations.js). Each drawing comes in once and then holds its last
    frame; under reduced motion it stands still. The colours are tokens (--il-*); a drawing sets its own
@@ -3707,7 +3682,7 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
 @keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
 /* ART PACK: end */
 
-</style><!-- ★ S11 B (#1262): the inline illustration set's one-entrance motion (the art renders static without it) -->
+</style><!-- the movement of the drawings; without it they stand still -->
 <style data-src="../styles/components/subscreen-slide.css">
 /* The slide of a page that a shell mounts itself (subscreen-slide.js). It equals the native slide: in 220ms
    with --easing-standard, out 160ms with --easing-accelerate; keep them equal to ScreenSlideInMs and
@@ -3747,47 +3722,30 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   .c-subslide--in, .c-subslide--out { animation: none; }
 }
 
-</style><!-- ★ Session H: the in-shell subscreen slide (walk row 31) -->
+</style><!-- the slide of a screen inside this page -->
 <style>
-  /* Production launch shell: fill the WebView. The redesigned launch-shell is
-     ONE continuous fixed-dark brand surface (--gradient-launch); it already sets
-     height:100% + the gradient, and the welcome view clears env(safe-area-inset-
-     top) itself. The FORM views (create/restore/retry) have no top
-     inset in the component (the demo added a 44px stand-in) — feed them the
-     device safe-area here so the transparent topbar clears the OS statusbar while
-     the gradient still bleeds behind it (#160b⑧ full-bleed precedent). */
-  /* ★ N73 (#391): the launch flow is FIXED DARK in both themes, so the page
-     ground must be too — var(--surface-screen) painted LIGHT behind a dark shell
-     in light mode, which is the wrong status-bar strip Damir reported. This is
-     the same value C# paints behind the WebView (SpixiContentPage.surfaceColorStringFor)
-     and the same value the instant-bg above uses: one colour, three layers. */
+  /* The page fills the WebView. The component brings the height and the gradient. The ground is dark here too, in both
+     themes: the same value as above and as the one that C# paints behind the WebView
+     (SpixiContentPage.surfaceColorStringFor). */
   html, body { margin: 0; height: 100%; background: #1b163c; }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #launch-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #launch-root > .c-launch { flex: 1; min-height: 0; }
-  /* ★ AND-7 audit (#401): this rule is GONE. Every .c-launch__view (create/restore/
-     retry) starts with a createTopbar, and topbar.css already grows by --safe-top AND
-     pads by it — so the view rule added the inset a SECOND time, leaving dead space
-     above the Back control equal to twice the status bar. Harmless-looking on iOS,
-     where it landed in #391; AND-7 makes it visible on Android too. The WELCOME view is
-     .c-launch__welcome, has no topbar, and owns its inset in launch-shell.css:40. */
+  /* No rule for the top inset of a form here: its top bar adds --safe-top itself, and the welcome page has its own. */
 
-  /* ══ desktop (Windows / Mac), Part B ══════════════════════════════════════════════════
-     No launch frame of its own: the Windows bar already says "Spixi", so no brand here.
-     ★ S20F W-8 (#1426): the W15 retry cap is gone — retry rides the create / restore form frame.
-     ★ S20F W-6 (#1426): 24 px above the header on a desktop window (--safe-top is 0 there; the topbar
-     pads by it itself, so only what it leaves of the 24 is added) — the < 900 px form column and the
-     welcome; the ≥ 900 px grid below keeps its own 48 px. */
+  /* Desktop. No logo here, because the window bar says "Spixi" already. At least 24 px above the head of a form in a
+     narrow window; the top bar adds --safe-top by itself, so only the rest is added here. The two columns below have 48
+     px of their own. */
   :root[data-desktop] .c-launch__form { padding-top: max(0px, var(--spacing-24) - var(--safe-top, 0px)); }
   :root[data-desktop] .c-launch__welcome { padding-top: max(var(--spacing-24), var(--safe-top, 0px)); }
-  :root[data-desktop] .c-launch__welcome[data-compact="2"] { padding-top: max(var(--spacing-8), var(--safe-top, 0px)); }   /* ★ #46 r1 NIT-1: the L2 tight level keeps its 8 */
+  :root[data-desktop] .c-launch__welcome[data-compact="2"] { padding-top: max(var(--spacing-8), var(--safe-top, 0px)); }   /* the lowest of the three sizes keeps 8 px */
   @media (min-width: 900px) {
-    /* two columns: the hero on the left (~46 %), ONE 460 px card on the right */
+    /* two columns: the picture on the left, one card of 460 px on the right */
     :root[data-desktop] .c-launch__form {
       display: grid;
       grid-template-columns: 46% 1fr;
-      /* ★ S20F W-7 (#1426 = a2): the first row = where the step-2 / normal-state card sits centred
-         (launch-shell.js fitCard writes it); 1fr = centred until the first measure */
+      /* The first row puts the card in the middle, as high as it is in the second step: launch-shell.js (fitCard)
+         writes the value, and 1fr holds until then. */
       grid-template-rows: var(--launch-card-top, 1fr) auto auto auto auto 1fr;
       padding: 48px 0;
       overflow-y: auto;
@@ -3810,7 +3768,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     :root[data-desktop] .c-launch__photo:not([data-size="sm"]) { width: 168px; height: 168px; }
     :root[data-desktop] .c-launch__photo[data-size="sm"] { width: 128px; height: 128px; }
     :root[data-desktop] .c-launch__form .c-launch__hero-illo { width: 220px; max-height: none; }
-    /* the card: drawn once behind rows 2–5 of the right column (no outline — Decision 5) */
+    /* the card, drawn once behind the rows 2 to 5 of the right column */
     :root[data-desktop] .c-launch__form::before {
       content: '';
       grid-column: 2;
@@ -3841,7 +3799,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     :root[data-desktop] .c-launch__form .c-launch__fields { grid-row: 4; }
     :root[data-desktop] .c-launch__form:not([data-progress]) > .c-topbar { margin-bottom: var(--spacing-16); }
     :root[data-desktop] .c-launch__form .c-launch__footer { grid-row: 5; padding: var(--spacing-16) 0 0; margin: 0; }
-    /* step 1 → 2 on desktop: the hero cross-fades in place, the card content slides */
+    /* from step 1 to 2: the picture fades, what is in the card slides */
     :root[data-desktop] .c-launch__step[data-enter] .c-launch__hero { animation: c-launch-fade-in 220ms var(--easing-standard) both; }
     :root[data-desktop] .c-launch__step[data-enter="fwd"] .c-launch__fields,
     :root[data-desktop] .c-launch__step[data-enter="fwd"] .c-launch__footer { animation: c-launch-step-fwd 220ms var(--easing-standard) both; }
@@ -3857,103 +3815,52 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
 <body>
-  <!-- Splash boot cover (Batch B) — logo injected right after icons.iife.js below;
-       dropped in signalReady (window load). -->
+  <!-- the cover while the page loads; signalReady takes it away -->
   <div class="app-boot" id="app-boot"><div class="app-boot__logo" id="app-boot-logo" role="status" aria-label="Loading" data-sl-aria="loading"></div></div>
   <div id="launch-root"></div>
 
 <script src="spixi.icons.js"></script>
-<!-- Splash boot logo — injected the moment the (small) icon registry is parsed,
-     well before the ~1MB bundle; fail-soft if the registry is missing. -->
+<!-- the logo of the cover, as soon as the icons are there and before the large bundle; without them nothing -->
 <script>(function(){try{var h=document.getElementById('app-boot-logo');if(h&&window.SpixiIcons&&window.SpixiIcons.icon)h.append(window.SpixiIcons.icon('logo',{size:64}));}catch(e){}})();</script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick (LaunchPage offers the same picker).
-     ?lang= still overrides (demos/tests); in a plain-browser preview the marker stays
-     un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.__SPIXI_LANG__ = new URLSearchParams(location.search).get('lang') || '*SL{language-code}';window.SL = window.SpixiStrings.get(window.__SPIXI_LANG__);</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
-<!-- ★ N75 (#391): ONE launch document, ONE WebView, every view. The BOOT view
-     arrives as a generatePage carrier (the devMode grammar, #314) so the cold
-     unlock (retry) paints its own view on the FIRST frame — a push would show a
-     welcome frame first. C# registers it before every loadPage; an
-     un-substituted marker (plain-browser preview) falls back to welcome, and
-     ?view= still overrides for demos/tests. -->
+<!-- The first view, which C# writes into the page before each load: after a cold start with a locked wallet it is
+     'retry', and a push would show the welcome page for a moment before. ?view= wins, for previews and tests; anything
+     unknown is 'welcome'. -->
 <script>(function(){var c='*SL{LaunchBootView}';var q=new URLSearchParams(location.search).get('view');var ok=/^(welcome|create|restore|retry)$/;window.__LAUNCH_VIEW__=ok.test(q||'')?q:(ok.test(c)?c:'welcome');})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent.  ★ #917: SYNCHRONOUS on purpose — the welcome pill draws a flag on the first paint, so the face must be in the document before it; the other shells defer (installFlagFontLater). */window.Spixi.installFlagFont();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. Here at once and not later as on other pages, because the welcome page shows a flag. */window.Spixi.installFlagFont();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Launch / onboarding shell — the redesigned launch-shell wired to
-   * the REAL C# MAUI bridge (native.js in the bundle).
-   *
-   * ★ N75 (#391): ONE PAGE, ONE WEBVIEW, EVERY VIEW. The launch flow used to be
-   * five C# pages, each with its own WebView loading its own copy of THIS SAME
-   * document (intro / intro_new / intro_restore / intro_retry / onboarding) —
-   * five parses of one large file plus a native page push per step, which is the
-   * flicker Damir reported. The shell always held every view internally, so the
-   * fix was to stop navigating: LaunchPage now hosts welcome + create + restore +
-   * retry and switches them in place; C# follows along through the verbs it
-   * already received (create / restore / back) and can drive the view with the
-   * setLaunchView push. ★ N76 removed the onboarding tail entirely.
-   *
-   * Verbs (bridge-audit-A §7–10 — FROZEN, no new outbound verb):
-   *   introload · accept · language:<code> · create · restore · back ·
-   *   create:<nick>:<password> · avatar · error · selectfile ·
-   *   restore:<password> · proceed:<password>
-   *   ★ S9 (#1246, 🟡 NEW): reportTranslation:<langCode> (the language note's link)
-   * Pushes: setVersion · showTerms · showOnboardingSection · loadAvatar ·
-   *   setUploadedFileName · showPasswordError · removeLoadingOverlay ·
-   *   setLaunchView · ★ S15 (O-04): wipeLocalState (the existing settings push, no new verb) ·
-   *   ★ fixb4 (#1750): setNewAccountDefaults(media, density) — the ONE new push of the batch (no new verb): '1' writes
-   *   spixi.media.autoload = 'off' / spixi.chat.listdensity = 'compact'; sent only for a new or restored account.
-   *
-   * Contract source of truth: Spixi/Pages/Launch/LaunchPage.xaml.cs.
-   * Spec: docs/launch-spec.md.
-   *
-   * SECURITY.md: passwords live ONLY in field values, transiently — the component
-   * scrubs them on back / ctrl.done / window pagehide. Shells emit INTENT; C#
-   * generates/decrypts the wallet. Nick/password transit as ixian: URL payloads
-   * is the legacy C# reality (SECURITY.md known issue) — not widened here; the
-   * component gates the create:<nick>:<password> parse hazards inline (§1).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The start pages in one page: welcome, create, restore and retry (LaunchPage.xaml.cs). They change in place, without
+     a new WebView; C# hears of each change (ixian:view) and can choose a view itself (setLaunchView).
+     ⚠ A password stands only in its input field; the component empties it when the form is left (not from step 2 to
+     step 1) and when the page goes; after a failure it stays. This page only sends the wish, C# makes or opens the
+     wallet. The component keeps out a name that would break `ixian:create:<nick>:<password>`. */
   const {
     createLaunchShell, setLaunchVersion, setLaunchAvatar, setLaunchFile, launchShellBack,
-    setLaunchTerms,   // ★ #46 r1: showTerms arms the component's one consent latch
-    /* ★★ L4 ROOT CAUSE (#714, Damir's logcat 2026-08-30: "view=create" on press one, the
-       view did not move, "view=welcome" on press two, app exits). C# pushes
-       `executeUiCommand(setLaunchView, …)` with setLaunchView as a BARE IDENTIFIER, and this
-       classic script declared a top-level `const setLaunchView` — the COMPONENT function
-       (el, view) — which SHADOWS window.setLaunchView (the exposed handler) in the global
-       lexical scope. So every hardware-back push called the component with ('welcome') as
-       `el`, launchState.get('welcome') was undefined, and nothing happened while C# believed
-       the view had moved. The topbar arrow never took this path, which is why only OS back
-       failed. The import is ALIASED; the exposed name is now the only `setLaunchView`. */
+    setLaunchTerms,   // showTerms: consent is still missing
+    /* ⚠ Keep the other name. C# calls setLaunchView by its bare name, and in a classic script a `const` of that name
+       would hide the global function: C# would reach the function of the component, with the wrong arguments, and
+       nothing would happen. */
     setLaunchView: setLaunchViewOf,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack,   // Back from the edge on iOS
     applyPushedTheme,
-    dismissTopOverlay,          // ★ #614: back closes an open sheet before it changes view
+    dismissTopOverlay,          // Back closes an open sheet first
     } = window.Spixi;
   const strings = window.SL || {};
 
-  /* —— which view does this document boot on? ——————————————————————————————
-   * ★ N75: there is no longer one HTML file per view — this ONE document holds
-   * welcome/create/restore/retry and switches between them in place. C# only
-   * chooses the FIRST one (welcome on a fresh install, retry on a cold unlock). */
+  /* The view that C# has chosen for the start: welcome, or retry when there is a locked wallet. */
   const VIEWS = ['welcome', 'create', 'restore', 'retry'];
   const bootRaw = window.__LAUNCH_VIEW__ || 'welcome';
   const view = VIEWS.includes(bootRaw) ? bootRaw : 'welcome';
 
-  /* —— bridge transport ————————————————————————————————————————————————————
-   * Serialize outgoing ixian: commands. The MAUI WebView processes ONE URL
-   * navigation at a time, so a rapid double `location.href` (accept + create on
-   * the welcome page) would drop the first. A tiny queue delivers each on its own
-   * macrotask — C# cancels every ixian: navigation (e.Cancel), leaving the WebView
-   * on the same page, so the next command fires cleanly. Also hardens every other
-   * emit path against an accidental back-to-back send. */
+  /* The WebView handles one navigation at a time, and of two at once the first would be lost (consent and "Create" in
+     one tap). So each word goes out in a task of its own; C# cancels every navigation, and the page stays. */
   const outbox = [];
   let draining = false;
   function drain() {
@@ -3965,119 +3872,60 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     outbox.push(command);
     if (!draining) { draining = true; drain(); }
   }
-  const bridge = createNativeBridge({ emit });   // send() → the serialized queue
-  installExecuteUiCommand();                      // defines window.executeUiCommand for C#
+  const bridge = createNativeBridge({ emit });   // sends through the queue above
+  installExecuteUiCommand();                      // defines window.executeUiCommand, which C# calls
 
   const host = document.body;
   const root = document.getElementById('launch-root');
 
-  /* —— consent ————————————————————————————————————————————————————————————
-   * LaunchPage.onLoad pushes showTerms only when terms are NOT yet accepted. We
-   * record consent (ixian:accept) ONCE, at the first Create/Restore tap on the
-   * welcome view. Premium round: "continuing = agreeing".
-   * ★ ON-1 (#1421 (1)): this stays THE consent point; the fine-print line that sat on
-   * the create / restore forms is gone — ★ #46 r1: it now sits on WELCOME, under the two
-   * buttons whose tap records consent.
-   * ★ #46 r1 (MINOR-1): ONE latch, the component's. showTerms → setLaunchTerms arms it,
-   * the welcome tap runs emitAccept once, and onAcceptTerms below sends the verb. The
-   * shell's own recordConsent twin is gone (two latches for one verb is how a path dies
-   * unnoticed — the component's was dead in this shell before). */
+  /* Consent to the terms. C# sends showTerms when it is missing; the first tap on "Create" or "Restore" gives it, below
+     the line that says so. Only the component knows if it was sent (setLaunchTerms, then onAcceptTerms once). */
 
-  /* —— active locale ————————————————————————————————————————————————————————
-   * A4 (Opus #46 loop): the shell never told launch-shell WHICH locale is active,
-   * so the language pill always showed LAUNCH_LANGS[0] (en-us) no matter what the
-   * account language was — and the hidden-locale fallback row could never engage.
-   * Reuse the boot carrier (window.__SPIXI_LANG__, set beside window.SL above); an
-   * un-substituted marker or ?lang=pseudo fails the shape test → en-us, as before. */
+  /* The language of the app, for the button on the welcome page. An unknown text gives English. */
   const langRaw = String(window.__SPIXI_LANG__ || '');
   const language = /^[a-z]{2}-[a-z]{2}$/.test(langRaw) ? langRaw : 'en-us';
 
-  /* —— wiring ————————————————————————————————————————————————————————————
-   * ★ N75 (#391): ONE page hosts every view, so EVERY opt and EVERY push handler
-   * is registered once, up front — there is no per-page branch left. The views
-   * are mutually exclusive on screen, so their C#→JS pushes cannot collide:
-   * setVersion is the same value for all of them, showTerms/loadAvatar/
-   * setUploadedFileName each belong to exactly one view, and only ONE submit can
-   * be in flight at a time (each form disables itself while it waits), which is
-   * what lets the three removeLoadingOverlay paths share one release. */
+  /* Every function for every view is registered once. Only one form can wait for an answer at a time, because a form
+     locks itself while it waits; so one release serves all three. */
   const baseName = (p) => String(p || '').replace(/\\/g, '/').split('/').pop();
 
-  // the ONE in-flight submit control (create | restore | retry). Its control is
-  // one-shot, so a late release after showPasswordError is a no-op, not a bug.
+  // The button that waits (create, restore or retry). It can be released only once, so a second release does nothing.
   let activeCtrl = null;
 
   const opts = {
     view, host, strings, language,
-    // language persists + RELOADS intro.html C#-side (LaunchPage onNavigating) —
-    // fire-and-forget; the reload re-boots this shell on the welcome view.
-    // ★ N72: there is no appearance hook any more — the pill is gone.
+    // C# stores the language and loads this page again, which starts at the welcome page
     onLanguage: (code) => bridge.send('ixian:language:' + code),
-    /* ★ S9 L (#1246, 🟡 verb): the language note's report link. The code is the page's own
-       language (the SL carrier, shape-checked above) — C# validates it against its list and
-       builds the mailto itself; the WebView never sends a URL. */
+    /* "Report a translation problem": only the code of the language goes out. C# tests it and makes the mail; this page
+       never sends an address. */
     onReportTranslation: (code) => { if (/^[a-z]{2}-[a-z]{2}$/.test(String(code || ''))) bridge.send('ixian:reportTranslation:' + code); },
-    /* ★ F-2 (#399): the view report moved OUT of these hooks and into the component's
-       one switch point (`show()` → onViewChange below). C# needs the current view for
-       the hardware back button, and reporting it from the two CTA hooks meant every
-       OTHER way the view can move — the retry lockout, a future entry point — told C#
-       nothing, which is the reported "back exits the app from create/restore".
-       ★ #46 r1: consent left these hooks too — the component records it (emitAccept) and
-       calls onAcceptTerms ONCE; the host only carries the verb. */
+    /* Consent: the component asks for it once. */
     onAcceptTerms: () => bridge.send('ixian:accept'),
-    /* the single view report. `ixian:view:<name>` is dispatched with the SAME anchored
-       StartsWith grammar as the payload verbs (#393 MAJOR-2), and the three legacy bare
-       verbs stay handled C#-side so a STALE built intro.html still tracks. */
+    /* The one report of a view, sent at every change, so that C# always knows where Back has to go. */
     onViewChange: (v) => bridge.send('ixian:view:' + v),
-    onPickAvatar: () => bridge.send('ixian:avatar'),   // native picker → loadAvatar
-    // Loading until C# resolves (spec §2.2): on success C# generates the wallet
-    // then navigates to Home + tears this page down (the morph never resolves —
-    // correct); on FAILURE C# shows the native alert AND pushes
-    // removeLoadingOverlay (#334 L1, was the wedge: no release signal → inputs +
-    // button permanently dead).
+    onPickAvatar: () => bridge.send('ixian:avatar'),   // C#'s picker; the answer is loadAvatar
+    // The button waits until C# answers. After a success C# goes to the home page and this one is gone. After a failure
+    // it shows its own message and sends removeLoadingOverlay.
     onCreateAccount: (nick, pass, ctrl) => { activeCtrl = ctrl; bridge.send('ixian:create:' + nick + ':' + pass); },
     onSelectFile: () => bridge.send('ixian:selectfile'),
     onRestore: (pass, ctrl) => { activeCtrl = ctrl; bridge.send('ixian:restore:' + pass); },
     onRetry: (pass, ctrl) => { activeCtrl = ctrl; bridge.send('ixian:proceed:' + pass); },
-    /* back from a form view — the component already switched to welcome; this only
-       tells C# so its hardware-back knows where it is.
-       ★ review MAJOR-1: do NOT drop activeCtrl here. The form's Back control is live
-       while a submit is in flight (only the fields and the CTA are disabled), and the
-       submit runs on a C# background thread — so Back, then a wallet-generation
-       failure, would arrive at a null control and the release would be LOST. The form
-       would then be permanently dead behind the loading morph, which is exactly the
-       #334 L1 wedge: before N75, Back POPPED the page and re-entry rebuilt the WebView,
-       so it could not survive. The control is one-shot and re-enables the form it owns,
-       so releasing a hidden view is correct, not a leak. */
-    /* ★ F-2: no longer sends — `show()` already reported the switch to welcome before
-       this hook runs. Kept as a registered hook only so the comment above (and the
-       MAJOR-1 rule it guards) stays attached to the control it describes. */
+    /* Nothing to do here: the change of the view was reported already. ⚠ Do not clear activeCtrl: the user can go back
+       while C# still works, and its failure must still release that form, otherwise it would stay locked for good. */
     onBack: () => {},
   };
 
   const handlers = {
-    /* ★ N71 (#421) gave this shell a DELIBERATE no-op, on the reasoning that a
-     * brand-dark surface must not follow a flip or its "fixed chrome would repaint
-     * against a token set that moved under it".
-     * ★ L5 (2026-08-31) disproves that for THIS shell, at source: the fixed chrome is
-     * inside a section that pins data-theme="dark" ON ITSELF (launch-shell.js), and an
-     * element carrying data-theme redefines the tokens for its own subtree whatever the
-     * root does — so no flip can reach it. Everything else this document paints is a
-     * hard-coded literal. The ONLY thing the root theme reaches is an overlay mounted
-     * on document.body, which is precisely the surface Damir reported as stuck light.
-     * The reason to DEFINE the global is unchanged and is still the point: C# emits
-     * `executeUiCommand(setTheme, …)` with setTheme as a BARE identifier, and an
-     * undefined one throws a ReferenceError while the arguments are evaluated, before
-     * the dispatcher's own try/catch can run (the #258 addAppRequest lesson). */
+    /* Only a sheet on the body follows the theme here, because .c-launch has its own. ⚠ This function must exist: C#
+       calls it by its bare name, and a missing one fails before the dispatcher can catch it. */
     setTheme(name) { applyPushedTheme(name); },
     setVersion: (v) => setLaunchVersion(el, v),
-    showTerms: () => setLaunchTerms(el, true),       // arm the component's one-shot ixian:accept (★ #46 r1)
-    showOnboardingSection: () => {},                 // legacy no-op: welcome always shows CTAs
-    /* ★ S15 (O-04, #1293): a launch with NO wallet file on the device starts from a clean WebView store. C# pushes this
-       from LaunchPage.onLoad ONLY when no wallet file exists, so every spixi.* key it meets belongs to an
-       account that no longer exists (an old wipe, a half restore, a cleared wallet) and a create or restore can never
-       inherit it. Same sweep as settings.html wipeLocalState (the spixi.* keys + the QR scanner's cache); the store is
-       ONE for every Spixi shell (no platform gives a shell its own), so clearing here clears it for all. Never a push
-       when a wallet file exists (the retry view, LockPage's "change" path): that store belongs to a live account. */
+    showTerms: () => setLaunchTerms(el, true),       // consent is missing: ask for it once
+    showOnboardingSection: () => {},                 // nothing to do: the welcome page always shows its buttons
+    /* C# sends this at the load when there is no wallet on the device, after each create, and after a restore that
+       replaced an old account: what is stored then belongs to an account that is gone, and a new one must not get it.
+       The same keys as in settings.html (wipeLocalState). ⚠ Never for the wallet that stays in use, as on the view
+       'retry'. */
     wipeLocalState() {
       try {
         const keys = [];
@@ -4085,64 +3933,38 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
           const k = localStorage.key(i);
           if (k && (k.startsWith('spixi.') || k === 'HTML5_QRCODE_DATA')) keys.push(k);
         }
-        for (const k of keys) { try { localStorage.removeItem(k); } catch (e) { /* one key must not stop the sweep */ } }
-      } catch (e) { /* storage unavailable — nothing to wipe */ }
+        for (const k of keys) { try { localStorage.removeItem(k); } catch (e) { /* one key must not stop the rest */ } }
+      } catch (e) { /* no storage */ }
     },
-    /* ★ fixb4 (items 3 + 4, ruling 1750; contract-fixb4 § 3): the page defaults of a NEW account. C# pushes this ONLY from the
-       three new-account sites of LaunchPage (create, both restores — after the verify), each argument exactly '1' or '0', and
-       not at all when both are '0'. '1' writes the one fixed value; any other value leaves that key alone. Writes no other key,
-       removes nothing, sends no verb, logs nothing. */
+    /* The start values of a new account: '1' writes the one fixed value of its key, anything else leaves the key alone.
+       C# sends this only after an account was created or restored. */
     setNewAccountDefaults(media, density) {
-      if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* storage unavailable */ } }
-      if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* storage unavailable */ } }
+      if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* no storage */ } }
+      if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* no storage */ } }
     },
-    // ★ N75: C# view router (hardware back, and the retry lockout falling back to
-    // welcome). setLaunchView ignores an unknown or unchanged view.
+    // C# chooses a view: on Back, or after too many wrong passwords on 'retry'. An unknown one changes nothing.
     setLaunchView: (v) => setLaunchViewOf(el, String(v || '')),
-    // loadAvatar(path) — native picker result (create view).
+    // the photo from C#'s picker
     loadAvatar: (path) => setLaunchAvatar(el, path || null),
-    // C# sends the full tmp filepath — display the basename (legacy parity,
-    // intro_restore.html:135). Confirms a file was picked + enables submit.
+    // C# sends the name of the file, or its path when it has no name; only the name is shown. It also unlocks the
+    // button.
     setUploadedFileName: (path) => setLaunchFile(el, baseName(path)),
-    // restore: wrong password → inline error on the field (spec §2.3). One-shot
-    // latch: C# fires showPasswordError THEN removeLoadingOverlay — the error wins.
-    // ★ ON-1 BUG FIX: the reason is a flag, the component owns the words — and ONLY this
-    // push paints "wrong password" (the component shows it for a non-empty reason alone).
+    // restore: a wrong password. C# sends removeLoadingOverlay after it, which does nothing then. ⚠ Only this push may
+    // say "wrong password"; the component has the words.
     showPasswordError: () => { if (activeCtrl) activeCtrl.fail('wrong-password'); },
-    /* the shared release. SILENT fail('') everywhere: create and retry are both
-       covered by a native alert that already spoke, and so is every NON-password restore
-       failure (★ ON-1: those used to paint the wrong-password line under an alert that
-       said something else). fail('') keeps the typed values, the staged file, and
-       re-enables the form. */
+    /* The release after a failure, without a text, because C# has shown its own message. What was typed stays, and the
+       form can be used again. */
     removeLoadingOverlay: () => { if (activeCtrl) activeCtrl.fail(''); },
   };
 
-  // LaunchPage.onLoad → setVersion (+ showTerms). ONE ready verb for the whole
-  // flow now: ixian:introload. The old per-page ixian:onload is gone with the
-  // create page (#391 N75).
+  // one word for the start, for every view
   const readyCmd = 'ixian:introload';
 
   const el = createLaunchShell(opts);
   root.append(el);
-  /* ★★ #614 (Damir, 2026-08-27): BACK ON THE LAUNCH FLOW NOW UNWINDS ONE LEVEL.
-   *
-   * Every other shell in the app tells C# when it has something open and takes back
-   * INTO itself first — home (`ixian:homeoverlay` / `homeBack`), chat, contact details.
-   * Launch was the one that did not, and it opens two overlays of its own: the Terms /
-   * Privacy document sheet and the language picker. So hardware back with the Terms
-   * sheet open switched the view UNDERNEATH the still-open sheet, and back with the
-   * language picker open on welcome fell straight through and left the app.
-   *
-   * Same shape as home, deliberately: an absolute state push, deferred and coalesced,
-   * because `bridge.send` is a bare `location.href` assignment with no queue and two in
-   * one task coalesce last-wins (the #185 lesson — a state push must never share a
-   * navigation slot with a verb).
-   *
-   * ⚠ This is the ANDROID hardware-back route. iOS has no back button and, since N75
-   * merged the flow into one page, no navigation stack to swipe either — the topbar
-   * arrow on create/restore/retry is the whole affordance there, and it is present on
-   * mobile. The general swipe-back model is specced separately; this is the one gap
-   * that made an EXISTING control behave wrongly. */
+  /* Back and the sheets: C# hears when a sheet is open (`ixian:launchoverlay`) and sends Back into this page first.
+     Otherwise Back would change the view below the sheet, or leave the app. Sent once after the task, with the state of
+     that moment. */
   let launchOverlaySyncT = 0;
   function syncLaunchOverlay() {
     if (launchOverlaySyncT) return;
@@ -4155,38 +3977,24 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   try {
     new MutationObserver(syncLaunchOverlay)
       .observe(document.body, { attributes: true, attributeFilter: ['data-overlay-open'] });
-  } catch (e) { /* no MutationObserver: back simply keeps today's behaviour */ }
-  /* C# calls this instead of switching the view when it believes a sheet is up. It
-     re-syncs unconditionally, so a stale `true` heals on the next press rather than
-     latching back off. */
+  } catch (e) { /* without an observer Back knows nothing of the sheets */ }
+  /* C#: close the sheet. The state is sent again in every case, so that an old one cannot use up every Back. */
   handlers.launchBack = function () {
     try { dismissTopOverlay(); } catch (e) {}
     syncLaunchOverlay();
   };
 
-  /* ★ L3 (#706): the iOS back signal — the #614 order: a sheet on the stack closes
-     first, then a form view (create/restore/retry) goes back to welcome by the SAME exit
-     its Back arrow takes (launchShellBack: scrub → show → the F-2 view report, so C#
-     stays in step through ixian:view, never a bare ixian:back). On welcome the swipe
-     does nothing — there is nothing behind this page worth showing (#585). */
+  /* Back from the edge on iOS: first a sheet, then from a form to the welcome page by the same way as its arrow. On the
+     welcome page nothing. */
   attachEdgeBack({ onBack: () => {
     try { if (dismissTopOverlay()) return; } catch (e) {}
     launchShellBack(el);
   } });
   bridge.exposeAll(handlers);
 
-  /* ★★ #615 (verdict §2 — SEVERITY 1): THE KEYBOARD ON THE FIRST SCREEN A USER SEES.
-   *
-   * Two defects, one cause. It covered the flow, and it could not be dismissed:
-   * WKWebView does not shrink the layout viewport for the soft keyboard, `html, body`
-   * here are `height: 100%; overflow: hidden`, the commit CTA lives in a footer OUTSIDE
-   * the scroller — so the button sat under the keyboard with no way to reach it — and
-   * the app removes the keyboard accessory bar globally, so there was no Done key
-   * either. On Android the window resizes and the layout half is already correct; the
-   * dismissal half is the system back button. This is an iOS problem with an
-   * Android-safe fix, because every term is inert when the inset is zero.
-   *
-   * Publish (below) + reserve (launch-shell.css) + a way out (the tap handler). */
+  /* The iOS keyboard does not make the page smaller, so it would cover the button of a form, and iOS shows no "Done"
+     key here. Its height goes into --kb-inset (used in launch-shell.css), and a tap beside the field closes the
+     keyboard (at the end). Where the window gets smaller instead, the value stays 0. */
   (function launchKeyboardInset() {
     if (document.documentElement.hasAttribute('data-desktop')) return;
     const vv = window.visualViewport;
@@ -4198,9 +4006,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
       document.documentElement.style.setProperty('--kb-inset', px + 'px');
       if (px > 0) revealFocused();
     }
-    /* ★ S20F #46 r1 (MAJOR-2): the inset lands AFTER iOS's own focus-time scroll, and the lifted footer shrinks
-       the body under the focused field (retry / restore carry the art above it) — so once per inset change the
-       focused launch field is brought back into the body's view, only when it is not fully visible there. */
+    /* iOS scrolls to the field before the height is known, so bring the field into view again after each change, when
+       it is not wholly visible. */
     function revealFocused() {
       const a = document.activeElement;
       if (!a || typeof a.matches !== 'function' || !a.matches('.c-launch input, .c-launch textarea')) return;
@@ -4209,51 +4016,45 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
       const r = box.getBoundingClientRect();
       const lo = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
       if (r.top >= lo.top && r.bottom <= lo.bottom) return;
-      try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* a courtesy */ }
+      try { box.scrollIntoView({ block: 'nearest' }); } catch (e) { /* it does no harm when this fails */ }
     }
-    /* ★ fixb4 item 2 (#1748 (3); mechanism doc § 2): THE RESIZE MODEL (Android adjustResize). Android shrinks the LAYOUT viewport,
-       so `delta` above is 0, `--kb-inset` stays 0 and revealFocused never runs — while the body (`.c-launch__body`, the only
-       scroller; the footer button sits outside it, already above the keyboard) shrinks under the focused field and nothing
-       scrolls the field back in (step 2 focuses with preventScroll, and the keyboard may already be up from the nickname).
-       So on the Android UA (chat.html's AND-16 check) the SAME triggers (focusin / the visualViewport events / the re-check
-       timers, through apply) plus window resize bring the focused launch field box fully into the body — by writing ONLY
-       that body's scrollTop (never scrollIntoView: no ancestor can move). iOS / Mac / Windows: resizeModel is false, nothing
-       below runs for them and no listener is added. */
+    /* On Android the window gets smaller and the height above stays 0. The list of the form shrinks around the field,
+       and nothing scrolls to it. So the same events, and a change of the window, bring the field into view there. ⚠
+       Only the scrollTop of .c-launch__body is changed: scrollIntoView could move what is around it. On other platforms
+       nothing of this runs. */
     const resizeModel = /Android/i.test(navigator.userAgent || '');
-    const RING = 4;   // the focus ring is `0 0 0 4px` outside the field box (launch-form.css `.c-launch__field[data-focus]`): it counts as part of the box
+    const RING = 4;   // the ring around a field is 4 px wide (launch-form.css) and belongs to it
     const isTextField = (a) => !!a && typeof a.matches === 'function' && a.matches('.c-launch input:not([type=checkbox]):not([type=radio]), .c-launch textarea');
-    /* THE KEYBOARD STATE (#1837): on the resize model a focused launch field plus a viewport at least KB_MIN px shorter than
-       the tallest one seen at this width means the keyboard is up. The shell root then carries data-kb: launch-form.css
-       compacts the header and the gaps of the password step (no photo, a small title), and the reveal below brings BOTH
-       password fields into the body, so the two fields and the button show above the keyboard. */
-    const KB_MIN = 120;   // the smallest keyboard is far taller; a bar or chrome change is far shorter
-    const ARM_MS = 1500;  // the keyboard opens within this time of a tap on a field or a focus of one
-    const tallest = new Map();   // per width, so a rotation back finds its own orientation's height
+    /* Is the keyboard open? On Android: a field has the focus and the window is at least KB_MIN px lower than the
+       highest one seen with this width. Then data-kb stands on the page: launch-form.css makes the head of the password
+       step small, and both password fields and the button fit above the keyboard. */
+    const KB_MIN = 120;   // every keyboard is much higher, every other change much lower
+    const ARM_MS = 1500;  // the keyboard opens within this time after a tap on a field
+    const tallest = new Map();   // for each width, so that a turned phone has its own
     let lastW = window.innerWidth, lastH = window.innerHeight, armed = 0;
     function kbState() {
       const w = window.innerWidth;
       const h = vv ? Math.min(window.innerHeight, vv.height) : window.innerHeight;
       const was = el.hasAttribute('data-kb');
       const t = tallest.get(w);
-      /* a shorter viewport at the same width with the state off and no field tapped or focused just before is a window
-         change (split screen, a freeform window), not the keyboard: it becomes the tallest height of this width. With the
-         state on a later shrink (an emoji panel, an autofill strip) keeps it. Known limits: a split screen entered with the
-         state on keeps the compact header until the window grows; a first landscape seen with the keyboard already up and
-         a keyboard slower than ARM_MS stay off (the base layout) until the keyboard closes once. */
+      /* A lower window without a field tapped shortly before is another window size (two apps beside each other) and
+         not the keyboard: it is the new highest. With the keyboard open a further change keeps the state. Not seen: a
+         keyboard that is open before the first look at this width, or one that opens later than ARM_MS; the form has
+         its normal look then. */
       if (t === undefined || h > t || (w === lastW && h < lastH && !was && Date.now() - armed > ARM_MS)) tallest.set(w, h);
       lastW = w; lastH = h;
       const a = document.activeElement;
-      /* a tap on the button or an eye moves the focus to it (through body) while the keyboard is still up: the state holds
-         until the viewport grows, so nothing moves under the finger before the click lands */
+      /* A tap on the button or the eye takes the focus from the field while the keyboard is still open: keep the state,
+         so that nothing moves below the finger before the click. */
       const hold = was && !!a && (a === document.body || el.contains(a));
       const on = resizeModel && tallest.get(w) - h >= KB_MIN && (isTextField(a) || hold);
       if (was !== on) el.toggleAttribute('data-kb', on);
     }
     function revealResized() {
       if (!resizeModel) return;
-      kbState();   // first: the reveal measures the layout of the state it sets
+      kbState();   // first, because what follows measures the page in the new state
       const a = document.activeElement;
-      /* text-like fields only (a checkbox / radio inside .c-launch is not a field to reveal) */
+      /* fields for text only */
       if (!isTextField(a)) return;
       const sc = a.closest('.c-launch__body');
       if (!sc) return;
@@ -4261,39 +4062,38 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
         ? [...sc.querySelectorAll('.c-launch__field')].slice(0, 2) : [];
       const lo = sc.getBoundingClientRect();
       const pr = pair.length === 2 ? { top: pair[0].getBoundingClientRect().top, bottom: pair[1].getBoundingClientRect().bottom } : null;
-      /* the pair only when it fits (a taller keyboard): else the focused field alone, so it is never the one hidden */
+      /* Both only when they fit; otherwise the one that is used, so that it is never the hidden one. */
       const r = pr && pr.bottom - pr.top + 2 * RING <= lo.bottom - lo.top ? pr : (a.closest('.c-launch__field') || a).getBoundingClientRect();
       const top = r.top - RING, bottom = r.bottom + RING;
       if (top >= lo.top && bottom <= lo.bottom) return;
-      /* below the body: up by the overshoot, but never past the box's own top (a box taller than the body shows its top);
-         above it: back by the gap. The box is grown by the ring width, so the ring is not cut at the body edge. */
+      /* Too low: up by what is missing, but not beyond the upper edge of the field. Too high: back by that much. The
+         ring counts too. */
       const d = bottom > lo.bottom ? Math.min(bottom - lo.bottom, top - lo.top) : top - lo.top;
-      try { sc.scrollTop += d; } catch (e) { /* a courtesy */ }
+      try { sc.scrollTop += d; } catch (e) { /* it does no harm when this fails */ }
     }
     function apply() {
       revealResized();
       if (!vv || nativeKb) return;
       const delta = window.innerHeight - vv.height;
-      setInset(delta > 60 ? Math.round(delta) : 0);   // 60px separates a keyboard from chrome jitter
+      setInset(delta > 60 ? Math.round(delta) : 0);   // 60 px separate a keyboard from a small change of the window
     }
     let timers = [];
     function kick() {
       apply();
       for (const t of timers) clearTimeout(t);
-      /* the first vv resize fires before the keyboard settles and on iOS nothing follows
-         until a keystroke moves the caret — #303's "it lifted after 7-8 characters". */
+      /* The first event can come before the keyboard has its final size, and then none until the next key: so look a
+         few more times. */
       timers = [80, 240, 480, 900, 1400].map((ms) => setTimeout(apply, ms));
     }
     if (vv) { vv.addEventListener('resize', kick); vv.addEventListener('scroll', kick); }
-    if (resizeModel) window.addEventListener('resize', kick);   // ★ fixb4 item 2: adjustResize moves the layout viewport itself
+    if (resizeModel) window.addEventListener('resize', kick);   // Android changes the window itself
     document.addEventListener('focusin', (e) => {
       const t = e && e.target;
       if (t && typeof t.matches === 'function' && t.matches('input, textarea')) kick();
     });
     document.addEventListener('focusout', () => { if (!nativeKb) kick(); });
-    /* THE NEXT KEY of the password step: the first password says "next". On Android the IME's Next is Chromium's own focus
-       advance (no keydown); a hardware or iOS keyboard sends Enter, which the listener below turns into the same move.
-       Delegated, so a rebuilt create view needs no new wiring. */
+    /* "Next" on the keyboard for the first password. Android moves the focus by itself; other keyboards send Enter, and
+       the listener below does the same. On the document, so that a form that is made anew is covered. */
     function nextField(a) {
       const step = a && typeof a.closest === 'function' ? a.closest('.c-launch__step[data-step="2"]') : null;
       const ins = step ? step.querySelectorAll('.c-lock__input') : [];
@@ -4310,8 +4110,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
       const n = e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 ? nextField(e.target) : null;
       if (!n) return;
       e.preventDefault();
-      try { n.focus({ preventScroll: true }); } catch (err) { /* focus is a courtesy */ }
-      if (!resizeModel) revealFocused();   // iOS: the inset reveal runs only on an inset change, so bring the field in here
+      try { n.focus({ preventScroll: true }); } catch (err) { /* it does no harm when this fails */ }
+      if (!resizeModel) revealFocused();   // on iOS the height does not change here, so bring the field into view now
     });
     window.__setKbInset = function (h) {
       if (document.documentElement.hasAttribute('data-desktop')) return;
@@ -4319,11 +4119,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
       nativeKb = true;
       setInset(px > 60 ? px : 0);
     };
-    /* THE WAY OUT. A tap on the page itself dismisses the keyboard — the platform
-       convention, and here the only affordance that can exist.
-       ⚠ Never on an interactive target: blurring on `pointerdown` over the commit
-       button would collapse the keyboard, move the layout it was holding up, and slide
-       the button out from under the finger before `click` was delivered. */
+    /* A tap on the page closes the keyboard. ⚠ Not on something that can be used: the page would move when the keyboard
+       goes, and the button would slide away below the finger before its click. */
     document.addEventListener('pointerdown', (e) => {
       const a = document.activeElement;
       if (!a || !(a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
@@ -4335,11 +4132,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     }, true);
   })();
 
-  /* —— page ready — fire the page's ready verb on window LOAD (#177 load-timing
-   *    invariant): firing during parse races C#'s first push. ONE verb for the
-   *    whole flow now — the document loads once. ——————————————————————————— */
-  // Splash boot cover teardown (Batch B): short fade (reduced motion: instant),
-  // transitionend + timeout fallback (the #29 morph pattern).
+  /* The word for the start goes out after the load event, because C# begins to send at once. The cover goes first, with
+     a short fade. */
   function dropAppBoot() {
     var b = document.getElementById('app-boot');
     if (!b) return;
@@ -4347,7 +4141,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     if (reduce) { b.remove(); return; }
     b.style.opacity = '0';
     b.addEventListener('transitionend', function () { b.remove(); }, { once: true });
-    setTimeout(function () { if (b.parentNode) b.remove(); }, 400);   // > --duration-200
+    setTimeout(function () { if (b.parentNode) b.remove(); }, 400);   // longer than --duration-200
   }
 
   function signalReady() { dropAppBoot(); if (readyCmd) bridge.send(readyCmd); }

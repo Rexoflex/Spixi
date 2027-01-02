@@ -1,19 +1,11 @@
-/**
- * c-scroll-latest — floating "scroll to latest" button over the chat canvas
- * (batch 3; #66 gap fill w/ unread count). Mount INSIDE .c-chat-canvas (the
- * positioning context); pass the scrolling element as `target`.
- * Visibility is component-managed (scroll listener, ~1.5 viewport threshold);
- * the unread count is shell-managed via setScrollLatestCount (#44 free fn) —
- * the shell knows read flags, the component only displays.
- *
- * createScrollToLatest({ target, strings }) → button
- * setScrollLatestCount(el, count, strings) — 0/null clears the badge
- */
+/** The button over a chat that leads to the newest message, with the number of unread ones. It shows by itself when
+ * the log is far enough up. createScrollToLatest({ target, strings }) → button, to be put into .c-chat-canvas;
+ * setScrollLatestCount(el, count, strings), where 0 hides the number. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { formatCount } from './chatlist-item.js';
 
-const SHOW_THRESHOLD = 200; // px from bottom before the button appears (sanctioned)
+const SHOW_THRESHOLD = 200; // px from the end
 
 export function createScrollToLatest({ target, strings = getStrings() } = {}) {
   const el = document.createElement('button');
@@ -39,7 +31,7 @@ export function createScrollToLatest({ target, strings = getStrings() } = {}) {
   return el;
 }
 
-/** Unread-count badge on the button (99+ cap shared with nav/list). */
+/** The number; 99+ above 99. */
 export function setScrollLatestCount(el, count, strings = getStrings()) {
   let badge = el.querySelector('.c-scroll-latest__badge');
   if (!count) {
@@ -50,7 +42,7 @@ export function setScrollLatestCount(el, count, strings = getStrings()) {
   if (!badge) {
     badge = document.createElement('span');
     badge.className = 'c-scroll-latest__badge';
-    badge.setAttribute('aria-hidden', 'true'); // count lives in the button label
+    badge.setAttribute('aria-hidden', 'true'); // the label of the button says it
     el.append(badge);
   }
   badge.textContent = formatCount(count);

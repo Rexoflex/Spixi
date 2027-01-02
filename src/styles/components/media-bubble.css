@@ -94,7 +94,7 @@
   overflow-wrap: anywhere;
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 
@@ -108,7 +108,7 @@
   color: var(--text-on-scrim); /* the same in both themes, like the scrim */
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-mbubble__badge,
 .c-mbubble__time { position: absolute; }
@@ -202,13 +202,13 @@
   text-overflow: ellipsis;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-mbubble__cap[data-pct] { font-variant-numeric: tabular-nums; }
 .c-mbubble__cta {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
 }
 .c-mbubble__hint {
@@ -345,7 +345,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   background: var(--surface-scrim);
   color: var(--text-on-scrim);
   font-size: var(--font-size-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
 }
 /* the place of a photo that has not come yet */
@@ -376,7 +376,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: start;
   -webkit-tap-highlight-color: transparent;
 }

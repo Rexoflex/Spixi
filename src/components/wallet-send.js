@@ -1,65 +1,9 @@
-/**
- * c-wallet-send — the send flow (spec §3, #133: compose + review sheet).
- * Replaces the legacy 3-page hop (wallet_send → send2 → sent):
- *
- * ★ #1263 (Damir's pick A, "Cash App / Revolut", 2026-10-08) — TWO STEPS. This
- * reverses W-i ("amount on top", #536) and retires the #558 "Select a recipient to
- * use Max" gate: step 2 always has a recipient.
- *   STEP 1 — the recipient, today's picker unchanged: search → "Send to an address"
- *     (reveal + scan) → the contact list (★ W-j: the shared c-contact-row). A pick
- *     moves to step 2.
- *   STEP 2 — the amount: a "To" chip (avatar, name, short #211 address; tap = back to
- *     step 1, unless the recipient is locked #139), a big centred amount that is NOT
- *     an input (amount-pad.js: grey 0.00, caret, IXI unit), a read-only fiat line only
- *     when the host passes a price (`fiatPrice`; none today → no line, #1041), the
- *     Available line + Max, the live fee line, and the keypad + ONE primary Review.
- *     Over balance = the error colour + one line + "Use max", checked in TWO stages:
- *     the amount against the balance at once, amount + fee once the W6 quote lands.
- *     "Use max" and Max open the SAME confirm (#136); nothing fills silently.
- *   The bottom bar (keypad + Review) is the shared sticky .c-money-cta.
- *   No unit toggle, no note: the bridge carries neither (#1263).
- *
- * UNCHANGED BY #1263 (pinned byte-for-byte — pins-s11/h-send.mjs): every callback and
- * payload. onQuote(address, amount) with the canonical amount (and the amount-0 Max/
- * balance quote on a pick), the valid() gate, openPaymentReview with the canonical
- * amount + the quoted fee, onSend(payload, ctrl) with { recipients:[{address,name}],
- * amount, fee }, ctrl.done/fail, onDone. The shell's verbs (`ixian:feeQuery`,
- * `ixian:signSend`, `ixian:sendScan`) and the NATIVE confirm are the shell's and C#'s.
- *
- * 3. REVIEW = c-sheet (#26 deliberateness step): recipient · amount · fee · total +
- *    explicit Confirm (latched → loading, #29/#72④) / Cancel. onSend(payload, ctrl) —
- *    the bridge runs the real send: ctrl.done() → success morph → onDone(payload)
- *    (shell returns home; the pending row arrives via addPaymentActivity); ctrl.fail(msg)
- *    → inline error in the sheet, Confirm re-enabled (retry stays possible).
- *    ★ W-d: the sheet is the exported `openPaymentReview` — the chat's request-in
- *    Pay opens the SAME sheet (fee quoted live) before the native confirm.
- *
- * Numbers: the amount is the keypad's canonical edit string (the one surface where FE
- * math is unavoidable — validation + Max + total); display strings still follow #77
- * (truncate, never round). The bridge remains the source of truth and re-validates.
- * Legacy multi-recipient stays commented out C#-side — payload is single-recipient but
- * shaped plural-ready ({ recipients: [ { address, name? } ] }).
- *
- * createWalletSend({ contacts, balance, fee, strings, host, lockedRecipient, fiatPrice,
- *                    onQuickScan, onQuote, onSend, onDone }) → view
- *   view._stepBack() — ★ #1263: the host's Back on step 2 returns to step 1 (true =
- *   consumed); false on step 1 or for a locked recipient (the host then closes).
- * Free fns (#44): setSendAddress(el, address) — QR-scan result lands in the address path.
- *                 setSendRecipient(el, contact) — ★ W-f: programmatic contact pick (a
- *                 scanned address that IS a contact shows nickname + avatar, not raw).
- *
- * ★ W6 (#523): `fee: null` = UNKNOWN. The fee line shows a pending state, Max is
- * disabled, and Review stays disabled until a quote lands — no invented fee, ever.
- * `onQuote(address, amount)` fires (debounced, deduped) when both recipient
- * and a positive amount exist; the shell answers via the free fn
- * `setSendQuote(el, { fee, balance })`. The displayed fee stays an ESTIMATE — the
- * NATIVE confirm shows C#'s own numbers and is the authority (SECURITY.md).
- * ★ ctrl.fail('') = SILENT re-enable (the user canceled the native confirm — no
- * error text); any non-empty msg renders as before.
- * ★ #255: a contact row with `pending: true` renders a "Request sent" tag — a request
- * you sent that the peer has not accepted. Still pickable (money goes to the
- * address, not the friendship); the tag is the honest signal.
- */
+/** Send IXI in two steps: who (a contact, an address or a scan) and how much, then the review, a sheet
+ * (openPaymentReview) which the chat uses too when a request is paid. The page sends an INTENT only. C# signs, tests
+ * the numbers again and shows its own native confirm: that one counts.
+ * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings it; without one Max and Review stay off.
+ * onSend(payload, ctrl): done() ends it, fail(text) shows an error, fail('') says nothing, because the user
+ * cancelled the native confirm. */
 import { getStrings } from './strings-runtime.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading, setSuccess } from './button.js';
@@ -68,47 +12,40 @@ import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { createModal, openModal } from './modal.js';
 import { setOverlayOpts, isOverlayOpen } from './overlay.js';
 import { icon } from './icons.js';
-import { createContactRow, createGlyphRow } from './contact-row.js';   // ★ W-j shared row
-import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // ★ #1263: the in-app keypad (#607/#609 closed by construction)
-import { toUnits, fromUnits, strictUnits, canonicalAmount, groupAmountDisplay, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { createContactRow, createGlyphRow } from './contact-row.js';
+import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // the keypad: no keyboard of the system opens
+import { toUnits, fromUnits, strictUnits, canonicalAmount, groupAmountDisplay, fiatLine } from './money.js';
 import { foreignAmount } from './money.js';   // the rule for an amount that comes from outside the keypad
 
-let walletSendSeq = 0;                                     // aria-controls ids (receive-audit n2)
+let walletSendSeq = 0;                                     // a new id for the address field of each view
 
 export function createWalletSend({
   contacts = [], balance = 0, fee = 0, strings = getStrings(), host,
-  lockedRecipient = null,   // chat Pay (#139): { name?, address } — pre-picked, NO change (the peer is known)
-  fiatPrice = null,         // ★ #1263: IXI → fiat, RAW decimal from C#; absent/zero → no fiat line (#1041)
+  lockedRecipient = null,   // { name?, address }: the chat knows who gets it; it cannot be changed
+  fiatPrice = null,         // the price from C#, as a plain decimal; without it no fiat line
   onQuickScan, onQuote, onSend, onDone,
-  onBeforeReview = null,    // ★ S17 F (#1340): (go, stop) — the host may put ONE step before the review (the first-payment moment); go() opens the review, stop() returns to the compose
+  onBeforeReview = null,    // (go, stop): the host may put ONE step before the review; go() opens the review, stop() goes back to the amount
 } = {}) {
-  // NB contract: balance/fee are RAW numerics (number or plain decimal string) — this is
-  // the one FE surface doing money math. Pre-formatted display strings (hero-style
-  // '923,852.00') are NOT valid inputs here. fee === null → unknown until a quote (#523).
-  // ★ #46 r3 MINOR-2: balance === null → UNKNOWN until the first quote carries it (the
-  // chat / contact-details Pay covers): no Available figure, no stage-1 over-balance
-  // verdict, no Review — never a false "More than your 0 IXI".
+  // balance and fee are plain numbers, never text made for the screen ('923,852.00'). balance null = not known until
+  // the first answer of C#: then there is no "Available" and no Review, and no false "more than your 0 IXI".
   const el = document.createElement('div');
   el.className = 'c-wallet-send';
   const addrFieldId = 'c-wallet-send-addrfield-' + (++walletSendSeq);
   let balU = (balance === null || balance === undefined || balance === '') ? null : toUnits(balance);
   let feeU = (fee === null || fee === undefined) ? null : toUnits(fee);
-  const state = { recipient: null, amount: '', sending: false, attempt: 0, review: null, step: 1 };   // review = the ONE open sheet (loop r1 M4)
+  const state = { recipient: null, amount: '', sending: false, attempt: 0, review: null, step: 1 };   // review = the one open sheet
   let quoteTimer = null;
   let lastQuoteKey = '';
-  let quotedKey = '';                                      // the (addr:amount) pair feeU actually ANSWERS
-  let maxForU = null;                                      // the balance that maxSendU was solved for
-  let maxSendU = null;                                     // C#'s solved max-sendable (amount-0 quote)
-  let addrErr = false;                                     // C# rejected the picked address (quote error)
-  /* ★★ V-4: `state.amount` is the keypad's edit string and it stays un-canonical, so the
-     user can still see a mid-typed `12.`. Every boundary that leaves this component takes
-     the CANONICAL form instead (the review's own gate is canonical-only). The quote KEY
-     is canonical too: C# echoes back what we sent, and a key built from `12.` could never
-     match an echo of `12`. */
+  let quotedKey = '';                                      // the pair address:amount that the fee belongs to
+  let maxForU = null;                                      // the balance that maxSendU was worked out for
+  let maxSendU = null;                                     // the most that can be sent, worked out by C# (it answers that to the amount 0)
+  let addrErr = false;                                     // C# refused the address
+  /* `state.amount` is what stands on the keypad, also "12." in the middle of typing. Everything that leaves this
+   * file takes the plain form: C# sends the amount back with its answer, and only the same form can be compared. */
   const canonAmount = () => canonicalAmount(state.amount || '');
   const currentKey = () => (state.recipient ? state.recipient.address + ':' + canonAmount() : '');
   function requestQuote() {
-    // W6: ask the shell for a real fee when both halves exist; dedupe on (addr, amount).
+    // Asks when both halves are there, and not two times for the same pair.
     if (!onQuote || !state.recipient) return;
     const a = canonAmount();
     if (!a || amountU() <= 0n) return;
@@ -117,8 +54,7 @@ export function createWalletSend({
     if (quoteTimer) clearTimeout(quoteTimer);
     quoteTimer = setTimeout(() => {
       quoteTimer = null;
-      // loop NIT fix: re-check the AMOUNT too — a cleared amount must not emit
-      // an empty-amount query (and latch its key)
+      // test the amount again: it can be empty by now, and an empty one must not be asked
       if (!state.recipient || !state.amount || amountU() <= 0n) return;
       const k = currentKey();
       if (k === lastQuoteKey) return;
@@ -127,32 +63,31 @@ export function createWalletSend({
     }, 350);
   }
 
-  /* hidden live region (the receive screen's grammar): announces the pick. At the ROOT,
-     not inside step 1 — a region inside a hidden step announces nothing. */
+  /* Tells a screen reader who was picked. It stands outside the two steps, because a region inside a hidden step
+   * says nothing. */
   const live = document.createElement('p');
   live.className = 'c-wallet-send__live';
   live.setAttribute('aria-live', 'polite');
   el.append(live);
 
-  /* ——— STEP 1: the recipient (★ #1263: today's picker, unchanged) ——— */
+  /* ——— step 1: who ——— */
   const recSec = document.createElement('section');
   recSec.className = 'c-wallet-send__section c-wallet-send__section--recipient';
   const recTitle = document.createElement('h2');
   recTitle.className = 'c-wallet-send__label';
   recTitle.textContent = strings.sendTo || 'Send to';
-  recTitle.tabIndex = -1;                                  // ★ #46 r3 NIT-4: step 1's focus target after a touch (no OS keyboard over the list)
+  recTitle.tabIndex = -1;                                  // takes the focus after a tap, so that no keyboard opens over the list
   recSec.append(recTitle);
 
-  /* ★ #46 r3 NIT-4: the last input modality INSIDE this view. Step 1 focuses the search
-     (which raises the OS keyboard) only for a keyboard user or on desktop; after a touch
-     tap (or the Android Back, which follows one) the heading takes focus instead. */
+  /* What was used last in this view. Step 1 gives the focus to the search only to a user of a keyboard, or on a
+   * desktop: on a phone it would open the keyboard. */
   let modality = null;
   el.addEventListener('pointerdown', (e) => { modality = e.pointerType || 'mouse'; }, true);
   el.addEventListener('keydown', () => { modality = 'keyboard'; }, true);
   const keyboardFocus = () => modality === 'keyboard'
     || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-desktop'));
 
-  /* picker: search + contact rows + address reveal */
+  /* the search, the contacts, the field for an address */
   const picker = document.createElement('div');
   picker.className = 'c-wallet-send__picker';
   const search = createSearchField({
@@ -161,23 +96,21 @@ export function createWalletSend({
     strings,
   });
   picker.append(search);
-  // loop r1 m6: the address row and the contact rows share ONE card, so the glyph
-  // and the avatars sit on the same left edge (the directory card grammar).
+  // One card for the address row and the contacts, so that all stand on one line.
   const listCard = document.createElement('div');
   listCard.className = 'c-wallet-send__list';
   picker.append(listCard);
   const rows = document.createElement('div');
-  rows.className = 'c-wallet-send__contacts';           // appended after the address row below
+  rows.className = 'c-wallet-send__contacts';           // goes in below the address row
 
-  // "Send to an address" sits ON TOP of the contacts, aligned with them — a contact-style
-  // row whose avatar slot is the qrcode glyph (Damir #136); tapping expands the input below.
-  // ★ W-j: built by the shared glyph-row builder, so it is the directory anatomy too.
+  // "Send to an address" stands on top, like a contact with a QR glyph in the place of the photo. A tap opens the field
+  // under it.
   const addrRow = createGlyphRow({
     glyph: 'qrcode', label: strings.sendToAddress || 'Send to an address',
     className: 'c-wallet-send__contact c-wallet-send__addrrow',
   });
   addrRow.setAttribute('aria-expanded', 'false');
-  addrRow.setAttribute('aria-controls', (addrFieldId));   // reveal linked for AT (receive-audit n2, applied here too)
+  addrRow.setAttribute('aria-controls', (addrFieldId));   // links the row with the field that it opens
   listCard.append(addrRow);
 
   const addrField = document.createElement('div');
@@ -192,13 +125,13 @@ export function createWalletSend({
   addrInput.placeholder = strings.ixianAddress || 'Ixian address';
   addrInput.setAttribute('aria-label', strings.ixianAddress || 'Ixian address');
   addrField.append(addrInput);
-  if (onQuickScan) {                                     // #264 no-dead-buttons: no handler → no scan button
+  if (onQuickScan) {                                     // no handler, no scan button
     const scanBtn = document.createElement('button');
     scanBtn.type = 'button';
     scanBtn.className = 'c-wallet-send__scan';
     scanBtn.setAttribute('aria-label', strings.scan || 'Scan');
     scanBtn.append(icon('scan', { size: 20 }));
-    scanBtn.addEventListener('click', onQuickScan);      // → ixian:sendScan; result via setSendAddress
+    scanBtn.addEventListener('click', onQuickScan);      // → ixian:sendScan; the result comes through setSendAddress
     addrField.append(scanBtn);
   }
   const addrUse = createButton({
@@ -218,25 +151,22 @@ export function createWalletSend({
     if (open) addrInput.focus();
   });
 
-  listCard.append(rows);                                 // contacts BELOW the address row (Damir #136)
+  listCard.append(rows);                                 // under the address row
 
   const errLine = document.createElement('p');
   errLine.className = 'c-wallet-send__error';
   errLine.setAttribute('role', 'alert');
   errLine.hidden = true;
-  addrField.append(errLine);   // under the input it validates — it rendered BELOW the contacts (Damir bug, round 3)
+  addrField.append(errLine);   // under the field that it speaks about
   recSec.append(picker);
   el.append(recSec);
 
-  /* ——— STEP 2: the amount (★ #1263 render A) ——— */
+  /* ——— step 2: how much ——— */
   const amtSec = document.createElement('section');
   amtSec.className = 'c-wallet-send__section c-wallet-send__section--amount';
   amtSec.hidden = true;
 
-  /* the "To" chip: avatar · name · short address (#211). A BUTTON back to step 1, or a
-     plain chip when the recipient is locked (#139 — the peer is fixed, nothing to change).
-     It keeps the old picked-row classes (__picked / __pickedname / __pickedaddr) — the
-     same facts, the same hooks. */
+  /* Who gets it: photo, name, short address. A button back to step 1, or plain when the person cannot be changed. */
   const picked = document.createElement(lockedRecipient ? 'div' : 'button');
   picked.className = 'c-wallet-send__picked c-wallet-send__chip';
   if (!lockedRecipient) {
@@ -256,28 +186,23 @@ export function createWalletSend({
   fiat.hidden = true;
   amtBox.append(amtDisplay, fiat);
   amtSec.append(amtBox);
-  /* one line under the amount: a scanned amount that was not a plain amount was not filled in */
+  /* One line when a scanned amount was no plain amount and was not taken. */
   const seedNote = document.createElement('p');
   seedNote.className = 'c-wallet-send__meta c-wallet-send__seednote';
   seedNote.setAttribute('role', 'alert');
   seedNote.hidden = true;
   amtSec.append(seedNote);
-  let pendingNote = '';                                    // the note's text until its section is on screen
+  let pendingNote = '';                                    // its text, until its section is on screen
 
-  /* sending EVERYTHING deserves a deliberate stop (Damir #136): explicit confirm, safe
-     action autofocused (APG), only then the amount fills. ★ #1263: Max AND "Use max"
-     both come here — the over-balance way out never fills silently. */
+  /* To send everything needs a stop: a question with the focus on Cancel, and only then the amount goes in. Max and
+   * "Use max" both ask. */
   const maxCeiling = () => (maxSendU !== null ? maxSendU
     : ((balU !== null && feeU !== null && (!quoteFlow || quotedKey === currentKey())) ? balU - feeU : null));
   function askMax() {
-    // ★ round-2 MAJOR fix: the onClick fallback MUST use the SAME predicate as the
-    // maxBtn.disabled state below — `fresh` honours static-fee mode (!quoteFlow),
-    // and a mismatch left Max enabled-but-inert for every static-fee integrator.
+    // The same test as for the two buttons below: with another one a button could be on and do nothing.
     const maxU = maxCeiling();
-    if (maxU === null) return;                           // no honest ceiling yet (W6)
-    // #150⑥ grammar (Damir 2026-07-05): the Max stop wears the standing
-    // warning STRIP (error-tonal wash + alert glyph) — ADAPTED text: the
-    // fill itself is editable, it's the payment that can't be undone
+    if (maxU === null) return;                           // the most is not known yet
+    // The warning stands in a line of its own: the amount can still be changed here, but a payment cannot be undone.
     const maxWarn = document.createElement('p');
     maxWarn.className = 'c-wallet-send__max-warn';
     maxWarn.append(icon('alert-square-rounded', { size: 18 }),
@@ -285,13 +210,13 @@ export function createWalletSend({
     openModal(createModal({
       title: strings.maxTitle || 'Send your entire balance?',
       body: (strings.maxBody || 'This fills in everything you have: {m} IXI after the network fee. You would be left with 0 IXI.')
-        .split('{m}').join(groupAmountDisplay(fromUnits(maxU > 0n ? maxU : 0n))),   // ★ I-6 (#360)
+        .split('{m}').join(groupAmountDisplay(fromUnits(maxU > 0n ? maxU : 0n))),
       content: maxWarn,
       role: 'alertdialog', host,
       actions: [
         { label: strings.cancel || 'Cancel', type: 'text', autofocus: true },
         { label: strings.maxConfirm || 'Yes, I understand', type: 'fill', onClick: () => {
-          pad._set(fromUnits(maxU > 0n ? maxU : 0n));    // exact integer units — never overshoots (→ onChange → sync)
+          pad._set(fromUnits(maxU > 0n ? maxU : 0n));    // exact units, never too much
         } },
       ],
     }));
@@ -302,15 +227,15 @@ export function createWalletSend({
   const availLine = document.createElement('p');
   availLine.className = 'c-wallet-send__meta';
   const renderAvail = () => {
-    if (balU === null) { availLine.textContent = ''; return; }   // ★ MINOR-2: unknown until the first quote
-    availLine.textContent = (strings.available || 'Available: {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)));   // ★ I-6 (#360)
+    if (balU === null) { availLine.textContent = ''; return; }   // not known before the first answer
+    availLine.textContent = (strings.available || 'Available: {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)));
   };
   renderAvail();
   const maxBtn = createButton({ label: strings.max || 'Max', type: 'outline', size: 32, onClick: askMax });
   amtRow.append(availLine, maxBtn);
   amtSec.append(amtRow);
 
-  /* over balance (★ #1263): ONE line in the error colour + "Use max" (the same confirm) */
+  /* more than the balance: one line in red and "Use max" */
   const overRow = document.createElement('div');
   overRow.className = 'c-wallet-send__over';
   overRow.hidden = true;
@@ -324,15 +249,15 @@ export function createWalletSend({
 
   const feeLine = document.createElement('p');
   feeLine.className = 'c-wallet-send__meta c-wallet-send__fee';
-  feeLine.setAttribute('role', 'status');                  // the fee arriving IS the unlock signal (loop a11y)
+  feeLine.setAttribute('role', 'status');                  // a screen reader hears when the fee is there, because then Review is on
   amtSec.append(feeLine);
   el.append(amtSec);
 
   function pick(recipient) {
-    if (!recipient || !recipient.address) return;          // loop r2 R2-4: no address, no recipient (the F2 rule, Send side)
+    if (!recipient || !recipient.address) return;          // nobody without an address
     state.recipient = recipient;
     errLine.hidden = true;
-    addrErr = false;                                       // a new recipient gets a fresh verdict
+    addrErr = false;                                       // another person: ask again
     maxSendU = null;
     picked.textContent = '';
     const lbl = document.createElement('span');
@@ -346,9 +271,7 @@ export function createWalletSend({
       glyph.append(icon('qrcode', { size: 16 }));
       picked.append(glyph);
     }
-    // ★ W-b: name + the MUTED TRUNCATED address (#211) on one line — a raw-address pick
-    // titles as the truncated address. The FULL address is shown at the decision
-    // moment, on the review sheet (#99).
+    // The name and the short address. The whole address stands in the review, where the user decides.
     const pn = document.createElement('span');
     pn.className = 'c-wallet-send__pickedname';
     const nick = realNick(recipient.name, recipient.address);
@@ -370,15 +293,13 @@ export function createWalletSend({
       picked.setAttribute('aria-label', (strings.sendTo || 'Send to') + ': ' + pn.textContent);
     }
     live.textContent = (strings.sendTo || 'Send to') + ': ' + pn.textContent;
-    addrRow.setAttribute('aria-expanded', 'false');       // loop r1 A-5: the field is hidden with the picker
+    addrRow.setAttribute('aria-expanded', 'false');       // the field goes with the picker
     addrField.hidden = true;
     showStep(2);
     sync();
-    // W6: a pick with no amount asks for the balance + the SOLVED Max ceiling
-    // (amount '0' = the balance/Max quote; the per-amount fee still gates Review)
+    // Without an amount, ask with '0': C# answers with the balance and the most that can be sent.
     if (onQuote && amountU() <= 0n) onQuote(recipient.address, '0');
-    // ★ #1263: step 2 takes focus on the amount (no keyboard rises — it is an output);
-    // an already-armed Review takes it instead (an amount carried back from step 1).
+    // The focus goes to the amount, which opens no keyboard, or to Review when it is on already.
     focusStep2();
   }
   function focusStep2() {
@@ -387,31 +308,28 @@ export function createWalletSend({
   }
   function focusStep1() {
     const si = picker.querySelector('input');
-    if (si && keyboardFocus()) si.focus();                 // focus back into the picker (audit m2) — keyboard/desktop only (NIT-4)
+    if (si && keyboardFocus()) si.focus();                 // only for a keyboard or on a desktop
     else { try { recTitle.focus(); } catch (e) { /* jsdom */ } }
   }
-  /* ★ #46 r3 MINOR-1: the host calls this AFTER it attached the view (a locked pick runs
-     in the constructor, before the view is in the document, so its focus went nowhere and
-     the shells' "first input" was step 1's HIDDEN address field). Step 2 → Review if armed,
-     else the amount output (tabIndex -1, no keyboard); step 1 → the search (NIT-4 rule). */
+  /* The host calls this AFTER it has put the view on the page: a person who is fixed is picked while the view is
+   * built, and a focus set then is lost. Step 2: Review when it is on, else the amount; step 1: the search. */
   el._initialFocus = () => (state.step === 2 ? focusStep2() : focusStep1());
-  el._pick = pick;                                         // ★ W-f: setSendRecipient hook
-  el._locked = !!lockedRecipient;                          // loop r1 m3: setSendRecipient refuses a locked compose
+  el._pick = pick;                                         // for setSendRecipient
+  el._locked = !!lockedRecipient;                          // setSendRecipient must not change a fixed person
 
-  /* ★ #1263: back to step 1 = the old ✕ "change recipient" — the recipient and every
-     quote answer go (no stale fee for the next pick, loop MAJOR); the AMOUNT stays, so a
-     new pick lands on the number already typed. */
+  /* Back to step 1. The person and every answer of C# go, so that no old fee shows for the next one. The amount
+   * stays. */
   function toStep1() {
     if (lockedRecipient) return false;
     state.recipient = null;
-    lastQuoteKey = '';                                     // a new recipient must re-quote (W6)
-    quotedKey = '';                                        // …and the old answer is nobody's (loop MAJOR)
+    lastQuoteKey = '';                                     // ask again for the next person
+    quotedKey = '';                                        // the old answer belongs to nobody
     feeU = (fee === null || fee === undefined) ? null : toUnits(fee);
     maxSendU = null;
     addrErr = false;
     if (quoteTimer) { clearTimeout(quoteTimer); quoteTimer = null; }
     live.textContent = '';
-    seedNote.hidden = true;                                // the note belongs to the scan that set it
+    seedNote.hidden = true;                                // it belongs to the scan before
     pendingNote = '';
     showStep(1);
     sync();
@@ -421,21 +339,21 @@ export function createWalletSend({
   el._toStep1 = toStep1;
   el._stepBack = () => (state.step === 2 && !(state.review && state.review.isOpen()) ? toStep1() : false);
 
-  /* ——— keypad + Review: the shared sticky money bar ——— */
+  /* ——— the keypad and Review, in the bar at the foot ——— */
   const pad = createAmountPad({
     display: amtDisplay, strings, decimals: 8,
     onChange: (raw) => { state.amount = raw; if (raw) seedNote.hidden = true; sync(); },
   });
-  el._setAmount = (v) => pad._set(v);                      // QR seeds (setSendAddress / setSendRecipient)
-  /* The note's text is written only while the note and its section are on screen, so a screen reader announces it. */
+  el._setAmount = (v) => pad._set(v);                      // for the amount out of a scan
+  /* The text goes in only when the line is on screen: then a screen reader hears it. */
   function showNote() {
     if (!pendingNote) return;
     seedNote.hidden = false;
     seedNote.textContent = pendingNote;
     pendingNote = '';
   }
-  /* A scanned amount under the strict rule: the whole text is a plain amount (foreignAmount) and the keypad holds that
-     text, or the keypad is empty and the note says so. Nothing is repaired. */
+  /* An amount from a scan is taken whole as a plain amount (foreignAmount), or not at all, and then the line says
+   * so. Nothing is repaired. */
   el._seedForeign = (text) => {
     const a = foreignAmount(text);
     pad._set(a === null ? '' : a);
@@ -451,7 +369,7 @@ export function createWalletSend({
   });
   cont.disabled = true;
   const contWrap = document.createElement('div');
-  contWrap.className = 'c-wallet-send__actions c-money-cta';   // ★ the shared sticky money bar (base.css)
+  contWrap.className = 'c-wallet-send__actions c-money-cta';   // the bar at the foot that all money pages share (base.css)
   contWrap.hidden = true;
   contWrap.append(pad, cont);
   el.append(contWrap);
@@ -463,28 +381,24 @@ export function createWalletSend({
     amtSec.hidden = n !== 2;
     contWrap.hidden = n !== 2;
     if (n === 2) showNote();
-    // desktop hardware keys drive the pad only while step 2 is on screen and no
-    // overlay (the review sheet, the Max confirm) is up
-    if (n === 2) pad._keysOn(() => state.step === 2 && !(state.review && state.review.isOpen()), { primary: () => cont });   // Enter = Review when armed (MAJOR-1)
+    // The keys of a real keyboard count only in step 2 and with no sheet over it.
+    if (n === 2) pad._keysOn(() => state.step === 2 && !(state.review && state.review.isOpen()), { primary: () => cont });   // Enter = Review when it is on
     else pad._keysOff();
   }
 
-  /* exact integer-unit math throughout (audit M1); EXACT strings at the money moments —
-     #77 truncation is a feed-display rule, not a confirm-step rule (audit M3) */
+  /* Whole units, no rounding: what stands here is what is sent. Shorter numbers are for lists. */
   const amountU = () => toUnits(state.amount || '0');
-  // Freshness applies only on the QUOTE flow (onQuote wired). A static numeric fee
-  // (demos, legacy integrations) keeps the pre-#523 semantics — no pair to answer.
+  // With onQuote the fee must belong to the pair on screen. A fixed fee, as in a demo, has no pair.
   const quoteFlow = !!onQuote;
   function valid() {
     if (!state.recipient || !state.amount || addrErr) return false;
-    if (feeU === null) return false;                       // W6: no quote → no review, ever
-    if (balU === null) return false;                       // ★ #46 r3 MINOR-2: nor while the balance is unknown
-    if (quoteFlow && quotedKey !== currentKey()) return false;   // ★ loop MAJOR: the fee must answer THIS pair
+    if (feeU === null) return false;                       // no fee, no review
+    if (balU === null) return false;                       // no balance, no review
+    if (quoteFlow && quotedKey !== currentKey()) return false;   // the fee must be the one for THIS pair
     const a = amountU();
     return a > 0n && a + feeU <= balU;
   }
-  /* ★ #1263: the read-only fiat line — only with a price C# gave, only for a nonzero
-     amount; display-only (exact units, the one #1040 fiatLine rule), never an input. */
+  /* The fiat line: only with a price from C# and only for an amount above 0. It is for reading, never a field. */
   const priceU = (() => {
     const t = String(fiatPrice == null ? '' : fiatPrice).trim();
     if (!/^\d+(\.\d+)?$/.test(t)) return null;
@@ -497,14 +411,14 @@ export function createWalletSend({
     fiat.hidden = !line;
     fiat.textContent = line ? (strings.fiatApprox || '≈ {f}').split('{f}').join(line) : '';
   }
-  /* ★ #1263 over-balance, TWO stages: `stage` 1 = the amount alone is over the balance
-     (known at once, no fee needed); 2 = amount + the quoted fee is over (the W6 answer). */
+  /* Too much, in two stages: 1 = the amount alone is more than the balance, known at once; 2 = the amount and the
+   * fee, known with the answer of C#. */
   function showOver(stage) {
     const on = !!stage;
     pad._error(on);
-    amtRow.hidden = on;                                     // the line + "Use max" replace Available + Max (render A)
+    amtRow.hidden = on;                                     // the red line stands in the place of Available and Max
     if (!on) { overRow.hidden = true; insuff.textContent = ''; return; }
-    overRow.hidden = false;                                 // unhide BEFORE text → alert announces
+    overRow.hidden = false;                                 // show it before the text goes in: then the alert is read
     insuff.hidden = false;
     insuff.textContent = stage === 1
       ? (strings.sendOverBalance || 'More than your {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)))
@@ -515,11 +429,11 @@ export function createWalletSend({
     renderFiat(a);
     const fresh = feeU !== null && (!quoteFlow || quotedKey === currentKey());
     const maxOff = !state.recipient || (maxSendU === null && !fresh);
-    const maxDead = maxSendU === null && balU === null;   // ★ #46 r4 NIT-2 (S11): no ceiling and no balance → an enabled Max would do nothing
+    const maxDead = maxSendU === null && balU === null;   // without a balance and without a most, Max would do nothing
     maxBtn.disabled = maxOff || maxDead;
     useMax.disabled = maxOff || maxDead;
     if (addrErr) {
-      // C# rejected the picked address (quote error:'address') — say it, gate it.
+      // C# refused the address: say so.
       feeLine.textContent = '';
       pad._error(false);
       amtRow.hidden = false;
@@ -531,10 +445,9 @@ export function createWalletSend({
       return;
     }
     useMax.hidden = false;
-    const over1 = balU !== null && a > 0n && a > balU;       // stage 1: no fee needed to know this (skipped while the balance is unknown, MINOR-2)
+    const over1 = balU !== null && a > 0n && a > balU;       // needs no fee
     if (!fresh) {
-      // W6 pending state: the honest line, no numbers invented and no STALE ones —
-      // a fee quoted for another (recipient, amount) pair never shows (loop MAJOR).
+      // No answer yet: say that, show no number, and above all not the one of another pair.
       feeLine.textContent = (a > 0n && state.recipient)
         ? (strings.feePending || 'Calculating network fee…')
         : (strings.feeNeedsAmount || 'The network fee shows once you enter an amount.');
@@ -544,9 +457,7 @@ export function createWalletSend({
       return;
     }
     const total = a > 0n ? a + feeU : feeU;
-    // ★ I-6 r2 (#360, loop r1 MINOR-5): same convention as the available line one
-    // row up — a grouped line above an ungrouped '.'-decimal line was the exact
-    // mixed convention the money.js header warns against, on one screen.
+    // The numbers have the same form as in the line above.
     feeLine.textContent = (strings.feeAndTotal || 'Network fee {f} IXI · Total {t} IXI')
       .split('{f}').join(groupAmountDisplay(fromUnits(feeU))).split('{t}').join(groupAmountDisplay(fromUnits(total)));
     showOver(over1 ? 1 : (balU !== null && a > 0n && a + feeU > balU) ? 2 : 0);
@@ -554,16 +465,14 @@ export function createWalletSend({
   }
   sync();
 
-  // W6 free-fn hook: the shell routes the setSendQuote push here. `address`/`amount`
-  // are the ECHO of the asked pair — a fee is applied ONLY when it answers the pair
-  // on screen (loop MAJOR: no stale-recipient fee). Calls without an echo (tests,
-  // legacy) apply to the current pair.
-  // A bridge value is a number ONLY by strictUnits (money.js): anything else is dropped, never thrown (a throw here
-  // would leave the compose on "Calculating…" with Back as the only exit); the recipient echo compares string-exact.
+  // The answer of C#. `address` and `amount` come back with it: the fee counts only when both are the ones on screen.
+  // An answer without them counts for now.
+  // A value that is no plain number is dropped (strictUnits), never thrown: a throw here would leave the page waiting
+  // for good.
   el._applySendQuote = ({ fee: qFee, balance: qBal, max: qMax, address: qAddr, amount: qAmt, error: qErr } = {}) => {
     const b = strictUnits(qBal);
     if (b !== null) { balU = b; renderAvail(); }
-    const oldMax = b !== null && maxSendU !== null && b !== maxForU;   // the balance has changed: "everything you have" is another number now
+    const oldMax = b !== null && maxSendU !== null && b !== maxForU;   // another balance: what was "everything" is another number now
     if (oldMax) maxSendU = null;
     const echoed = qAddr !== undefined;
     const matchesRecipient = !echoed || (state.recipient && String(state.recipient.address) === String(qAddr));
@@ -579,9 +488,8 @@ export function createWalletSend({
     sync();
   };
 
-  /* ——— review sheet (#26) — the shared openPaymentReview, fee KNOWN at open ——— */
-  /* ★ S17 F (#1340): the host's step before the review (the first-payment moment sheet). The review itself is
-     unchanged; go() re-checks everything, so a compose that changed meanwhile opens nothing stale. */
+  /* ——— the review ——— */
+  /* The step of the host before the review. go() tests everything again, because the amount can have changed. */
   function openSendReview() {
     if (!valid() || state.sending) return;
     if (state.review && state.review.isOpen()) return;
@@ -590,34 +498,32 @@ export function createWalletSend({
       let went = false;
       try {
         onBeforeReview(
-          () => { if (went) return; went = true; state.beforeReview = false; if (el.isConnected) openSendReviewNow(); },   // go (#46 r1: never over a closed compose)
-          () => { if (went) return; went = true; state.beforeReview = false; }                         // stop: back to the compose
+          () => { if (went) return; went = true; state.beforeReview = false; if (el.isConnected) openSendReviewNow(); },   // go, if the page is still there
+          () => { if (went) return; went = true; state.beforeReview = false; }                         // stop: back to the amount
         );
       } catch (e) { state.beforeReview = false; openSendReviewNow(); }
       return;
     }
-    if (state.beforeReview) return;                      // the step before is on screen
+    if (state.beforeReview) return;                      // that step is on screen
     openSendReviewNow();
   }
   function openSendReviewNow() {
-    if (!valid() || state.sending) return;               // per-VIEW in-flight token (audit C1)
-    // loop r1 M4: ONE review sheet per compose — a double tap stacked two, and the
-    // survivor could fire a second send. Loop r2 R2-3: "one" = one OPEN sheet — a sheet
-    // in its exit transition (data-open dropped, removal ~400 ms later) does not block.
+    if (!valid() || state.sending) return;               // one payment at a time for each view
+    // One open review. A double tap would open two, and the second could send again. A sheet that is just sliding out
+    // does not count as open.
     if (state.review && state.review.isOpen()) return;
     if (state.review) state.review = null;
     const r = state.recipient;
-    const feeAtOpen = feeU;                              // loop fix: the sheet and the payload use ONE fee
+    const feeAtOpen = feeU;                              // the sheet and what is sent have the same fee
     state.review = openPaymentReview({
-      recipient: r, amount: canonAmount(), fee: fromUnits(feeAtOpen), host, strings,   // ★★ V-4: the review's own gate is canonical-only
+      recipient: r, amount: canonAmount(), fee: fromUnits(feeAtOpen), host, strings,   // the review takes the plain form only
       onConfirm: (payload, ctrl) => {
-        // the per-VIEW token: one send in flight per compose (audit C1)
+        // one payment at a time
         state.sending = true;
-        const attempt = ++state.attempt;                 // invalidates stale bridge callbacks
+        const attempt = ++state.attempt;                 // an answer to an older try is dropped
         const done = () => { if (attempt !== state.attempt) return; state.sending = false; ctrl.done(); };
         const fail = (msg) => { if (attempt !== state.attempt) return; state.sending = false; ctrl.fail(msg); };
-        // loop r1 M3: a throwing bridge call is a failure — the per-view token must
-        // not stay latched (the compose could never open a review again)
+        // A throw of the host is a failure, else no review could open again.
         try { if (onSend) onSend(payload, { done, fail }); else done(); }
         catch (err) { fail(null); }
       },
@@ -626,7 +532,7 @@ export function createWalletSend({
     });
     if (!state.review) return;
   }
-  // loop r1 M4: a compose torn down by the shell must not leave a live sheet behind it
+  // A page that goes must not leave its sheet behind.
   el._closeReview = () => { if (state.review) { state.review.close(true); state.review = null; } };
 
   function renderContacts(q) {
@@ -637,13 +543,9 @@ export function createWalletSend({
       || nameOf(c).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle))
       .sort((a, b) => (nameOf(a) || a.address || '').localeCompare(nameOf(b) || b.address || ''));
-    // #142 (Damir 2026-07-05c): NO caps — the #136 window forced you to know
-    // the name; the full A–Z list scrolls and search narrows. ★ #1263: a pick moves
-    // to step 2, so the list never competes with the amount.
+    // All contacts, A to Z; the search makes the list shorter.
     for (const c of list) {
-      // ★ W-j: the shared directory row (avatar-48 + name + truncated address +
-      // online dot; #255 pending badge). The surface class stays as an alias for
-      // the shells/pins; the anatomy lives in contact-row.css.
+      // The row is the shared one (contact-row.js); the class is only a name for other code.
       rows.append(createContactRow({
         contact: c, strings, className: 'c-wallet-send__contact',
         onClick: () => pick({ ...c, contact: true }),
@@ -660,44 +562,32 @@ export function createWalletSend({
 
   renderContacts('');
   showStep(1);
-  if (lockedRecipient) pick({ ...lockedRecipient, contact: !!lockedRecipient.name });   // chat Pay: straight to step 2
+  if (lockedRecipient) pick({ ...lockedRecipient, contact: !!lockedRecipient.name });   // from a chat: straight to step 2
   return el;
 }
 
-/** ★ W-d — THE review sheet, exported. Recipient · amount · fee · total + Confirm/
- *  Cancel (#26). Used by the compose (fee known at open) AND by the chat's
- *  request-in Pay (fee: null → quoted live through `setQuote`; Confirm stays
- *  disabled until a fee answers, and an insufficient balance shows inline).
- *
- *  openPaymentReview({ recipient: { name?, address, avatar?, contact? }, amount,
- *                      fee, balance?, host, strings, onQuote, onConfirm, onDone,
- *                      onCancel, title }) → { sheet, setQuote(q), close() }
- *    onConfirm(payload, ctrl) — the bridge runs the real send; ctrl.done() →
- *      success morph → onDone(payload); ctrl.fail(msg) → inline error, retry;
- *      ctrl.fail('') → silent re-enable (native confirm canceled).
- *    onQuote(address, amount) fires once at open when fee is null.
- *    setQuote({ fee, balance, error, address, amount }) — the shell's answer; an
- *      echo for another pair is dropped (the W6 loop-MAJOR rule holds here too).
- *    onCancel() fires when the user closes the sheet without sending. */
+/** The review: who, how much, the fee, the total, Confirm and Cancel. For Send the fee is known; for a request in a
+ * chat it is null and C# is asked here (onQuote), and Confirm waits.
+ * Returns { sheet, setQuote(quote), close(), isSending(), isOpen() }, or null for an amount that is no number above
+ * 0. onConfirm(payload, ctrl): see the head of this file. onDone(payload) after success; onCancel() when it closes
+ * without a payment. An answer for another pair is dropped. */
 export function openPaymentReview({
   recipient = {}, amount = '', fee = null, balance = null, host, strings = getStrings(),
   onQuote, onConfirm, onDone, onCancel, title, quoteTimeoutMs = 15000,
 } = {}) {
   const r = recipient || {};
-  // loop r1 m7: the amount is SANITIZED here, not trusted — a grouped/localized or
-  // empty value must not throw before the sheet exists (the caller's controller
-  // would never be assigned and the card latch would never release).
-  // strictUnits GATES, it does not coerce. C# pushes IxiNumber.ToString() (invariant) — anything else is not a fee.
+  // The amount is tested, not trusted: a text that is no number must not throw before the sheet is there, or the caller
+  // would wait for good. C# sends plain numbers; anything else is no fee.
   const aU = strictUnits(amount);
-  if (aU === null || aU <= 0n) return null;              // loop r1 A-4: a zero/unparseable amount has no sheet
+  if (aU === null || aU <= 0n) return null;              // no sheet for 0 or no number
   let feeU = (fee === null || fee === undefined || fee === '') ? null : strictUnits(fee);
   let balU = (balance === null || balance === undefined || balance === '') ? null : strictUnits(balance);
   let sending = false;
   let attempt = 0;
-  let sent = false;                                      // terminal: done() ran (loop r1 M5)
-  let failedAttempt = 0;                                 // the attempt fail() retired (loop r1 M5)
+  let sent = false;                                      // the end: done() has run
+  let failedAttempt = 0;                                 // the try that has failed
   let quoteWait = 0;
-  let quoteDead = false;                                 // the quote answered EMPTY or timed out (loop r1 A-4)
+  let quoteDead = false;                                 // no answer, or an empty one
   const content = document.createElement('div');
   content.className = 'c-sendreview';
 
@@ -727,9 +617,7 @@ export function openPaymentReview({
     rowsBox.append(rr);
     return v;
   };
-  // EXACT values at the confirm moment (audit M3) — what you approve is what is sent.
-  // ★ I-6 (#360): grouped for READING, full precision kept — separators are the
-  // user's only defence against a mistyped zero at exactly this moment.
+  // Every digit, with separators: a zero too many is seen only here, and what the user approves is what is sent.
   const amountVal = row(strings.amount || 'Amount');
   const feeVal = row(strings.fee || 'Fee');
   const totalVal = row(strings.total || 'Total');
@@ -741,7 +629,7 @@ export function openPaymentReview({
   sheetErr.setAttribute('role', 'alert');
   sheetErr.hidden = true;
   content.append(sheetErr);
-  const showErr = (msg) => { sheetErr.hidden = false; sheetErr.textContent = msg; };   // unhide BEFORE text → alert announces
+  const showErr = (msg) => { sheetErr.hidden = false; sheetErr.textContent = msg; };   // show it before the text goes in: then the alert is read
   const clearErr = () => { sheetErr.hidden = true; sheetErr.textContent = ''; };
 
   const actions = document.createElement('div');
@@ -752,53 +640,49 @@ export function openPaymentReview({
   const confirm = createButton({ label: strings.confirmSend || 'Confirm & send', type: 'fill', size: 44,
     icon: icon('arrow-up-right', { size: 18 }),
     onClick: (e) => {
-      if (e.currentTarget.dataset.acted !== undefined || sending || sent || feeU === null) return;   // #72④ latch + fee gate
+      if (e.currentTarget.dataset.acted !== undefined || sending || sent || feeU === null) return;   // one tap, and never without a fee
       e.currentTarget.dataset.acted = '';
       sending = true;
-      const my = ++attempt;                              // invalidates stale bridge callbacks
-      // money in flight → the sheet must NOT be dismissible (audit C1): no Esc, no
-      // scrim, Cancel disabled; fail() restores the safe-dismiss paths for retry
+      const my = ++attempt;                              // an answer to an older try is dropped
+      // Money is on its way: nothing closes the sheet, no Esc, no tap outside, no Cancel. fail() opens these ways
+      // again.
       cancel.disabled = true;
       setOverlayOpts(sheet, { host, lightDismiss: false, escDismiss: false });
       clearErr();
       setLoading(confirm, true);
       const payload = { recipients: [{ address: r.address, name: r.name }], amount: fromUnits(aU), fee: fromUnits(feeU) };
       const done = () => {
-        if (my !== attempt || sent || failedAttempt === my) return;   // stale, already done, or retired by fail() (loop r1 M5)
+        if (my !== attempt || sent || failedAttempt === my) return;   // old, or over already
         sending = false;
-        sent = true;                                     // TERMINAL: a second done() is a no-op, onDone fires once
+        sent = true;                                     // the end: a second done() does nothing
         setLoading(confirm, false);
         setSuccess(confirm, { label: strings.sent || 'Sent' });
         setTimeout(() => { closeSheet(sheet); if (onDone) onDone(payload); }, 900);
       };
       const fail = (msg) => {
         if (my !== attempt || sent || failedAttempt === my) return;
-        failedAttempt = my;                              // this attempt is over — a late done() cannot revive it (loop r1 M5)
+        failedAttempt = my;                              // this try is over, a late done() cannot bring it back
         sending = false;
         setLoading(confirm, false);
-        delete confirm.dataset.acted;                    // retry stays possible
+        delete confirm.dataset.acted;                    // the user can try again
         cancel.disabled = false;
         setOverlayOpts(sheet, { host, lightDismiss: false, escDismiss: true });
-        if (msg === '') {                                // #523: native-confirm cancel — silent re-enable
+        if (msg === '') {                                // he cancelled the native confirm: say nothing
           clearErr();
           return;
         }
         showErr(msg || strings.sendFailed || 'The payment could not be sent. Please try again.');
       };
-      // loop r1 M3: a throwing hand-off must not brick the sheet with every exit
-      // locked — the throw is a failure, and fail() restores the dismiss paths.
+      // A throw of the host is a failure: else the sheet would stay with every way out closed.
       try { if (onConfirm) onConfirm(payload, { done, fail }); else done(); }
       catch (err) { fail(null); }
     } });
-  actions.append(cancel, confirm);                                 // #60: two short labels side-by-side
+  actions.append(cancel, confirm);                                 // two short words side by side
   content.append(actions);
 
-  /* the fee/total rows + the Confirm gate. fee null → the honest pending line and
-     a disabled Confirm (W6: no invented fee, ever). A known balance that cannot
-     cover amount + fee shows the insufficient error and keeps the gate shut.
-     loop r1 M1: NEVER while a send is in flight — a late quote must not rewrite
-     the numbers under the spinner or touch a loading button.
-     loop r1 M2: the error is RETRACTED when a later quote clears it. */
+  /* The fee, the total and whether Confirm is on. Without a fee: a line that says so, and Confirm off. When the
+   * balance does not cover both, an error says it, and it goes when a later answer is better. Nothing changes here
+   * while a payment is on its way. */
   let overShown = false;
   function render() {
     if (sending || sent) return;
@@ -823,14 +707,13 @@ export function openPaymentReview({
   }
   render();
 
-  // lightDismiss OFF from the start — a money confirmation is explicit (#56 modal
-  // philosophy); Esc stays a safe dismiss until the send is actually in flight
+  // A tap outside never closes a payment. Esc does, until it is on its way.
   sheet = createSheet({ content, host, strings, lightDismiss: false,
     title: title || strings.reviewTitle || 'Review payment',
     onDismiss: () => { if (quoteWait) { clearTimeout(quoteWait); quoteWait = 0; } if (!sent && onCancel) onCancel(); } });
   openSheet(sheet);
-  // loop r1 A-4: a quote that never answers (or answers EMPTY — C#'s "no estimate"
-  // grammar) must not hang the sheet on "Calculating…" with Cancel as the only exit.
+  // No answer, or an empty one (C# has no estimate): the sheet says that it cannot be worked out, and does not wait for
+  // ever.
   const quoteFailed = () => {
     if (sending || sent || feeU !== null) return;
     quoteDead = true;
@@ -845,45 +728,42 @@ export function openPaymentReview({
   const ctrl = {
     sheet,
     setQuote({ fee: qFee, balance: qBal, error: qErr, address: qAddr, amount: qAmt } = {}) {
-      // the echo pair must be THIS pair — a quote for another recipient/amount is dropped
-      if (qAddr !== undefined && String(qAddr) !== String(r.address || '')) return;   // loop r2 R2-4: string-exact
+      // only for THIS pair
+      if (qAddr !== undefined && String(qAddr) !== String(r.address || '')) return;   // letter by letter
       if (qAmt !== undefined && qAmt !== null && String(qAmt) !== '') {
-        const echoedU = strictUnits(qAmt);                 // loop r1 m2: a non-numeric echo never throws
+        const echoedU = strictUnits(qAmt);                 // no number never throws
         if (echoedU === null || echoedU !== aU) return;
       }
-      if (sending || sent) return;                       // loop r1 M1: nothing changes under an in-flight send
+      if (sending || sent) return;                       // nothing changes while a payment is on its way
       if (quoteWait) { clearTimeout(quoteWait); quoteWait = 0; }
       if (qBal !== null && qBal !== undefined && qBal !== '') { const b = strictUnits(qBal); if (b !== null) balU = b; }
       if (qErr === 'address') {
         quoteDead = true;
         showErr(strings.badAddress || 'That doesn\u2019t look like an Ixian address.');
-        render();                                        // loop r1 M2: the fee row leaves "Calculating…"
+        render();                                        // the fee row stops saying "Calculating…"
         return;
       }
       const f = (qFee !== null && qFee !== undefined && qFee !== '') ? strictUnits(qFee) : null;
-      if (f !== null) { feeU = f; if (quoteDead) { quoteDead = false; clearErr(); } }   // loop r2 n1: only a QUOTE error is the quote's to clear
-      else if (feeU === null) { quoteFailed(); return; } // an echo-matched EMPTY fee = no estimate (loop r1 A-4)
+      if (f !== null) { feeU = f; if (quoteDead) { quoteDead = false; clearErr(); } }   // takes away only an error about the fee
+      else if (feeU === null) { quoteFailed(); return; } // an empty answer for this pair = no estimate
       render();
     },
     close(force) { if (!sending || force) closeSheet(sheet); },
     isSending() { return sending; },
-    // loop r2 R2-3 / r3 R3-1: "open" = on the overlay stack (removed synchronously at
-    // dismissal) — not the DOM node (lingers ~400 ms) and not data-open (lands 2 frames in)
+    // Open = on the stack of overlays: a sheet that slides out is still in the DOM.
     isOpen() { return isOverlayOpen(sheet); },
   };
   return ctrl;
 }
 
-/** QR-scan result lands here (shell wires `ixian:sendScan` → setSendAddress). Accepts
- *  the legacy QR formats `addr`, `addr:ixi`, `addr:send:amount`. */
+/** The result of a scan (ixian:sendScan): `address`, `address:ixi` or `address:send:amount`. */
 export function setSendAddress(el, scanned) {
   if (!el) return el;
-  if (el._locked) return el;                               // loop r1 m3: the locked peer is never redirected
+  if (el._locked) return el;                               // a fixed person is never changed
   const raw = String(scanned || '');
   const parts = raw.split(':');
   const address = parts[0] || '';
-  // a scan supersedes an already-picked recipient — back to step 1 first so the
-  // filled field is actually visible (audit m4; ★ #1263: step 1 is the picker)
+  // A scan takes the place of a person who is picked. Back to step 1 first, so that the field can be seen.
   if (typeof el._toStep1 === 'function') el._toStep1();
   const input = el.querySelector('.c-wallet-send__addrinput');
   const field = el.querySelector('.c-wallet-send__addrfield');
@@ -891,58 +771,48 @@ export function setSendAddress(el, scanned) {
   const addrRow = el.querySelector('.c-wallet-send__addrrow');
   if (addrRow) addrRow.setAttribute('aria-expanded', 'true');
   if (input) { input.value = address; input.focus(); }
-  // ★ #1263: the QR amount seeds the KEYPAD (no input to dispatch into) through
-  // pad._set → sanitizeAmount, which is NOT locale-aware: a value with a '.' keeps it
-  // as the decimal and drops every ',' (grouping); a value with only ',' takes the
-  // FIRST ',' as the decimal. So the canonical '1.500' is 1.5 in every app language
-  // (the pad's state is '.'-decimal, never a display string), and a non-canonical
-  // QR '1,500' would also read 1.5 — the legacy QR format carries the canonical form.
-  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  // The amount out of the code goes to the keypad. With el._strictSeed everything after `send:` is the amount, taken
+  // whole or not at all. Without it sanitizeAmount reads it, in the same way in every language: with a '.' each ','
+  // goes out; with only ',' the first one is the decimal sign.
   if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
   else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   return el;
 }
 
-/** ★ W-f (Damir F5 2026-08-23): a scanned address that IS a contact picks the
- *  contact — nickname + avatar on the chip, not the raw-address glyph. The
- *  shell looks the scan up in its roster and calls this on a hit (setSendAddress
- *  on a miss). `scanned` may carry the QR tail (`:send:<amount>`) — the amount is
- *  seeded exactly as setSendAddress does. Returns false when el is not a compose. */
+/** The same for an address that belongs to a contact: the page finds it in its contacts and calls this, so that name
+ * and photo show. `scanned` can have an amount behind the address. False when el is no Send page. */
 export function setSendRecipient(el, contact, scanned) {
   if (!el || typeof el._pick !== 'function' || !contact || !contact.address) return false;
-  if (el._locked) return false;                            // loop r1 m3: the #139 locked peer is never redirected
-  if (typeof el._toStep1 === 'function') el._toStep1();    // a scan supersedes the current pick
+  if (el._locked) return false;                            // a fixed person is never changed
+  if (typeof el._toStep1 === 'function') el._toStep1();    // a scan takes the place of the one who is picked
   const field = el.querySelector('.c-wallet-send__addrfield');
   if (field) field.hidden = true;
   const addrRow = el.querySelector('.c-wallet-send__addrrow');
-  if (addrRow) addrRow.setAttribute('aria-expanded', 'false');   // loop r1 A-5
+  if (addrRow) addrRow.setAttribute('aria-expanded', 'false');
   const parts = String(scanned || '').split(':');
-  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  // everything after `send:` is the amount, taken whole or not at all
   if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
   else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   el._pick({ ...contact, contact: true });
   return true;
 }
 
-/** W6 (#523): a fee/balance quote lands here (shell wires the `setSendQuote` push).
- *  Values are RAW decimal strings from C# (never display-formatted). Missing/empty
- *  members leave that half unchanged. */
+/** The answer of C# about fee and balance, as plain decimals. What is missing stays as it is. */
 export function setSendQuote(el, quote) {
   if (el && typeof el._applySendQuote === 'function') el._applySendQuote(quote || {});
   return el;
 }
 
-/** Inline error on the send view (shell hook parity with apps-add's setAddError). */
+/** An error on the page, set by the host. */
 export function setSendError(el, msg) {
-  // ★ #1263: step 1 (the picker open) → the address field's own line; step 2 → the
-  // amount section's line, which is the visible one there. Never an invisible error.
+  // It shows in the step that is on screen: under the address field, or under the amount.
   const picker = el && el.querySelector('.c-wallet-send__picker');
   const step1 = picker && !picker.closest('[hidden]');
   const err = el && (step1 ? el.querySelector('.c-wallet-send__addrfield .c-wallet-send__error') : el.querySelector('.c-wallet-send__section--amount .c-wallet-send__error'))
     || (el && el.querySelector('.c-wallet-send__error'));
   if (!err) return el;
   if (!step1) { const row = err.closest('.c-wallet-send__over'); if (row) row.hidden = !msg; }
-  err.hidden = !msg;                                     // unhide BEFORE text → alert announces (audit m3)
+  err.hidden = !msg;                                     // show it before the text goes in: then the alert is read
   err.textContent = msg || '';
   return el;
 }

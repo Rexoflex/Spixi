@@ -1,4 +1,4 @@
-/** The agent mark: the robot head that takes the place of the presence dot (avatar.js setAvatarBadge, agent.css). */
+/** The mark of an agent: the head of a robot in the place of the dot (setAvatarBadge in avatar.js, agent.css). */
 import { getStrings } from './strings-runtime.js';
 
 const AGENT_MARK_HEAD = 'M10.5 6V3.9A2.6 2.6 0 1 1 13.5 3.9V6H16A5 5 0 0 1 21 11V11.5H21.5A2.5 2.5 0 0 1 24 14V17A2.5 2.5 0 0 1 21.5 19.5H21A4.5 4.5 0 0 1 16.5 24H7.5A4.5 4.5 0 0 1 3 19.5H2.5A2.5 2.5 0 0 1 0 17V14A2.5 2.5 0 0 1 2.5 11.5H3V11A5 5 0 0 1 8 6Z';

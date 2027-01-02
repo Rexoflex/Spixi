@@ -3,6 +3,7 @@ using IXICore.Meta;
 using IXICore.Streaming;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
+using Spixi;
 using SPIXI.Meta;
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,23 @@ namespace SPIXI
     public static class UIHelpers
     {
         public static bool shouldRefreshContacts = false;
-        public static bool shouldRefreshTransactions = false;
+        /** A payment is new or has another state: the wallet rows go out again. Set AFTER the storage has the change. */
+        public static bool shouldRefreshTransactions
+        {
+            get => refreshTransactions;
+            set
+            {
+                refreshTransactions = value;
+                if (value)
+                {
+                    System.Threading.Interlocked.Increment(ref transactionChangeCount);
+                }
+            }
+        }
+        private static volatile bool refreshTransactions = false;
+        private static int transactionChangeCount = 0;
+        /** Goes up at each change, also after the wallet has cleared its flag: a page compares it with the number at its last read. */
+        public static int transactionChanges => System.Threading.Volatile.Read(ref transactionChangeCount);
         public static bool shouldRefreshApps = false;
         public static bool refreshAppRequests = true;
 
@@ -316,50 +333,38 @@ namespace SPIXI
             SpixiContentPage.dropSpareChat("reload");   // for the same reason
         }
 
-        /* A small change (a receipt, a reaction, "typing…") changes ONE row of the chats list. While the home page is on top, the row was pushed
-         * already (HomePage.updateChat makes it from the state of Core, and the page changes that one row), so no full refresh follows. When another
-         * page is on top nothing was pushed: then the flag makes the next tick with the home page on top refresh the list. */
         private static HomePage? liveHome()
         {
             Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
             return page as HomePage;
         }
 
-        /** The row push already happened through updateMessage / updateReactions → HomePage.updateChat: flag only when
-         *  it could not (HomePage not the live root). */
-        public static void flagChatsUnlessHomeLive()
-        {
-            try
-            {
-                if (liveHome() != null)
-                {
-                    return;
-                }
-            }
-            catch (Exception)
-            {
-                // a navigation stack changing under the read → the old answer (the flag)
-            }
-            shouldRefreshContacts = true;
-        }
+        /** The start or the end of "typing…" in a chat: its row goes out again. */
+        public static void refreshChatRowLive(Friend friend) => rowLive(friend, true, "refreshChatRowLive");
 
-        /** Re-push ONE chats row (typing start / end): a lone addChat when HomePage is the live root, else the flag. */
-        /** ⚠ NEVER THROWS: the typing END edge runs on a System.Threading.Timer callback, where an exception is unhandled
-         *  and ends the process. Any failure degrades to the flag (the old behaviour); the log line carries the TYPE only. */
-        public static void refreshChatRowLive(Friend friend) => rowLive(friend, true, "refreshChatRowLive");   // true = a start or an end of "typing…"
-
-        /** Pushes ONE row of the chats list again for a change that is not "typing…" (the unread count at the open of a chat): with the home page on
-         *  top that is the whole change, else the flag is set. refreshChatRow sets the flag in both cases. It never throws, as refreshChatRowLive. */
+        /** Any other change of ONE chat (a message, a receipt, a reaction, its unread count): its row goes out again. */
         public static void pushChatRowLive(Friend friend) => rowLive(friend, false, "pushChatRowLive");
 
+        /* THE rule of the chats list. A change of one chat is one push of its row: HomePage.updateChat makes the row from the state of Core, and
+         * nothing else is sent. When the home page does not take the row (ChatRowRule.isDone), the flag is set instead, and the next tick of the
+         * home page sends the whole list. A change of the directory or of many rows sets the flag itself.
+         * The push is made off the main thread, always: one from the main thread runs at once, before the rows that other threads have posted, and an
+         * older row would then stand on the page. From here the order of the pushes is the order of the lock in updateChat.
+         * ⚠ It never throws: the end of "typing…" comes on a timer, where an exception ends the process, and the other calls come from the message
+         * loop of Core. The log line names the type only. */
         private static void rowLive(Friend friend, bool typingEdge, string caller)
         {
+            if (MainThread.IsMainThread)
+            {
+                System.Threading.Tasks.Task.Run(() => rowLive(friend, typingEdge, caller));
+                return;
+            }
             try
             {
                 HomePage? home = liveHome();
-                if (home != null)
+                bool taken = home != null && home.updateChat(friend, typingEdge);
+                if (ChatRowRule.isDone(home != null, taken, typingEdge, App.isInForeground))
                 {
-                    home.updateChat(friend, typingEdge);
                     return;
                 }
             }
@@ -373,21 +378,13 @@ namespace SPIXI
         public static void updateMessage(Friend friend, int channel, FriendMessage msg)
         {
             Utils.getChatPage(friend)?.updateMessage(msg, channel);
-            Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
-            if (page != null && page is HomePage)
-            {
-                ((HomePage)page).updateChat(friend);
-            }
+            pushChatRowLive(friend);
         }
 
         public static void insertMessage(Friend friend, int channel, FriendMessage msg)
         {
             Utils.getChatPage(friend)?.insertMessage(msg, channel);
-            Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
-            if (page != null && page is HomePage)
-            {
-                ((HomePage)page).updateChat(friend);
-            }
+            pushChatRowLive(friend);
         }
 
         /* The page's part of a delete that comes over the NETWORK (StreamProcessor, msgDelete): one of a contact or of a group member, and in a bot
@@ -405,27 +402,19 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// Pushes one row of the chats list again, from the last message that Core has NOW, when the home page is on top (a chat in an overlay leaves
-        /// it there), and always sets the flag too: the next tick then refreshes the list.
+        /// After a delete and after the answer to a payment request: pushes the row of the chat, from the last message that Core has NOW, and always
+        /// sets the flag too. A chat can have no message left, and then its row goes: only the whole list takes a row away.
         /// </summary>
         public static void refreshChatRow(Friend friend)
         {
-            Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
-            if (page != null && page is HomePage)
-            {
-                ((HomePage)page).updateChat(friend);
-            }
+            pushChatRowLive(friend);
             shouldRefreshContacts = true;
         }
 
         public static void updateReactions(Friend friend, int channel, byte[] msgId)
         {
             Utils.getChatPage(friend)?.updateReactions(msgId, channel);
-            Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
-            if (page != null && page is HomePage)
-            {
-                ((HomePage)page).updateChat(friend);
-            }
+            pushChatRowLive(friend);
         }
 
         /* The excerpt of a reaction in the chats list. `reaction` is text from a contact and has no limit of its own: it is cut to REACTION_MAX units
@@ -445,11 +434,7 @@ namespace SPIXI
                 }
                 bounded = bounded.Substring(0, cut);
             }
-            Page? page = Application.Current?.MainPage?.Navigation?.NavigationStack?.LastOrDefault();
-            if (page != null && page is HomePage)
-            {
-                ((HomePage)page).updateChatReaction(friend, reactor_address, bounded);
-            }
+            liveHome()?.updateChatReaction(friend, reactor_address, bounded);
         }
 
         public static void updateGroupChatNicks(Friend friend, Address realSenderAddress, string nick)

@@ -11,6 +11,7 @@ using SPIXI.Meta;
 using SPIXI.VoIP;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Web;
 
 namespace SPIXI
@@ -72,6 +73,11 @@ namespace SPIXI
         // 'chat'); only the contacts directory keeps "Contact details" and the Message action.
         private bool chatContext = false;
         private bool isGroup = false; private string agentPushed = AgentChatRules.InfoUnsent; private bool threadsTold = false;   // the last setAgentChat and setThreads of this document
+        /* What this document has: updateScreen looks at each value at each tick and sends it only when it differs. onLoad empties it: a reload makes a
+         * new document. `ticked` = the tick has pushed from its own thread since the last look from the main thread. */
+        private readonly SentValues pageHas = new SentValues();
+        private bool ticked = false;
+        private const long LastSeenAgainMs = 31000;   // the page makes "last seen … ago" at a push, and at most one time in 30 s
         // The overlay state of the shell (it tells it with ixian:cdoverlay). Volatile: the navigation thread writes, the
         // back path reads.
         public volatile bool shellOverlayOpen = false;
@@ -239,6 +245,7 @@ namespace SPIXI
                     SNotificationPrefs.isContactMuted(friend.walletAddress.ToString()) ? "0" : "1");
             }
 
+            lock (pageHas) { pageHas.clear(); }   // a new document; here, AFTER setAddress: the page reads the name against the address
             updateScreen();
         }
 
@@ -851,6 +858,8 @@ namespace SPIXI
             string[] split = current_url.Split(new string[] { "ixian:userdefinednick:" }, StringSplitOptions.None);
             string nick = split[1];
             friend.setUserDefinedNick(nick);
+            UIHelpers.shouldRefreshContacts = true;   // the name stands in the directory, in this chat's row and in the rows of the groups
+            lock (pageHas) { pageHas.forget("name"); }   // the page waits for the name, also when it is the same one
         }
 
         /* The work of ixian:removecontact (after the native confirm, when the switch asks for one). */
@@ -1114,9 +1123,16 @@ namespace SPIXI
             }
         }
 
+        /* The payments between this contact and me. They are read only when a payment changed since the last look (UIHelpers.transactionChanges), and
+         * they go out only when a row differs from what the document has. The caller holds the lock of `pageHas`. */
         public void loadTransactions()
         {
-            Utils.sendUiCommand(this, "clearRecentActivity");
+            string changes = UIHelpers.transactionChanges + SpixiLocalization._SL("global-sent");   // taken BEFORE the read: a payment that comes meanwhile is read at the next tick. With a word of the rows: they follow the language
+            if (pageHas.holds("payments read", changes))
+            {
+                return;
+            }
+            List<string[]> rows = new List<string[]>();
             foreach (var activity in Node.activityStorage.getActivitiesByAddress(friend.walletAddress, null, null, 0, true))
             {
                 Transaction transaction = Node.activityStorage.getActivityById(activity.id, null, true).transaction;
@@ -1146,8 +1162,17 @@ namespace SPIXI
 
                 IxiNumber amount = outgoing ? PaymentAmounts.sentTo(transaction, friend.walletAddress) : PaymentAmounts.of(transaction, false).amount;
 
-                Utils.sendUiCommand(this, "addPaymentActivity", transaction.getTxIdString(), tx_type, time, amount.ToString(), confirmed, outgoing ? "out" : "in");
+                rows.Add(new[] { transaction.getTxIdString(), tx_type, time, amount.ToString(), confirmed, outgoing ? "out" : "in" });
             }
+            if (pageHas.changed("payments", string.Join("\n", rows.Select(row => string.Join("\t", row)))))
+            {
+                Utils.sendUiCommand(this, "clearRecentActivity");
+                foreach (string[] row in rows)
+                {
+                    Utils.sendUiCommand(this, "addPaymentActivity", row);
+                }
+            }
+            pageHas.note("payments read", changes);
         }
 
         /* One picker at a time: a second tap while the picker (or the send) runs does nothing. */
@@ -1251,8 +1276,7 @@ namespace SPIXI
                 {
                     try
                     {
-                        string avatar = IxianHandler.localStorage.getAvatarPath(groupAddress.ToString(), false) ?? "";
-                        Utils.sendUiCommand(this, "setAvatar", Utils.imageToDataUri(avatar));
+                        updateScreen();
                         Utils.getChatPage(group)?.pushHeaderAvatar();
                         UIHelpers.shouldRefreshContacts = true;
                     }
@@ -1272,21 +1296,44 @@ namespace SPIXI
             }
         }
 
-        // Executed every second
+        // Each UI tick (two seconds), on a pool thread; and from onLoad.
         public override void updateScreen()
         {
-            Utils.sendUiCommand(this, "setNickname", friend.nickname); SAgentChat.push(this, friend, ref agentPushed); if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");
+            SAgentChat.push(this, friend, ref agentPushed); if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");
 
-            string avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString(), false);
-            if (avatar == null)
+            lock (pageHas)
             {
-                avatar = "";
+                try
+                {
+                    pushChanges();
+                }
+                finally
+                {
+                    /* A push from the main thread runs at once, before the ones that the tick has posted: an older value of the tick can then be the
+                     * last one on the page. So after such a look the memory is empty, and the next tick sends each value one more time. */
+                    if (!MainThread.IsMainThread)
+                    {
+                        ticked = true;
+                    }
+                    else if (ticked)
+                    {
+                        ticked = false;
+                        pageHas.clear();
+                    }
+                }
             }
-            avatar = Utils.imageToDataUri(avatar);
+        }
 
-            Utils.sendUiCommand(this, "setAvatar", avatar);
+        // The caller holds the lock of `pageHas`.
+        private void pushChanges()
+        {
+            if (pageHas.changed("name", friend.nickname))
+            {
+                Utils.sendUiCommand(this, "setNickname", friend.nickname);
+            }
+            pushPhoto();
 
-            // A group or bot room has no presence line and no payment list: the tick refreshes only the name and the picture.
+            // A group or bot room has no presence line and no payment list: the tick looks at the name and the picture only.
             if (isGroup)
             {
                 return;
@@ -1298,14 +1345,40 @@ namespace SPIXI
              * online ("0" = not known: nothing is shown). */
             if (PresenceDisplay.shownOnline(friend))
             {
-                Utils.sendUiCommand(this, "showIndicator", "true", "0");
+                if (pageHas.changed("presence", "online"))
+                {
+                    Utils.sendUiCommand(this, "showIndicator", "true", "0");
+                }
             }
             else
             {
-                Utils.sendUiCommand(this, "showIndicator", "false", PresenceDisplay.lastSeenArg(friend));
+                long minute = PresenceDisplay.lastSeenEpoch(friend) / 60;   // by the minute: the second comes from two clocks and can jump by one at each tick
+                if (minute == 0 ? pageHas.changed("presence", "not known") : pageHas.due("presence", "seen " + minute, LastSeenAgainMs, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
+                {
+                    Utils.sendUiCommand(this, "showIndicator", "false", PresenceDisplay.lastSeenArg(friend));
+                }
             }
 
             loadTransactions();
+        }
+
+        /* The picture at full size, when the file is another one than the document has: its path, its time and its length decide, and only then it is read. A
+         * read that failed gives the path back (Utils.imageToDataUri): that one is not remembered, so the next tick tries again. */
+        private void pushPhoto()
+        {
+            string avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString(), false, false) ?? "";
+            System.IO.FileInfo? file = avatar == "" ? null : new System.IO.FileInfo(avatar);
+            string photo = file?.Exists == true ? avatar + "?" + file.LastWriteTimeUtc.Ticks + "?" + file.Length : "";
+            if (pageHas.holds("photo", photo))
+            {
+                return;
+            }
+            avatar = photo == "" ? "" : Utils.imageToDataUri(avatar);
+            Utils.sendUiCommand(this, "setAvatar", avatar);
+            if (avatar == "" || avatar.StartsWith("data:", StringComparison.Ordinal))
+            {
+                pageHas.note("photo", photo);
+            }
         }
 
         protected override bool OnBackButtonPressed()

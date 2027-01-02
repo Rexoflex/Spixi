@@ -12,6 +12,7 @@
  *     (the hint keys live in that file).
  *   SHints: only SLocalOnlyStore (never Preferences, never a WebView key), keys prefixed `hints.`.
  * Deliberate breaks: see the S11 A report. */
+import { EDITION, editionConsts } from '../lib/app-edition.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, join, stripCode } = h;
   const rd = (p) => stripCode(readFileSync(join(root, p), 'utf8'));
@@ -42,7 +43,7 @@ export default async function (h) {
   r.noOpenLinkOnHome = !/"ixian:openLink:"/.test(HP);
   const uh = branch(HP, 'current_url.Equals("ixian:updateHelp", StringComparison.Ordinal)');
   r.updateHelpOnlyTheGate = /^\{\s*Utils\.openExternal\(Config\.updateHelpUrl\);\s*\}$/.test(uh);
-  r.urlIsAConfigConstant = /public static readonly string updateHelpUrl = "https:\/\/www\.spixi\.io\/download\.html";/.test(rd('Spixi/Meta/Config.cs'));
+  r.urlIsAConfigConstant = /public static readonly string updateHelpUrl = AppEdition\.UpdateHelpPage;/.test(rd('Spixi/Meta/Config.cs')) && editionConsts(rd(EDITION), []).UpdateHelpPage === 'https://www.spixi.io/download.html';
   const homeShell = stripCode(readFileSync(join(root, 'src/shells/home.html'), 'utf8'));
   r.shellSendsTheBareVerb = /onHowTo: \(\) => bridge\.send\('ixian:updateHelp'\),/.test(homeShell)
     && !/ixian:openLink:/.test(homeShell) && !/spixi\.io\/download/.test(homeShell);

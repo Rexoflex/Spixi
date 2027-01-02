@@ -82,17 +82,20 @@ img, svg { display: block; max-width: 100%; }
   font-display: swap;
 }
 
-/* Typography roles (weights per Figma "typography" composites) */
+/* No tag brings a bold of its own. */
+h1, h2, h3, h4, h5, h6, b, strong, th { font-weight: var(--font-weight-medium); }
+
+/* Typography roles */
 .t-heading-md, .t-heading-sm, .t-heading-xs {
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   margin: 0;
 }
 .t-heading-md { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); letter-spacing: var(--tracking-heading-md); }
 .t-heading-sm { font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); }
 .t-heading-xs { font-size: var(--font-size-heading-xs); line-height: var(--line-height-heading-xs); letter-spacing: var(--tracking-heading-xs); }
 
-.t-label-md { font-weight: var(--font-weight-semibold); }
+.t-label-md { font-weight: var(--font-weight-medium); }
 .t-label-md { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); letter-spacing: var(--tracking-label-md); }
 
 .t-body-sm { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); letter-spacing: var(--tracking-body-sm); }

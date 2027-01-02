@@ -22,7 +22,7 @@ namespace Spixi;
 
 /* The launcher icon is the pair that the build makes from MauiIcon in Spixi.csproj (@mipmap/appicon, @mipmap/appicon_round), so one SVG source
  * gives the icon of each platform. Do not commit a launcher icon set beside it: the build shows only one of the two, and nothing says which. */
-[Activity(Label = "Spixi",
+[Activity(Label = SPIXI.Meta.AppEdition.Name,   // the name under the icon: a launcher shows the label of the activity
     Icon = "@mipmap/appicon",
     RoundIcon = "@mipmap/appicon_round",
     Theme = "@style/MainTheme",

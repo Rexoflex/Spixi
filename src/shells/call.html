@@ -2,77 +2,54 @@
 <html lang="en" data-bleed-top data-device-bg="own">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Call</title>
 <style>
-  /* ★ #1074: the call surface is DARK in both themes — = --call-ground, CallPage.callGround and
-     surfaceColorStringFor("call.html"), so the pre-paint frame never flashes light. */
+  /* A call is dark in both themes. The value is that of --call-ground and of the ground in C# (CallPage.callGround). */
   html, html[data-theme="dark"] { background: #14161c; }
-  /* ★ #1080 F8/F9: DESKTOP is see-through — the stage and the WebView are transparent (CallPage.stageGround,
-     surfaceColorStringFor), so the ring's scrim dims the app behind it and the card rounds itself. The
-     data-desktop flag is set by the script above, before this rule is parsed. */
+  /* On desktop the page is see-through: the ring darkens the app behind it, and the card draws its own corners. The
+     flag is set above, before this rule is read. */
   html[data-desktop], html[data-desktop][data-theme="dark"] { background: transparent; }
-  /* ★★ B4/B5 (office walk #1084): data-device-bg="own" on <html> opts this shell out of the build's device
-     ground (scripts/lib/inline.mjs DEVICE_CSS), whose `background: var(--surface-screen) !important` beat both
-     rules above — the desktop ring dimmed a solid light page, the call card sat on a square, and the phone's
-     first frame could paint the light surface under a dark call. This document owns its ground. */
+  /* data-device-bg="own" on <html>: the build puts no ground of its own into this page (scripts/lib/inline.mjs),
+     because that one would win over both rules above. */
 </style>
 <link rel="preload" href="../assets/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../styles/tokens.css">
 <link rel="stylesheet" href="../styles/base.css">
 <link rel="stylesheet" href="../styles/components/button.css">
 <link rel="stylesheet" href="../styles/components/avatar.css">
-<link rel="stylesheet" href="../styles/components/overlay.css"><!-- c-callin rides the overlay stack -->
+<link rel="stylesheet" href="../styles/components/overlay.css"><!-- for the ring -->
 <link rel="stylesheet" href="../styles/components/call-screen.css">
 <link rel="stylesheet" href="../styles/components/call-overlay.css">
 <link rel="stylesheet" href="../styles/components/callbar.css">
 <style>
-  /* Q4-③ (#270): THE native call surface — loaded ONLY by CallPage, the one
-     C#-presented cover that replaced the per-pane call-ui broadcasts (Damir F5:
-     N rings/N bars on desktop, roster-less identities). The modes are below (#1074).
-     Identity (nick + avatar data-URI, X1) is pushed by C# — always right.
-     SECURITY: this page emits intent only — the global call verbs
-     (ixian:appAccept/appReject/hangUp) and, since #1074, the CallPage-only control
-     verbs (callExpand/callMinimise/callMute/callSpeaker/callSilence/callDeclineMsg).
-     C# owns the call. */
+  /* The one page for calls; only CallPage loads it, and C# shows it over all panes. Name and photo come from C#. ⚠ This
+     page only sends wishes, and C# has the call. */
   html, body { margin: 0; height: 100%; background: var(--call-ground); }
-  :root[data-desktop], :root[data-desktop] body { background: transparent; }   /* ★ #1080 F8/F9: see the head note */
+  :root[data-desktop], :root[data-desktop] body { background: transparent; }   /* see-through, as above */
   body { overflow: hidden; }
-  /* ★ #1074 — three modes, one document (CallPage.setMode):
-       ring — full-window; c-callin renders over the call ground.
-       full — full-window; c-callscreen, the expanded in-call view.
-       bar  — the minimised CARD: the native stage is a rounded Border BELOW the app's top
-              bar (CallPage.applyStageLayout) and --call-card-h tall, so the card fills
-              this viewport edge to edge — no radius, shadow or inset here (the native
-              Border clips + shadows it), and NO safe-top padding (the card sits under the
-              top bar, not under the status bar). */
+  /* Three forms in one page (CallPage.setMode): ring = an incoming call in the whole window; full = the call in the
+     whole window; bar = the small card below the top bar of the app, --call-card-h high. There C# cuts the corners and
+     draws the shadow on a phone, so the card fills the page, without an inset at the top. */
   :root { --call-card-h: 64px; }
-  /* #46 r2 MINOR-6: the card exists only in bar mode — a card still fading out after a
-     bar → full or bar → ring swap must not float over the new view (or take its taps). */
+  /* the card only in its own form: while it fades out it must not lie over the next one or take its taps */
   body:not([data-mode="bar"]) .c-callbar { display: none; }
-  /* ★ #1166 lever 9 (#1165 (6), the #1123 (4) mechanism): the card is laid out FROM THE TOP at its own height
-     (--call-card-h = CallPage.cardHeightDip), not as 100% of the viewport. The native stage is already 64 dip when the
-     shell is asked to paint, but the WebView's viewport reaches 64 px ~200 ms later (the resize, [CALLPAINT] via=resize
-     212–223 ms). Laid out from the top, the card is right at ANY viewport height — the top 64 px the stage shows are
-     the card — so awaitPaint's bar test passes at once (fits(), below). At the settled size the box is identical. */
+  /* The card stands at the top with a height of its own and not with that of the page: C# has the small size at once,
+     the page gets it a moment later, and the card is right in both. --call-card-h is CallPage.cardHeightDip. */
   body[data-mode="bar"] .c-callbar,
   :root[data-desktop] body[data-mode="bar"] .c-callbar {
     top: 0; left: 0; right: 0; bottom: auto;
@@ -82,40 +59,31 @@
     box-shadow: none;
     transform: none;
   }
-  /* ★ #1080 F9 (walk C.11, Damir ⑦: "desktop call card sharp corners"): on desktop the native stage is
-     the card PLUS --call-card-pad on every side (CallPage.cardShadowPadDip — keep the two equal), and
-     transparent — so the card draws its OWN 16px corners and shadow here. WebView2 is a composition
-     visual a MAUI Border cannot clip, which is why the native rounding never reached it. */
-  :root[data-desktop] { --call-card-pad: 8px; }   /* (#46 r1) 12 → 8: the pad is click-through-dead window area around the card */
+  /* The shadow of the card stands inside the page. On the Mac C# leaves --call-card-pad free on every side for it
+     (CallPage.cardShadowPadDip). ⚠ Keep the two equal. On Windows both are 0, see below. */
+  :root[data-desktop] { --call-card-pad: 8px; }   /* small, because nothing can be clicked in it */
   :root[data-desktop] body[data-mode="bar"] .c-callbar {
     top: var(--call-card-pad); left: var(--call-card-pad); right: var(--call-card-pad); bottom: auto;
-    height: var(--call-card-h);   /* ★ #1166 lever 9: from the top (stage = card + 2 × pad, CallPage.applyStageLayout) */
+    height: var(--call-card-h);   /* from the top, as above */
     border-radius: var(--radius-16, 16px);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);    /* sanctioned: the card's own shadow, fitted inside the 8px pad (the native Border shadow it replaces: black 0.28) */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);    /* sanctioned: the shadow of the card, small enough for the space around it */
   }
-  /* ★ #1087 (Damir, Android dark: the minimised card did not stand off the dark UI): in DARK the card carries the
-     glass edge — a hairline + a top highlight (tokens --call-card-edge / --call-card-highlight). Drawn INSIDE the
-     card (inset), so the phone's native Border clip (16px) and the desktop card both keep it; the card rounds itself
-     to the same 16px so the line follows the corner. The desktop rule keeps its outer shadow beside it. */
+  /* In the dark theme the card has a thin line and a light upper edge, so that it can be told from the page. Drawn
+     inside the card, where no corner cuts it off. */
   :root[data-theme="dark"] body[data-mode="bar"] .c-callbar {
     border-radius: var(--radius-16, 16px);
     box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight);
   }
-  :root[data-theme="dark"] body[data-mode="bar"] .c-callbar__main { margin-block: 1px; }   /* #46 r1 N2: the hover/press wash stays inside the edge */
+  :root[data-theme="dark"] body[data-mode="bar"] .c-callbar__main { margin-block: 1px; }   /* the colour under the pointer stays inside that line */
   :root[data-theme="dark"][data-desktop] body[data-mode="bar"] .c-callbar {
-    box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight), 0 2px 6px rgba(0, 0, 0, 0.28);   /* sanctioned: = the desktop card shadow above */
+    box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight), 0 2px 6px rgba(0, 0, 0, 0.28);   /* sanctioned: the shadow of the card on desktop, as above */
   }
-  /* ★ #1080 F9 (Damir ⑦: "a blue focus ring shows on the left"): after a POINTER swap (Minimise / the
-     card / Accept) the new view takes focus for keyboard and screen-reader users (r4 MINOR-2) — and
-     Chromium paints a programmatic focus with no prior focused element as :focus-visible. A pointer
-     swap marks the target data-noring; the ring comes back on the first key press (renderCall). */
+  /* After a click the next view gets the focus, for the keyboard and for a screen reader, and the browser would draw a
+     ring there. data-noring takes it away until the first key (renderCall). */
   [data-noring]:focus-visible { outline: none; }
-  /* ★★ B4/B5 (#1093) WINDOWS: WinUI 3's WebView2 cannot be see-through (CallPage.winScrim note), so on Windows
-     this WebView is only ever the CARD — CallPage draws the scrim natively and sizes the WebView to the card
-     (width fixed there, height from ixian:callCardH below). Here: no in-page scrim, the card fills the width and
-     sits at the top (its natural height is what gets reported), no outer shadow (it would be cut at the WebView
-     edge), no transparent pad around the minimised card. The rounded corners stay: the WebView2 ground behind
-     them is the colour around the card (CallPage.webViewDefaultGround). The Mac keeps the see-through page. */
+  /* On Windows the WebView cannot be see-through. So it is only as large as the card: C# darkens the app itself and
+     takes the height from ixian:callCardH. Here that means: nothing darkened, the card over the whole width and at the
+     top, no shadow and no space around it. The Mac has the see-through page. */
   :root[data-platform="windows"][data-desktop] { --call-card-pad: 0px; }
   :root[data-platform="windows"][data-desktop] body[data-mode="bar"] .c-callbar { box-shadow: none; }
   :root[data-platform="windows"][data-theme="dark"][data-desktop] body[data-mode="bar"] .c-callbar {
@@ -126,23 +94,19 @@
     background: transparent;
     justify-content: flex-start;
     align-items: stretch;
-    overflow-y: auto;   /* (#46 r1 MAJOR-4) a short window clamps the card (CallPage) — Accept / End stay reachable */
+    overflow-y: auto;   /* in a low window the card is cut, so it scrolls: the buttons must be reachable */
   }
-  /* (#46 r1 MINOR-2) the in-page overlay scrim under the ring would darken the card's corners over the native scrim */
+  /* no second darkening over that of C#, which would show in the corners */
   :root[data-platform="windows"][data-desktop] .c-scrim { background: transparent; }
-  /* ★ #1094 (walk #1093 B6w, Damir: "the background behind both cards on Windows, squared"): the WebView2 box is square
-     and opaque, so the ground in the round corners can only be a guess of what is behind it — and the guess showed
-     (the dimmed app, the chat canvas). Damir's pick: a SMALL radius on Windows, 4px, so the guessed wedge is tiny. */
+  /* On Windows the corners cannot show what is behind them, so they are small. */
   :root[data-platform="windows"][data-desktop] .c-callin__card,
   :root[data-platform="windows"][data-desktop] .c-callscreen__card,
   :root[data-platform="windows"][data-desktop] body[data-mode="bar"] .c-callbar { border-radius: 4px; }
-  /* a clamped full card still scrolls: a quiet themed bar, not the white classic one (walk B4b) */
+  /* a thin scroll bar in the colours of the card */
   :root[data-platform="windows"][data-desktop] .c-callin,
   :root[data-platform="windows"][data-desktop] .c-callscreen { scrollbar-width: thin; scrollbar-color: var(--call-btn-pressed) transparent; }
-  /* ★ #1094 (walk #1093 B4b, Damir: "small window shows a weird card, should be responsive"): a SHORT window (CallPage
-     sets data-call-compact below 520 dip) gets a compact, wide ring — identity left, Decline / Accept right, the quiet
-     row under them. No scroll. The pulse rings step out.
-     ★ #1101 0b(d) (Damir): the e2e chip is BACK — a first row, start-aligned over the identity (it was hidden by #1094). */
+  /* A low window on Windows (C#: setCallCompact): a wide and low ring, with the name on the left, the buttons on the
+     right, and the quiet row below. No scrolling and no moving rings. */
   :root[data-call-compact] .c-callin__card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -167,7 +131,7 @@
   :root[data-call-compact] .c-callin__avatar { grid-area: av; margin: 0; }
   :root[data-call-compact] .c-callin__avatar::before,
   :root[data-call-compact] .c-callin__avatar::after { display: none; }
-  :root[data-call-compact] .c-callin__avatar .c-avatar { width: 48px !important; height: 48px !important; }   /* sanctioned: createAvatar sizes itself inline (112) */
+  :root[data-call-compact] .c-callin__avatar .c-avatar { width: 48px !important; height: 48px !important; }   /* sanctioned: createAvatar writes its size on the element */
   :root[data-call-compact] .c-callin__avatar .c-avatar__initials { font-size: 18px; }
   :root[data-call-compact] .c-callin__name {
     grid-area: name;
@@ -185,10 +149,9 @@
   :root[data-call-compact] .c-callin__circle svg { width: 22px; height: 22px; }
   :root[data-call-compact] .c-callin__label { display: none; }
   :root[data-call-compact] .c-callin__quick { grid-area: quick; order: 0; margin: 0; }
-  /* (#46 r1) the pills keep the 44px target (#990). While the decline sheet is open the card fills the (grown) WebView,
-     so no ground strip shows under a compact card — its height report is then the viewport itself, a fixed point. */
+  /* While the sheet to decline with a message is open, the card fills the page, so that no ground shows below it. */
   :root[data-platform="windows"][data-desktop] .c-callin[data-sheet] .c-callin__card { min-height: 100%; }
-  /* (#46 r2 NIT) the sheet's 76% cap made it scroll inside a card-sized WebView that already has room for it */
+  /* the page has room for that sheet, so it must not scroll */
   :root[data-platform="windows"][data-desktop] .c-declinemsg-sheet { max-height: calc(100% - 48px); }
   :root[data-platform="windows"][data-desktop] .c-callin__card,
   :root[data-platform="windows"][data-desktop] .c-callscreen__card {
@@ -201,38 +164,18 @@
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>
-<!-- A4: C#-substituted locale carrier — the dictionary follows the Settings pick;
-     ?lang= still overrides (demos/tests); un-substituted → en-us fallback. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
 <script src="../demo/spixi.iife.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production CALL shell — the one native call surface (CallPage, Q4-③/#270).
-   *
-   * Contract (CallPage.xaml.cs):
-   *   C#→JS  setCallUi(kind, name, avatar, text, startedSecs, sessionId, address)
-   *          kind ∈ 'ring' | 'dialing' | 'incall'. Re-pushed on EVERY state
-   *          change and re-asserted after ixian:onload (the shell holds no
-   *          state C# can't replay). avatar = data URI (X1) or a sentinel path
-   *          (→ gradient fallback). startedSecs = unix SECONDS, 0 ⇒ no timer.
-   *   JS→C#  ixian:appAccept:<addr>:<sid> · ixian:appReject:<addr>:<sid> ·
-   *          ixian:hangUp:<sid> — the existing global verbs (onNavigatingGlobal;
-   *          VoIPManager routes them; ★ mini-apps still can't reach any of this —
-   *          acceptsCallPushes gates are untouched).
-   *   ★ #1074 (call premium):
-   *   C#→JS  setCallCaps(mute, speaker, silence, declineMsg) — "1"/"0" per platform;
-   *          a control renders only when its cap is on (no dead buttons).
-   *          setCallAudio(muted, speaker, silenced, expanded, ringGen) — C#'s echo; pushed
-   *          BEFORE setCallUi so the kind renders with current state.
-   *   JS→C#  (CallPage-local, never global — mini-apps and other shells cannot send them)
-   *          ixian:callExpand · ixian:callMinimise · ixian:callMute:<0|1>:<sid> ·
-   *          ixian:callSpeaker:<0|1>:<sid> · ixian:callSilence:<sid> ·
-   *          ixian:callDeclineMsg:<sid>:<base64url UTF-8>
-   *   Dismissal is NATIVE: C# tears the surface down on accept-elsewhere /
-   *   decline / remote hang-up / the #265 ring timeout — this shell never
-   *   self-dismisses (no local verb exists; a hidden-but-ringing call would lie).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* C# pushes setCallCaps (what this platform can do), setCallAudio (how the buttons stand) and setCallUi(kind, name,
+     photo, text, start in seconds, session, address) with kind = 'ring', 'dialing' or 'incall'; after each change, and
+     all again after ixian:onload.
+     The page answers with ixian:appAccept, appReject and hangUp, and with ixian:callExpand, callMinimise, callMute,
+     callSpeaker, callSilence and callDeclineMsg, which C# takes from CallPage only.
+     ⚠ The page never closes by itself: only C# ends it, otherwise a call could ring or run without being seen. */
   const {
     showIncomingCall, hideIncomingCall, updateIncomingCall,
     showCallBar, hideCallBar,
@@ -246,61 +189,55 @@
   const bridge = createNativeBridge();
   installExecuteUiCommand();
 
-  // A photo is a data:image URI (X1). A sentinel or a path can't resolve in this self-contained shell, and a remote
-  // address would tell its host that this call rings → gradient.
+  // ⚠ A photo is only a picture inside the push (data:image…). With an address on the internet its server would learn
+  // that this call rings. Everything else gives the coloured circle.
   const resolveAvatar = (v) => safeImageSrc(v) || null;
 
-  /* ★ #1074: what THIS platform can do (setCallCaps) and C#'s echo of the live controls
-   * (setCallAudio). Every cap defaults OFF — a control renders only after C# says its verb
-   * is wired here (no dead buttons, #256/#264). */
+  /* What this platform can do, and how C# says the buttons stand. Everything is off until C# has said otherwise, so
+     there is never a button that does nothing. */
   const caps = { mute: false, speaker: false, silence: false, declineMsg: false };
   const audio = { muted: false, speaker: false, silenced: false, expanded: false, ringGen: 0 };
-  let last = null;          // the last setCallUi payload — re-rendered when caps/audio change
+  let last = null;          // the last setCallUi, to draw again after one of the two others
 
-  let ringEl = null;        // live c-callin (singleton)
+  let ringEl = null;        // the ring on the screen, one at most
   let ringSession = '';
-  let barSession = '';      // hang-up target while the call UI is up
-  const hungUp = new Set(); // sessions this surface already hung up (one-shot per call)
-  /* ★ #1074 (#46 r1 MAJOR-1/2): sessions whose ring the USER already answered here —
-   * Accept, Decline or Decline-with-message. call-overlay.js dismisses its own ring on
-   * those, and C#'s next push can still say "ring" for a moment (the silence echo, the
-   * setCallAudio that precedes every setCallUi). A ring for an acted session is NEVER
-   * rebuilt: a second live ring over the in-call card could Decline the answered call. */
-  /* ★ #46 r2 MAJOR-1: keyed sid → the ring GENERATION at the tap. C# bumps the generation
-   * (VoIPManager.currentCallRingGen, 5th setCallAudio arg) only when an Accept is REFUSED
-   * (no mic permission) and the ring must come back — the one case a latched ring rebuilds. */
+  let barSession = '';      // the call that "End" ends
+  const hungUp = new Set(); // the calls that were ended here: once for each
+  /* The calls that the user has answered here, with the number of the ring at that time. C# can say "ring" once more
+     before it follows. ⚠ Such a ring is never drawn again: over the running call its "Decline" would end it. Only a
+     higher number brings it back, which C# gives when it could not accept (no permission for the microphone). */
   const actedRings = new Map();
-  let userSwapAt = 0;       // a tap on Minimise / the card / Accept (WebKit never focuses a tapped button — r3 NIT-3)
-  /* ★ #1080 F9: the last input kind, so a POINTER swap moves focus without painting a ring */
+  let userSwapAt = 0;       // the user has changed the view himself: on iOS a tapped button never has the focus
+  /* after a click the focus moves without a ring */
   let lastInput = '';
   document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
   document.addEventListener('keydown', (e) => {
-    /* (#46 r1) a modifier press, an IME composition or the Android 229 key is not keyboard navigation */
+    /* these keys alone are not the use of a keyboard */
     if (e.isComposing || e.keyCode === 229 || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
     lastInput = 'keyboard';
     for (const n of document.querySelectorAll('[data-noring]')) n.removeAttribute('data-noring');
   }, true);
-  let lastCallMode = '';   // 'full' | 'bar' — the call view on screen, for the focus hand-off
+  let lastCallMode = '';   // 'full' or 'bar': the view on the screen, for the focus
 
   function dropRing() {
     if (!ringEl) return;
     const el = ringEl;
     ringEl = null;
     ringSession = '';
-    hideIncomingCall(el);   // idempotent: a ring already dismissing is simply removed
+    hideIncomingCall(el);   // also right for a ring that is going already
   }
 
   function renderRing(name, avatar, text, sid, addr) {
     if (actedRings.has(sid)) {
-      if (audio.ringGen <= actedRings.get(sid)) {   // answered here — C# is moving on; never rebuild
+      if (audio.ringGen <= actedRings.get(sid)) {   // answered here: C# will follow, so never draw it again
         if (ringEl && ringSession === sid && !ringEl.isConnected) { ringEl = null; ringSession = ''; }
         return;
       }
-      actedRings.delete(sid);                        // C# re-rang it (a refused Accept) — show it again
+      actedRings.delete(sid);                        // C# lets it ring again
       if (ringEl && ringSession === sid) dropRing();
     }
     if (ringEl && ringSession === sid && ringEl.isConnected) {
-      updateIncomingCall(ringEl, { silenced: audio.silenced, strings });   // same ring — only the echo moves
+      updateIncomingCall(ringEl, { silenced: audio.silenced, strings });   // the same ring: only its state changes
       return;
     }
     dropRing();
@@ -308,14 +245,13 @@
     const acted = (fn) => (...a) => { actedRings.set(sid, audio.ringGen); fn(...a); };
     ringEl = showIncomingCall({
       host: document.body,
-      ignore: false,       // Accept/Decline only — no local-dismiss verb exists (C# keeps ringing)
+      ignore: false,       // only Accept and Decline: there is no way to close the ring here alone
       caller: { name: name || '', address: addr || '', avatar: resolveAvatar(avatar) },
-      sub: text || '',     // C#-localized "Incoming call" line
-      // r4 MINOR-2: Accept's dismissal hands focus back to <body>; the first call view
-      // that follows counts as a user swap, so focus lands on it (keyboard/screen reader)
+      sub: text || '',     // the line "Incoming call" from C#
+      // the ring takes the focus with it, so the next view gets it
       onAccept: acted(() => { userSwapAt = Date.now(); bridge.send('ixian:appAccept:' + addr + ':' + sid); }),
       onDecline: acted(() => bridge.send('ixian:appReject:' + addr + ':' + sid)),
-      // ★ #1074: each quiet action only when its verb is wired on this platform
+      // a button only when C# can do it here
       onSilence: caps.silence ? () => bridge.send('ixian:callSilence:' + sid) : undefined,
       onDeclineMessage: caps.declineMsg
         ? acted((text) => bridge.send('ixian:callDeclineMsg:' + sid + ':' + utf8ToB64Url(text)))
@@ -327,36 +263,33 @@
 
   function hangUpOnce() {
     const target = barSession;
-    if (!target) return;                     // already ended — idempotent
+    if (!target) return;                     // ended already
     barSession = '';
     hungUp.add(target);
-    bridge.send('ixian:hangUp:' + target);   // C# tears the surface down
+    bridge.send('ixian:hangUp:' + target);   // C# closes the page
   }
 
   function renderCall(name, avatar, addr, startedSecs, sid, text, prevFocus) {
     dropRing();
-    // A re-assert must never re-arm a hang-up the user already made (review MINOR).
+    // a repeated push must not bring back a call that was ended here
     barSession = hungUp.has(sid) ? '' : sid;
     const t = Number(startedSecs) || 0;
-    const startedAt = t > 0 ? t * 1000 : null;   // 0 ⇒ dialing, no timer
+    const startedAt = t > 0 ? t * 1000 : null;   // 0 = no answer yet, so no time runs
     const common = {
       host: document.body,
       name: name || '', address: addr || '', avatar: resolveAvatar(avatar),
       startedAt,
       caps: { mute: caps.mute, speaker: caps.speaker },
       audio: { muted: audio.muted, speaker: audio.speaker },
-      /* ★ #1080 F12 (#46 r1): the shell's own copy moves with the optimistic flip, so a re-render
-         before C#'s echo cannot paint the old state back; no live session → false = no flip. */
+      /* The value here changes with the tap, so that a drawing before C#'s answer does not show the old one. Without a
+         call false: the button stays. */
       onMute: (on) => { if (!barSession) return false; audio.muted = !!on; bridge.send('ixian:callMute:' + (on ? '1' : '0') + ':' + barSession); return true; },
       onSpeaker: (on) => { if (!barSession) return false; audio.speaker = !!on; bridge.send('ixian:callSpeaker:' + (on ? '1' : '0') + ':' + barSession); return true; },
       onHangUp: hangUpOnce,
       strings,
     };
-    /* #46 r1 MINOR-9 · r2 NIT-11 · r3 NIT-3: when the view SWAPS and this document has
-     * focus, land focus in the new view if (a) the swap removed the control that held focus
-     * here (hardware back, a mode change), or (b) the user tapped Minimise / the card /
-     * Accept (WebKit never focuses a tapped button). Never otherwise: taking focus this
-     * WebView does not hold would pull it (and the keyboard) away from another pane. */
+    /* The next view gets the focus when this page has it and either the change took the element with the focus away, or
+       the user changed the view. ⚠ Never otherwise: this page would take the focus and the keyboard from another pane. */
     const hadFocus = document.hasFocus() && !!prevFocus && prevFocus !== document.body;
     const userSwap = userSwapAt > 0 && Date.now() - userSwapAt < 3000;
     let el;
@@ -365,7 +298,7 @@
       el = showCallScreen({ ...common, onMinimise: () => { userSwapAt = Date.now(); bridge.send('ixian:callMinimise'); } });
     } else {
       hideCallScreen(document.body);
-      // the card's identity region opens the full call screen (C#-owned expand)
+      // a tap on the name opens the large view
       el = showCallBar({ ...common, text: String(text || ''), onReturn: () => { userSwapAt = Date.now(); bridge.send('ixian:callExpand'); } });
     }
     const lostFocus = hadFocus && (!prevFocus.isConnected || (!el.contains(prevFocus) && !!prevFocus.closest('.c-callbar:not([data-open])')));
@@ -376,7 +309,7 @@
     if (el && swapped && document.hasFocus() && (lostFocus || userSwap)) {
       const target = el.querySelector(audio.expanded ? '.c-callscreen__min' : '.c-callbar__main');
       if (target && typeof target.focus === 'function') {
-        if (lastInput === 'pointer') target.setAttribute('data-noring', '');   // ★ #1080 F9
+        if (lastInput === 'pointer') target.setAttribute('data-noring', '');   // no ring after a click
         target.focus({ preventScroll: true });
       }
     }
@@ -393,19 +326,17 @@
       barSession = '';
       renderRing(name, avatar, text, sid, addr);
     } else if (kind === 'dialing' || kind === 'incall') {
-      const prevFocus = document.activeElement;   // read BEFORE the mode flips (the card's display rule)
+      const prevFocus = document.activeElement;   // before the form changes, because that hides the card
       document.body.dataset.mode = audio.expanded ? 'full' : 'bar';
       renderCall(name, avatar, addr, startedSecs, sid, text, prevFocus);
     }
-    // any other kind: leave the surface exactly as it is (an unknown kind used to
-    // fall into 'bar' mode and paint an empty opaque strip).
+    // any other kind changes nothing
   }
 
   const flag = (v) => String(v) === '1';
 
-  /* ★★ B4/B5 (#1093) — WINDOWS ONLY: report the card's natural height (dip = CSS px) so CallPage can size the
-   * card-only WebView (see the head note). Ring → the ring card, full → the call-screen card; an open
-   * decline-with-message dialog needs its own height + the dialog margin. The bar has a fixed height in C#. */
+  /* Windows only: tells C# how high the card is, and C# makes the WebView that high. The sheet to decline with a
+     message counts too. The small card has a fixed height in C#. */
   const winCards = document.documentElement.getAttribute('data-platform') === 'windows'
     && document.documentElement.hasAttribute('data-desktop');
   let lastCardH = 0;
@@ -414,22 +345,18 @@
     const sel = mode === 'ring' ? '.c-callin__card' : (mode === 'full' ? '.c-callscreen__card' : '');
     const card = sel ? document.querySelector(sel) : null;
     if (!card) return 0;
-    /* (#46 r1 MAJOR-3) offsetHeight = the LAYOUT height. getBoundingClientRect includes the entry transform
-       (the call-screen card mounts at scale(0.96)), and a transform fires no ResizeObserver — the card was sized
-       4% short for good. */
-    /* (#46 r2 MINOR-1) the COMPUTED height: transform-free like offsetHeight but fractional, so the ceil really
-       rounds up — an integer-rounded 451.4 left 0.4 px to overflow into a scrollbar at 125 / 150 % scaling. */
+    /* The height from the style and not getBoundingClientRect: that one includes the movement at the start, which no
+       observer reports. With its decimals, because a height that was rounded down gives a scroll bar. */
     const layoutH = (n) => parseFloat(getComputedStyle(n).height) || n.offsetHeight;
     let h = layoutH(card);
     const sheet = document.querySelector('.c-declinemsg-sheet');
-    /* ★ #1094 (#46 r1 MINOR-1): the sheet's NATURAL height (scrollHeight), not its capped box — the desktop sheet caps
-       itself at 76% of the viewport, so the capped height grew the card-sized WebView in ~8 visible steps. */
+    /* the whole height of the sheet and not its visible one, otherwise the page would grow in steps */
     if (sheet) h = Math.max(h, Math.max(layoutH(sheet), sheet.scrollHeight) + 48);
     return Math.ceil(h);
   }
   function reportCardH() {
     if (!winCards) return;
-    const h = Math.min(measureCardH(), 1600);   // (#46 r3 NIT) the C# bound — a value C# refuses would be waited for forever
+    const h = Math.min(measureCardH(), 1600);   // C# takes no more than this, and would wait for a larger one for ever
     if (h >= 120 && Math.abs(h - lastCardH) >= 1) {
       lastCardH = h;
       bridge.send('ixian:callCardH:' + h);
@@ -453,23 +380,19 @@
     new MutationObserver(scheduleCardH).observe(document.body, { childList: true, attributes: true, attributeFilter: ['data-mode'] });
   }
 
-  /* ★★ B6 (#1093): CallPage hid the stage for a mode swap, pushed the new view and gave the stage its new
-   * geometry; answer when this document has PAINTED at that geometry so it can fade back in (no black frame,
-   * no empty card slot). "At that geometry" = the viewport has the new mode's shape: the card is short, the
-   * full views are tall; on Windows the card-only WebView has the height reported above. Two frames after
-   * that, a frame at the new size has been produced. Never later than ~450 ms (C# has its own timeout too). */
+  /* C# hides the page for a change of the form and shows it again when this page has painted the new size
+     (ixian:callPainted): two frames after the window has the shape of the new form, and after 450 ms at the latest. */
   function awaitPaint(token, mode, maxH) {
     const t = String(token || '');
     if (!/^\d{1,18}$/.test(t)) return;
     const m = String(mode || '');
     if (winCards) reportCardH();
-    /* (#46 r2 MAJOR-2) Windows: C# clamps the card to the window (maxH, digits; 0 = no clamp), so the height to wait
-       for is EXACTLY min(card, maxH) — never "the first resize", which can still be the previous mode's card. */
+    /* Windows: C# can cut the height (maxH, 0 = not), so wait for exactly that one: the first change of size can still
+       be the old card. */
     const capN = /^\d{1,5}$/.test(String(maxH || '')) ? Number(maxH) : 0;
     const fits = () => {
       const h = window.innerHeight;
-      /* ★ #1166 lever 9: the card is laid out from the top at --call-card-h (the bar CSS above), so it paints right
-         before the viewport shrinks — no wait for the resize (was `h <= 120`: 212–223 ms, #1123 (4)). */
+      /* the card stands at the top with its own height, so there is nothing to wait for */
       if (m === 'bar') return h > 0;
       if (winCards) {
         if (lastCardH <= 0) return true;
@@ -480,10 +403,8 @@
     };
     let done = false;
     let timer = 0;
-    /* ★ G-9 [CALLPAINT] probe — TEMPORARY (#1115 A1: the bar reveal waits ≈240 ms although the native stage and
-       WebView heights settle in 9–16 ms). Where the wait sits inside this handshake: the viewport height when the ask
-       arrives, when `fits()` turned true (and after how many resize events, or the 450 ms timer), and when each of the
-       two frames ran. One console line (Android routes it to ixian.log as [WEBVIEW]); integers + fixed words only. */
+    /* For the log, one line with numbers only: the height at the question, when it was right and after how many
+       changes, and the two frames. */
     const p0 = performance.now();
     const pr = { h0: Math.round(window.innerHeight), resizes: 0, fit: -1, via: 'now', r1: -1, r2: -1 };
     const ms = () => Math.round(performance.now() - p0);
@@ -510,10 +431,9 @@
   }
 
   const handlers = {
-    /* ★ N71 (#421): the live re-theme push (theme-runtime.js). The call views are dark
-     * in both themes (#1074); the decline sheet still follows the app theme. */
+    /* C# sends the theme; the calls stay dark, the sheet to decline with a message follows it. */
     setTheme(name) { applyPushedTheme(name); },
-    /* the ONE state push — full current state, replayable (see contract above) */
+    /* the whole state in one push; it can be sent again at any time */
     setCallUi(kind, name, avatar, text, startedSecs, sessionId, address) {
       // without a real name the views show the short form of the address
       last = {
@@ -522,9 +442,8 @@
       };
       render();
     },
-    /* ★ #1074: platform caps — mute · speaker · silence · decline-with-message. Fixed per
-     * platform, so a change only happens at the first push; the views are rebuilt then,
-     * but an acted ring is never resurrected (renderRing). */
+    /* What this platform can do. It rarely changes after the first push. When it does, the views are made anew, but not
+       a ring that was answered. */
     setCallCaps(mute, speaker, silence, declineMsg) {
       const next = { mute: flag(mute), speaker: flag(speaker), silence: flag(silence), declineMsg: flag(declineMsg) };
       const changed = Object.keys(next).some((k) => next[k] !== caps[k]);
@@ -536,37 +455,33 @@
         render();
       }
     },
-    /* ★ #1074: C#'s echo of the live controls — the buttons show what C# did. It only
-     * UPDATES what is on screen (#46 r1 MAJOR-2: it used to re-render from the previous
-     * setCallUi, rebuilding a live ring after Accept). C# always follows it with setCallUi,
-     * which is the one push that creates views. */
+    /* How the buttons stand in C#. ⚠ It never makes a ring, only setCallUi does. In a call it draws the view again and
+       can exchange the card and the large view. */
     setCallAudio(muted, speaker, silenced, expanded, ringGen) {
       audio.muted = flag(muted);
       audio.speaker = flag(speaker);
       audio.silenced = flag(silenced);
       audio.expanded = flag(expanded);
       const g = Number(ringGen);
-      audio.ringGen = Number.isFinite(g) && g >= 0 ? Math.floor(g) : 0;   // an older C# sends no 5th arg → 0
+      audio.ringGen = Number.isFinite(g) && g >= 0 ? Math.floor(g) : 0;   // an older app sends no fifth one
       if (!last) return;
       if (last.kind === 'ring') {
         if (ringEl && ringEl.isConnected && ringSession === last.sid) updateIncomingCall(ringEl, { silenced: audio.silenced, strings });
       } else {
-        render();   // dialing/in-call: mutates the live card/screen in place (or swaps the mode)
+        render();   // changes the card or the large view in place, or exchanges them
       }
     },
-    /* ★ #1074 (#46 r1 MINOR-7): Android back while the ring is up. The ring cannot be
-     * dismissed (escDismiss:false consumes it), so this closes only an open sheet above it. */
+    /* Back on Android while it rings: closes only a sheet over the ring, and the ring stays. */
     callBack() { dismissTopOverlay(); },
-    /* ★ #1094 (walk B4b): a short Windows window → the compact ring. "1"/"0" only; Windows card mode only. */
+    /* a low window on Windows: "1" or "0" */
     setCallCompact(v) {
       if (!winCards) return;
       if (String(v) === '1') document.documentElement.setAttribute('data-call-compact', '');
       else document.documentElement.removeAttribute('data-call-compact');
     },
-    /* ★★ B6 (#1093): C# asks for the painted signal of a hidden stage swap (token = digits, mode = the new mode). */
+    /* see awaitPaint; the token has digits only */
     callAwaitPaint(token, mode, maxH) { awaitPaint(token, mode, maxH); },
-    /* ★ #1074 (#46 r1 MINOR-6): the iOS keyboard (CallPage attaches the native observer) —
-     * the decline-with-message sheet rides --kb-inset (overlay.css). Validated number only. */
+    /* The height of the iOS keyboard from C#, for the sheet to decline with a message (overlay.css); a number only. */
     __setKbInset(h) {
       const px = Math.max(0, Math.round(Number(h) || 0));
       document.documentElement.style.setProperty('--kb-inset', (px > 60 ? px : 0) + 'px');
@@ -574,8 +489,7 @@
   };
   bridge.exposeAll(handlers);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177): C# then
-   *    (re)pushes setCallUi and reveals the stage. ————————————————————————————— */
+  /* ixian:onload goes out after the load event; then C# sends the state and shows the page. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

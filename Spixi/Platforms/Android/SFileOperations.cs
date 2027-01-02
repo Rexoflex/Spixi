@@ -106,7 +106,7 @@ namespace Spixi
          * provider's `cache-path name="share"`, which covers its sub-folders). Context.CacheDir is the directory the
          * provider's cache-path roots resolve against, so a staged file is always inside a published root.
          * ★ #46 r1 (R3 m-1): r0 EMPTIED the folder before each share and at start — that could delete a copy a receiver had
-         * not read yet (Drive / Gmail read the uri late), after BackupPage had already stamped the backup. Now each share
+         * not read yet (some apps read the uri late), after BackupPage had already stamped the backup. Now each share
          * gets its OWN folder, `share/<random>/<leaf>` (the leaf keeps the receiver's file name), and the cleanup removes
          * only entries of share/ (a folder, or a stray file of the r0 flat layout) older than ShareKeepMinutes — on each
          * share BEFORE the new folder is made (so never the folder just created) and once per process at start

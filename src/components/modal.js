@@ -1,20 +1,8 @@
-/**
- * c-modal — dialog (docs/overlays-spec.md, DECISIONS #56). Replaces
- * showModalDialog. z-50; scrim click does NOT dismiss by default
- * (confirmations are explicit) but Esc DOES (safe dismiss path, ARIA APG).
- * Destructive confirms: role=alertdialog + autofocus the SAFE action.
- *
- * createModal({ title, body, content, actions, role = 'dialog', host,
- *               lightDismiss = false, escDismiss = true, onDismiss, strings })
- *   body    — plain-text description (string)
- *   content — optional Element for RICH bodies (e.g. permission chips); appended after body
- *   actions: [{ label, type = 'text'|'fill'|…, intent, onClick, autofocus }]
- *   an action returning false from onClick keeps the modal open.
- *   lightDismiss — scrim click closes (modal default: false)
- *   escDismiss   — Esc closes (default: true)
- *   strings.modal — aria-label fallback when there is no title ('Dialog')
- * openModal(el) / closeModal(el) free fns (#44).
- */
+/** A dialog. createModal({ title, body, content, actions: [{ label, type, intent, onClick, autofocus }], role, host,
+ * lightDismiss = false, escDismiss = true, onDismiss, strings }); openModal(el), closeModal(el). `body` is a text,
+ * `content` an element below it.
+ * A tap outside does not close it, Esc does. An action whose onClick returns false leaves it open. For something
+ * that destroys: role 'alertdialog', and the focus on the SAFE button. */
 import { getStrings } from './strings-runtime.js';
 import { openOverlay, dismissOverlay, setOverlayOpts, overlayId } from './overlay.js';
 import { createButton } from './button.js';
@@ -52,7 +40,7 @@ export function createModal({
     el.append(b);
   }
 
-  if (content) el.append(content);                 // rich body (e.g. permission chips)
+  if (content) el.append(content);
 
   if (actions.length) {
     const row = document.createElement('div');

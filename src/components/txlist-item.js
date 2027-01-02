@@ -1,25 +1,9 @@
-/**
- * c-txlist-item — wallet transaction row (docs/tx-row-spec.md, DECISIONS #55).
- * Mirrors Figma tx list-chat type=sent|received|pending|failed; interaction
- * states are code-first (#43 coverage — Figma rows are static).
- * Bridge: addPaymentActivity(txid, received, counterparty, time, amount, fiat,
- * confirmed, address, fee) — amount/fiat arrive pre-formatted, component stays dumb.
- *
- * createTxItem({ txid, direction = 'out'|'in', status = 'confirmed'|'pending'|
- *                'failed', name, timestamp, timeText, amount, fiat, onClick, strings })
- *
- * ★ S20 J2 (#1440) — the WALLET mode, opted into by the wallet list (renderWalletTxList):
- *   face = { src, name, address, group, unknown } → a 44 px avatar (photo / monogram / group
- *     avatar; unknown = the wallet glyph on a tonal disc) + a 20 px direction badge, in place
- *     of the 48 px arrow circle. Without `face` (chat-info, demos) the arrow circle stays.
- *   unit = 'IXI' → a real minus (U+2212) on the amount + fiat and the muted unit after it.
- *   timeOnly → the day sits in the list's group header, the row shows the time alone.
- *
- * timestamp = epoch ms → formatted via formatTxTimestamp (relative/locale, preferred).
- * timeText  = a PRE-FORMATTED display string shown verbatim (native-bridge path:
- *   addPaymentActivity ships an already-humanized time string, not epoch — see
- *   docs/be-cutover-brief "Other shells" W1). When both are present, timeText wins.
- */
+/** A row of the transactions. createTxItem({ txid, direction: 'in' | 'out', status, name, timestamp, timeText,
+ * amount, fiat, face, unit, timeOnly, onClick, strings }). Amount and fiat come as finished texts from C#;
+ * `timeText` is a finished time and wins over `timestamp` (ms).
+ * In the wallet: `face` = { src, name, address, group, unknown } shows the other person with a small arrow, `unit`
+ * stands after the amount, and `timeOnly` leaves the day to the head of the list. Without `face` an arrow in a
+ * circle stands there. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createBadge } from './badge.js';
@@ -29,32 +13,25 @@ import { formatTxTimestamp, docLocale, timeOpts } from './timestamp.js';
 const BADGES = {
   pending: { type: 'warning', glyph: 'clock-hour-10', label: 'Pending', key: 'txPending' },
   failed: { type: 'error', glyph: 'alert-square-rounded', label: 'Failed', key: 'txFailed' },
-  // unknown = chain read hasn't confirmed the tx state; give the row a visible
-  // status affordance (legacy showed a fa-question-circle). Mirrors the detail
-  // sheet's STATUS_META.unknown (wallet-shell.js).
+  // C# does not know the state yet; the same sign as in the details (wallet-shell.js).
   unknown: { type: 'info', glyph: 'hourglass-empty', label: 'Unknown', key: 'txUnknown' },
 };
 
-/* ★★ #1008 (U-04, Damir 2026-09-28): in a narrow desktop list pane the status badge and the
- * date shared one line and BOTH ellipsized ("Pen…", "Sep 25, 11…"). Measure, don't guess
- * (the #278 approach): ONE shared ResizeObserver watches every meta line that carries a
- * badge; when the line cannot hold the badge's full word AND the whole date, it flips
- * `data-compact` and the badge shows its icon only — the word stays in the accessible
- * name (the label is visually hidden, not removed) and in `title`. It flips back once the
- * line is wide enough for the FULL pair again (the width recorded at the flip, so there is
- * no flicker at the boundary). No ResizeObserver (old engine) = today's behaviour. */
+/* In a narrow column the state and the date do not fit into one line. Then the state shows only its sign
+ * (data-compact); the word stays for a screen reader and as a title. One observer for all rows. The full width is
+ * kept, so that it changes back without a flicker. */
 let txMetaRO = null;
 function txMetaFit(meta) {
   const label = meta.querySelector('.c-badge__label');
   const time = meta.querySelector('.c-txlist-item__time');
   if (!label) return;
   const avail = meta.clientWidth;
-  if (!avail) return;                                      // detached / display:none — skip
+  if (!avail) return;                                      // not on screen
   if (meta.dataset.compact !== undefined) {
     if (avail >= (Number(meta.dataset.fullWidth) || Infinity)) {
       delete meta.dataset.compact;
       const bd = label.closest('.c-badge');
-      if (bd) bd.removeAttribute('title');   // the word is visible again — no duplicate announcement (r1 NIT)
+      if (bd) bd.removeAttribute('title');   // the word is there again: it must not be read twice
     }
     return;
   }
@@ -65,19 +42,14 @@ function txMetaFit(meta) {
   const need = badge.offsetWidth + (label.scrollWidth - label.clientWidth) + (time ? gap + time.scrollWidth : 0);
   meta.dataset.fullWidth = String(Math.ceil(need));
   meta.dataset.compact = '';
-  badge.title = label.textContent;   // the word for the pointer while only the icon shows
+  badge.title = label.textContent;   // the word, for the mouse
 }
-/* ⚠ #1012 (Opus r1 m3): the wallet list is torn down and rebuilt on every flush, and ONE
-   module-level observer would keep every detached meta reachable on engines that do not drop
-   them. Every observed line is tracked and the DISCONNECTED ones are unobserved on each batch
-   and on each new watch — growth is bounded by one render's worth of rows. */
-/* ⚠ Only a line that has BEEN attached (seen connected in a callback) is swept: rows are
-   CREATED before the list appends them, so "not connected yet" must not read as "torn down". */
-/* ★ #1013 (r2 n3): a row CREATED and never appended was never "seen", so it stayed observed for
-   ever. Each watch is stamped; an unseen line still detached TX_META_GRACE_MS after its watch is
-   dropped too — a list builds and attaches its rows in one task, far inside the grace. */
+/* The list is built again and again, so rows that are gone must leave the observer: at each round and with each new
+ * row. */
+/* Only a row that WAS in the page counts as gone: a new one is made before it goes in. */
+/* A row that never went in is taken off after this time. */
 const TX_META_GRACE_MS = 5000;
-const txMetaWatched = new Map();   // meta → watch time
+const txMetaWatched = new Map();   // row → the time when it was watched
 const txMetaSeen = new WeakSet();
 const txNow = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 function sweepTxMeta() {
@@ -98,7 +70,7 @@ function watchTxMeta(meta) {
 }
 
 const realMinus = (s) => String(s == null ? '' : s).replace(/^-/, '\u2212');
-/* ★ S20 J2 (#1440): the time alone — the day is the group header's (wallet-shell txDayLabel) */
+/* the time alone; the day stands in the head of the group (txDayLabel in wallet-shell.js) */
 function txTimeOnly(ts) {
   const d = new Date(ts);
   return isNaN(d) ? '' : d.toLocaleTimeString(docLocale(), timeOpts({ hour: 'numeric' }));
@@ -109,7 +81,7 @@ export function createTxItem({
   name = '', timestamp, timeText, amount = '', fiat = '', onClick, strings = getStrings(),
   face = null, unit = '', timeOnly = false,
 } = {}) {
-  // visual type: pending/failed override the direction presentation
+  // waiting and failed look their own way, whatever the direction
   const type = status !== 'confirmed' ? status : (direction === 'in' ? 'received' : 'sent');
 
   const el = document.createElement('button');
@@ -118,13 +90,12 @@ export function createTxItem({
   el.dataset.type = type;
   if (txid) el.dataset.txid = txid;
 
-  // labeled, not aria-hidden: direction is otherwise color/icon-only (amount
-  // signs aren't guaranteed — failed rows ship unsigned per Figma)
+  // The arrow has a label: the direction is told by nothing else.
   const dirIcon = (size) => icon(direction === 'in' ? 'arrow-down-left' : 'arrow-up-right', {
     size, label: direction === 'in' ? (strings.received || 'Received') : (strings.sent || 'Sent'),
   });
   if (face) {
-    // ★ S20 J2 (#1440): WHO first — the counterparty's face, the direction as a badge on it
+    // who it is, with the direction as a small sign
     el.dataset.direction = direction;
     let who;
     if (face.unknown) {
@@ -134,7 +105,7 @@ export function createTxItem({
     } else {
       who = createAvatar({ src: face.src || null, name: face.name || '', address: face.address || '', size: 44, group: !!face.group });
     }
-    const lead = markFace(who, dirIcon(12), direction === 'in' ? 'in' : '');   // the circle's colour follows the direction, a pending receive included
+    const lead = markFace(who, dirIcon(12), direction === 'in' ? 'in' : '');   // the colour follows the direction, while it waits too
     lead.classList.add('c-txlist-item__face');
     el.append(lead);
   } else {
@@ -157,7 +128,7 @@ export function createTxItem({
   if (b) {
     const word = strings[b.key] || b.label;
     const badge = createBadge({ label: word, type: b.type, weight: 'tonal', icon: b.glyph });
-    row2.append(badge);   // ★ #1008: `title` is set only while the chip is icon-only (txMetaFit) — never beside a visible word
+    row2.append(badge);
   }
   const timeStr = (timeText != null && timeText !== '')
     ? timeText
@@ -176,7 +147,7 @@ export function createTxItem({
   right.className = 'c-txlist-item__amounts';
   const amountEl = document.createElement('span');
   amountEl.className = 'c-txlist-item__amount';
-  // ★ S20 J2 (#1440): wallet mode — a real minus (U+2212), and the unit after the amount
+  // a real minus sign, and the unit after the amount
   amountEl.textContent = unit ? realMinus(amount) : amount;
   if (unit && amount) {
     const u = document.createElement('span');

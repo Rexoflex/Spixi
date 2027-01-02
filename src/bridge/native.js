@@ -1,85 +1,37 @@
-/**
- * native.js — the REAL-bridge transport core (Phase 3 item 2,
- * docs/native-bridge-spec.md). The demos' inline mocks are the behavioral
- * contract; this file is the thin adapter that carries the same shell
- * callbacks over the frozen MAUI bridge (ARCHITECTURE §2, bridge-audit-A/B).
- *
- * JS→C#: `location.href = "ixian:<command>[:<params>]"` — sent as
- *   it is given, no encoding here. C# decodes the whole verb ONE time
- *   (HttpUtility.UrlDecode), so a caller with free text encodes that part itself
- *   (encodeURIComponent: a message, a group name, an app address, a file name).
- *   ⚠ PASSWORDS go out raw ON PURPOSE (launch.html, lock-page.js): a wallet is encrypted
- *   under what C# reads today. Never encode them (LaunchPage.xaml.cs, GUARDRAIL).
- * C#→JS: C# injects `executeUiCommand(fnRef, 'b64', ...)` — bare page-global
- *   function references, every arg a Base64-encoded UTF-8 string.
- *
- * DELIBERATE divergences from legacy spixi.js (spec §2):
- *   1. NO escapeParameter() on decoded args — legacy HTML-escaped every arg
- *      because handlers concatenated innerHTML; our shells are textContent-
- *      only, so escaping would render literal `&amp;` to users.
- *   2. NO alert() on dispatch errors — fail soft to console.error (legacy
- *      alerted the stack trace at the user).
- *   3. ready() emits `ixian:onload` ONCE (latched). `ixian:ready:<shellId>`
- *      dual-emit is NOT sent until BE approves the §8 proposal — several C#
- *      handlers match with Contains, so unknown commands aren't provably inert.
- *
- * Capability handshake (#115 convention): C# injects generation-time config as
- * `window.SPIXI_ENV` (ARCHITECTURE §7); `SPIXI_ENV.capabilities` gates every
- * §8/§9 feature. Absent env / absent key = OFF — shells degrade gracefully,
- * so this file works against TODAY'S C# with zero changes.
- *
- * No component imports — pure transport. Page adapters (scan-page.js,
- * lock-page.js) compose shells with a bridge instance.
- */
+/** The bridge to C#, and nothing else: no component is used here (p1.js writes log lines only).
+ * Page to C#: location.href = "ixian:<command>[:<params>]", sent as it is given. C# decodes the whole command ONE
+ * time, so the caller encodes a part with free text (encodeURIComponent). Passwords go out as they are, on purpose:
+ * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them. C# to page:
+ * executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page puts them
+ * in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing means no. */
 
-import { p1Sent } from '../components/p1.js';   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+import { p1Sent } from '../components/p1.js';   // temporary, goes out with the other [P1] log lines
 
-/** Legacy base64ToBytes mirror (spixi.js:97): Base64 → UTF-8 string.
- *
- * PERF (Damir F5 2026-08-13, apps tab): `Uint8Array.from(bin, cb)` runs the callback
- * through the iterator protocol — measured 24.6 ms for one 320 KB app-icon argument in
- * Chromium 1194 vs 0.8 ms for the index loop below (~30×). Two paths, same result:
- *   · ASCII (every data: URI, every address, every number, most excerpts) — `atob`
- *     already produced the final string, so there is nothing left to decode.
- *   · anything with a byte > 127 — plain index loop into a Uint8Array, then TextDecoder
- *     (byte-identical to the old expression; the UTF-8 decode itself is unchanged).
- */
+/** Base64 to text. A plain text needs no more than atob; only one with a byte above 127 is decoded as UTF-8. The
+ * index loop and not Uint8Array.from(bin, cb), which is about 30 times slower on the picture of an app. */
 export function b64ToUtf8(b64) {
   const bin = atob(b64);
   const len = bin.length;
   let i = 0;
   for (; i < len; i++) if (bin.charCodeAt(i) > 127) break;
-  if (i === len) return bin;                       // pure ASCII → atob's output IS the string
+  if (i === len) return bin;                       // plain ASCII: done
   const bytes = new Uint8Array(len);
   for (let j = 0; j < len; j++) bytes[j] = bin.charCodeAt(j);
   return new TextDecoder().decode(bytes);
 }
 
-/**
- * createNativeBridge({ emit, win })
- *   emit(command) — transport sink; default sets location.href (the real
- *     bridge). Injectable for tests and for the demos' mock layer.
- *   win — window to expose C#-callable globals on (default: window).
- * Returns { send, expose, exposeAll, ready, cap, capabilities }.
- */
+/** emit(command) takes the place of location.href, for tests and the demo pages; win = the window that gets the
+ * functions for C#. Returns { send, expose, exposeAll, ready, painted, cap, capabilities, copy }. */
 export function createNativeBridge({ emit, win } = {}) {
   const w = win || window;
-  /* ★ Batch A loop r1 (A-1/A-2, 2026-08-24): the DEFAULT sink is a SERIALIZED outbox.
-     The MAUI WebView processes ONE URL navigation at a time, so two `location.href`
-     sets in the same turn drop the first. launch.html found this (#N75) and queued
-     its own sends; every other shell still emitted raw. The delete flow (A6) emits
-     `ixian:removehistory:` and `ixian:sharedGroups:` in one click handler, the W9
-     request loop emits one `ixian:sendrequest:` per ticked contact, contact_details
-     emits `ixian:onload` + `ixian:sharedGroups` back to back — all the same class.
-     The FIRST command still goes out synchronously (drain runs at once); each later
-     one lands on its own macrotask. C# cancels every ixian: navigation (e.Cancel),
-     so the WebView stays on the page and the next command fires cleanly.
-     An injected `emit` (tests, the demo mock layer, launch.html's own queue) bypasses it. */
+  /* The commands go out one by one. The WebView takes one navigation at a time: two in the same turn would lose the
+   * first. So the first goes at once and each later one in a turn of its own. C# stops every ixian: navigation, so
+   * the page stays. */
   const outbox = [];
   let draining = false;
   const drain = () => {
     if (!outbox.length) { draining = false; return; }
-    // loop r2 R2-1: a throwing href set must cost ONE command, never the whole bridge
+    // a throw costs one command and not the ones after it
     try { w.location.href = outbox.shift(); }
     finally { setTimeout(drain, 0); }
   };
@@ -89,20 +41,20 @@ export function createNativeBridge({ emit, win } = {}) {
   };
   const sink = emit || queued;
   let readySent = false;
-  let paintedSent = false;   // ★ Session M: the present signal is one-shot — see bridge.painted
+  let paintedSent = false;   // one time, see painted()
 
   const capabilities = (w.SPIXI_ENV && w.SPIXI_ENV.capabilities) || {};
 
   const bridge = {
-    /** Emit a full raw command. Must carry the ixian: scheme — fail loud in dev. */
+    /** Sends a whole command; it must start with ixian:. */
     send(command) {
       if (typeof command !== 'string' || !command.startsWith('ixian:')) {
         throw new TypeError('bridge.send expects a full "ixian:…" command, got: ' + command);
       }
       sink(command);
-      try { p1Sent(command); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+      try { p1Sent(command); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     },
-    /** Define a C#-callable page global. fn receives DECODED (raw) strings. */
+    /** Makes a function that C# can call; it gets the decoded texts. */
     expose(name, fn) {
       w[name] = fn;
       return fn;
@@ -110,39 +62,16 @@ export function createNativeBridge({ emit, win } = {}) {
     exposeAll(map) {
       for (const name of Object.keys(map)) bridge.expose(name, map[name]);
     },
-    /** Page-ready signal — ixian:onload, once (C# queues pushes until then). */
+    /** ixian:onload, one time: C# waits for it before it sends anything. */
     ready() {
       if (readySent) return;
       readySent = true;
       bridge.send('ixian:onload');
     },
-    /** ★★ Session M — THE PRESENT SIGNAL, one implementation for every shell.
-     *
-     * C# holds a load-then-present navigation for a flat 120 ms (`revealDelayMs`,
-     * SpixiContentPage) so the shell can paint the data its onload burst pushed. That
-     * timer was measured against the CHAT and found to be waiting for a paint that had
-     * already happened (#764: drain → present ~130 ms against a 21–27 ms paint), and
-     * #766 then proved the three FORM pages were waiting for nothing at all. This is the
-     * generalisation to the DATA pages: the shell says when it has painted, and C#
-     * presents THERE instead of at 120 ms.
-     *
-     * ★ It can only ever make a present EARLIER. C# races this signal against the same
-     * 120 ms it uses today, so a shell that never sends it — an old built shell, a page
-     * whose data never lands — behaves exactly as it does now. That asymmetry is the
-     * whole safety argument, and it is why this needed no per-page timer and no backstop
-     * of its own (the chat's 400 ms backstop exists because the chat asks for
-     * `revealDelayMs: 0` and has nothing else to fall back on).
-     *
-     * ⚠ CALL IT WHEN THE DATA IS ON GLASS, NOT WHEN IT ARRIVES. The double rAF is the
-     * point: the first frame runs after the render that queued it, the second after the
-     * browser has committed it. Called before the first real render, this signal presents
-     * an empty page — which is worse than the 120 ms it saves.
-     *
-     * Latched: a shell that re-renders (a re-flush, a channel switch) may call it every
-     * time; C# ignores it once presented, and this latch means the frames are not even
-     * scheduled again.
-     *
-     * REVERSAL: stop calling this and every page returns to the flat 120 ms hold. */
+    /** Tells C# that the page is painted, so that it shows the page now and not after its fixed time (revealDelayMs).
+     * A page that never calls this is shown after that time, so the call can only make it earlier.
+     * Call it when the data is ON THE SCREEN and not when it arrives: hence the two frames. Too early would show an
+     * empty page. Only the first call counts. */
     painted() {
       if (paintedSent) return;
       paintedSent = true;
@@ -152,21 +81,14 @@ export function createNativeBridge({ emit, win } = {}) {
     },
     cap(name) { return !!capabilities[name]; },
     capabilities,
-    /** ★★ #1028 (walk R.8/R.9/P.11): the NATIVE copy. Spixi's own Copy did not reach the system
-     *  pasteboard on the Mac and the iPhone — the page is a file:// WKWebView, the async clipboard
-     *  API is absent or refused there, and execCommand('copy') returned true for a copy that other
-     *  apps could not paste. C# now writes the text (`ixian:copytext:<token>:<base64url>` →
-     *  `Clipboard.Default.SetTextAsync`, SpixiContentPage.onNavigatingGlobal) and pushes
-     *  `nativeCopyResult(token, '1'|'0')`, so the ✓ follows what the NATIVE clipboard did.
-     *  Returns NULL synchronously when it will not send (empty / over the cap); otherwise a promise that
-     *  resolves true / false from C# (DEFINITIVE — #1035), or null when no answer comes back (an older exe
-     *  without the verb) — clipboard.js then falls back to the in-page path.
-     *  WRITE-ONLY: nothing here reads the clipboard, and the payload is never logged. */
+    /** Copies a text through C# (ixian:copytext:<token>:<base64url>, answered with nativeCopyResult): on a Mac and an
+     * iPhone a copy by the page does not always reach other apps. Null at once when it is not sent; else a promise
+     * of true or false, or null when no answer comes, and clipboard.js then copies in the page.
+     * It only writes. The text is never written to a log. */
     copy(text) {
       const s = String(text == null ? '' : text);
-      /* ★ #1035 (#46 auditor A, m3): a copy the native side will never take is refused SYNCHRONOUSLY
-         (plain null, not a promise), so clipboard.js runs its in-page fallback inside the click's gesture
-         — a promise callback is a microtask late and WKWebView refuses execCommand outside the gesture. */
+      /* Null at once and not as a promise: clipboard.js must copy in the page within the tap of the user, or WebKit
+       * refuses. */
       if (!s || s.length > NATIVE_COPY_MAX) return null;
       let payload;
       try { payload = utf8ToB64Url(s); } catch (e) { return null; }
@@ -179,9 +101,8 @@ export function createNativeBridge({ emit, win } = {}) {
       });
     },
   };
-  /* The push C# answers with. ONE definition per window, set here so every shell that has a bridge
-     has the global before the first copy — C# emits it as a BARE global reference and an undefined
-     one throws before the dispatcher can catch it (#258). Unknown / stale tokens are ignored. */
+  /* The answer of C#. Set here, so that every page with a bridge has it before the first copy. An unknown token does
+   * nothing. */
   const pendingCopies = new Map();
   w.nativeCopyResult = (token, ok) => {
     const p = pendingCopies.get(String(token));
@@ -190,22 +111,19 @@ export function createNativeBridge({ emit, win } = {}) {
     w.clearTimeout(p.timer);
     p.resolve(ok === '1');
   };
-  /* clipboard.js (a component) must not import the transport, and native.js imports no component —
-     so the hand-over is ONE window hook. Every shell that builds a bridge gets the native copy; a
-     page without one (the demos, a mini-app) keeps the in-page path. */
+  /* The way for clipboard.js, which is a component and does not import the bridge. A page without a bridge copies by
+   * itself. */
   w.__spixiNativeCopy = bridge.copy;
   return bridge;
 }
 
-/** ★ #1028 — the cap on one native copy. The composer's own limit (#A7): a longer text (a very long
- *  multi-message selection) takes the in-page path instead of a URL of several hundred KB. */
+/** The longest text for this way, the limit of the message field too; a longer one is copied in the page. */
 export const NATIVE_COPY_MAX = 64000;
-/** No answer inside this window = no native verb on this exe → the in-page fallback. */
+/** No answer in this time: copy in the page. */
 export const NATIVE_COPY_TIMEOUT_MS = 2000;
 let copySeq = 0;
 
-/** UTF-8 → base64url (RFC 4648 §5, no padding). The URL-safe alphabet survives C#'s whole-URL
- *  HttpUtility.UrlDecode unchanged — a '+' would have come back as a space (security-review MAJOR #8). */
+/** Text to base64 with the alphabet for URLs: C# decodes the whole URL, and a '+' would become a blank. */
 export function utf8ToB64Url(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
@@ -215,28 +133,14 @@ export function utf8ToB64Url(str) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/**
- * Define the executeUiCommand dispatcher C# injects calls against.
- * Divergences 1 + 2 (docblock) live here.
- */
+/** The function that C# calls for every command to the page. */
 export function installExecuteUiCommand(win) {
   const w = win || window;
   w.executeUiCommand = function executeUiCommand(cmd) {
     const args = [];
     try {
-      // C# sendUiCommand emits a bare `null` (unquoted) for null args
-      // (Utils.cs:77) → the arg arrives as JS null, and atob(null) throws,
-      // which previously dropped the WHOLE command (e.g. setBalance's nick is
-      // null before the profile loads → the balance push vanished). Treat
-      // null/undefined as an empty string so the rest of the args still deliver.
-      // A leading `data:` passes through undecoded. ★ S15 (O-11, #1293): C# no longer
-      // sends one — Utils.sendUiCommand base64-encodes EVERY argument again (the #340 raw
-      // data-URI fast path is removed), and ':' is outside the base64 alphabet, so no
-      // C# argument can take this branch. It stays because a strict decode here would
-      // buy nothing — the JS-literal risk was on the C# side, where the value was
-      // composed, and that path is gone — while dropping it would turn a raw data: URI
-      // from any other caller (the suite's push helpers use one) into a failed atob that
-      // loses the whole command.
+      // C# sends null for a value that it does not have, and atob(null) would throw and lose the whole command: so it
+      // becomes ''. A text that starts with data: stays as it is; C# sends none, ':' is not in base64.
       for (let i = 1; i < arguments.length; i++) {
         const a = arguments[i];
         if (a == null) { args.push(''); continue; }
@@ -249,8 +153,7 @@ export function installExecuteUiCommand(win) {
       }
       cmd.apply(null, args);
     } catch (e) {
-      // fail soft — never alert, never rethrow into EvaluateJavaScriptAsync
-      // eslint-disable-next-line no-console
+      // one line in the console: no window for the user, and no throw into C# eslint-disable-next-line no-console
       console.error('executeUiCommand dispatch failed', e);
     }
   };

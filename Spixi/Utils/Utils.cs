@@ -7,6 +7,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -82,8 +83,8 @@ namespace SPIXI
             return Convert.ToBase64String(str);
         }
 
-        private const int ImageUriCacheMax = 128;   // at this count the cache is cleared
-        private static readonly ConcurrentDictionary<string, (DateTime mtime, string uri)> imageUriCache = new();
+        private const int ImageUriCacheMax = 512, ImageUriCacheChars = 8 * 1024 * 1024;   // entries, and the characters of all (two bytes each): above one of them the oldest goes
+        private static readonly ConcurrentDictionary<string, (DateTime mtime, long length, string uri, long at)> imageUriCache = new();
 
         /** Drops the cached avatar data URIs (the memory trim, and "forget" in Settings); imageToDataUri reads the file again. */
         internal static void dropImageUris() => imageUriCache.Clear();
@@ -113,20 +114,23 @@ namespace SPIXI
             {
                 if (!File.Exists(file)) return path;                       // not a local file → shell degrades to gradient
                 DateTime mtime = File.GetLastWriteTimeUtc(file);
-                if (imageUriCache.TryGetValue(file, out var cached) && cached.mtime == mtime)
+                if (imageUriCache.TryGetValue(file, out var cached) && cached.mtime == mtime && cached.length == new FileInfo(file).Length)   // the length too: a file that was read while it was written can have the time of the whole one
                 {
                     return cached.uri;
                 }
                 string mime = file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ? "image/jpeg"
                     : file.EndsWith(".gif", StringComparison.OrdinalIgnoreCase) ? "image/gif"
                     : "image/png";
-                string uri = "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(file));
-                // An entry is a base64 text of some KB. At the cap the cache is cleared; a miss costs one file read.
-                if (imageUriCache.Count >= ImageUriCacheMax)
+                byte[] bytes = File.ReadAllBytes(file);
+                string uri = "data:" + mime + ";base64," + Convert.ToBase64String(bytes);
+                if (uri.Length > ImageUriCacheChars) return uri;   // it would push out all the others and then itself
+                imageUriCache[file] = (mtime, bytes.Length, uri, System.Diagnostics.Stopwatch.GetTimestamp());
+                // The flush of the lists walks all contacts in the same order: the limits stand above a long list, or no entry would live until its next use.
+                while ((imageUriCache.Count > ImageUriCacheMax || imageUriCache.Values.Sum(e => (long)e.uri.Length) > ImageUriCacheChars)
+                    && imageUriCache.OrderBy(e => e.Value.at).FirstOrDefault().Key is string oldest)
                 {
-                    imageUriCache.Clear();
+                    imageUriCache.TryRemove(oldest, out _);
                 }
-                imageUriCache[file] = (mtime, uri);
                 return uri;
             }
             catch

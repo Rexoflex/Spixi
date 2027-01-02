@@ -40,7 +40,7 @@ public partial class App : MauiWinUIApplication
     /// </summary>
     public App()
 	{
-        var singleInstance = AppInstance.FindOrRegisterForKey("SpixiDesktopApp");
+        var singleInstance = AppInstance.FindOrRegisterForKey(AppEdition.WindowsInstanceKey);
         if (!singleInstance.IsCurrent)
         {
             var currentInstance = AppInstance.GetCurrent();

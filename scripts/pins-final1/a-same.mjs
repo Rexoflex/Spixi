@@ -9,6 +9,7 @@
  * LIMITS: a1 to a3 read source text with its comments out (a1 also the comments): they guard against a mistake, not against an author who hides a
  *   word. Nothing is compiled here. Deliberate breaks: breaks.mjs. */
 import { count, csTexts, failing } from '../pins-macshare/kit.mjs';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const MARKS = ['[P1]', '[CDPERF]', '[PHOTO]', 'data-p1', 'SpixiP1', 'P1Perf', 'ixian:devseed', 'ixian:devunseed', 'ixian:devflash', 'ixian:devmoments', 'setFlagsDev'];
 /* What a log line of a support case can be about: each group stands here, so that a new one is added on purpose. */
@@ -22,7 +23,7 @@ export default async function (h) {
 
   const cs = csTexts({ root, stripCode, readFileSync, readdirSync, join });
   {
-    const proj = rd('Spixi/Spixi.csproj').replace(/<!--[\s\S]*?-->/g, '');
+    const proj = stripXmlComments(rd('Spixi/Spixi.csproj'));
     const gives = [...proj.matchAll(/<(\w+)([^>]*Condition="[^"]*SpixiDevCoexist\)' [!=]= 'true'[^"]*"[^>]*)>([^<]*)</g)].filter((m) => m[1] !== 'Error').map((m) => m[1] + '=' + m[3]);
     const may = ['ApplicationId=com.ixilabs.spixi.dev', 'ApplicationTitle=Spixi Dev', 'DefineConstants=$(DefineConstants);SPIXI_DEV_COEXIST'];
     row('a1', 'word: the C# has no word of a developer build, and the property gives the app id and the name', {

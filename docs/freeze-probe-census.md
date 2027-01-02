@@ -7,6 +7,7 @@ from Rexoflex/work/docsb3"), per file, with the same method. No code line change
 whole-file probes are stage 1 (track `s1devfiles`) — the checklist rows C-2a … C-2l move to stage 2 by #2193.
 
 ## 1 · The commands
+The marks and this script left the tree with `final1` (#3711): the commands work on a revision from before it.
 ```
 node scripts/pins-freezeprep/census.mjs --rev b812b7a2          # the tables of § 3 (about 3 s; reads git objects only)
 node scripts/pins-freezeprep/census.mjs --rev b812b7a2 --json   # the same + one JSON block with every per-file number

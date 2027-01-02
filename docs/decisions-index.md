@@ -1700,3 +1700,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3702 | Comments follow the joined code and name no other product; old reference pictures are gone. |
 | #3703 | One walk, 7 cards, about 32 minutes; Spixi Next is walked later. |
 | #3704 | The review. |
+
+### Final 1 (`final1`, 2027-01-02, #3711–#3714, L511, no packet) — in force after the merge
+| # | Rule |
+|---|---|
+| #3711 | The measuring tools are out of the app; a developer build and a store build have one code and differ in id and name. |
+| #3712 | `maxLogCount` = 1: the log of this start and the one before; Send log sends both. |
+| #3713 | Nobody writes a switch; a value stored on a test device stays until it is put back. |
+| #3714 | The review. |

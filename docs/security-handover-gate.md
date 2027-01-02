@@ -3528,3 +3528,15 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The small commits of #3702 | none: comments, one `using` line, one check, pictures that nothing builds with | **ours, safe:** `token-equal`, `html-equal`, `css-equal` |
 
 Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session final1 (`final1`, #3711–#3713) — less: the measuring tools are out of the app (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| Four verbs gone: `ixian:devseed`, `ixian:devunseed`, `ixian:devflash`, `ixian:devmoments`, with their pushes and the cap `devmoments` (`docs/bridge-contract.json`: 202 → 198; `scripts/quality/bridge-contract.mjs`) | less; each was ours and answered in a developer build only | **ours, gone** |
+| The console of our pages in `ixian.log` (Android, Windows; `scripts/quality/isolation-check.mjs` loses its one row of a shared script site) | less: no text of a page goes into the log file (closes O-22) | **ours, gone** |
+| The copy of the log file to the phone's own log, the door for switches at a start, the test data with its file writes | less; developer builds only | **ours, gone** |
+| Log lines | about 200 lines fewer; six groups have another name; no new line | **ours, safe:** `pins-final1/a-same` a5 holds the list of the groups |
+| `Config.maxLogCount` 5 → 1 | the same files, fewer of them | **ours, safe:** gate 23 |
+| `scripts/lib/lean-gates.mjs` | one anchor line of a check | **tooling** |
+
+Surface counts: verbs **−4** · pushes **−8** · caps **−1** · `spixi.*` keys **+0** · prefs **+0** · log lines **−** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **−** · switches **+0**.

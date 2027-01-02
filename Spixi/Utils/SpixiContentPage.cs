@@ -477,7 +477,7 @@ namespace SPIXI
                     if (overlap != lastMacTitlebarInset)
                     {
                         lastMacTitlebarInset = overlap;
-                        Logging.info("[M6] mac safe-area top=" + macTop + " window=" + winTop + " overlap=" + overlap);
+                        Logging.info("[SAFEAREA] mac safe-area top=" + macTop + " window=" + winTop + " overlap=" + overlap);
                     }
                     macTop = overlap;
                     if (macTop >= 0 && macTop < 1000)
@@ -485,7 +485,7 @@ namespace SPIXI
                         Utils.sendUiCommand(this, "setInsetTop", Math.Round(macTop, 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
                     }
                 }
-                catch (Exception e) { Logging.warn("[M6] mac safe-area read failed: " + e.GetType().Name); }
+                catch (Exception e) { Logging.warn("[SAFEAREA] mac safe-area read failed: " + e.GetType().Name); }
             }
 #endif
 #if ANDROID
@@ -2580,14 +2580,14 @@ namespace SPIXI
             {
 #if WINDOWS
                 // A cover that was painted a moment ago has the same WebView2 exposure: the same settle.
-                IXICore.Meta.Logging.info("[L14] cover already painted — pop after settle " + CoverSettleWindowsMs + " ms");
+                IXICore.Meta.Logging.info("[HANDOFF] cover already painted — pop after settle " + CoverSettleWindowsMs + " ms");
                 _ = Task.Delay(CoverSettleWindowsMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
                 {
                     try { popPageAsync(); }
                     catch (Exception ex) { Logging.warn("handoff pop failed: " + ex); }
                 }));
 #else
-                IXICore.Meta.Logging.info("[L14] cover already painted — pop now");
+                IXICore.Meta.Logging.info("[HANDOFF] cover already painted — pop now");
                 popPageAsync();
 #endif
                 return;
@@ -2635,7 +2635,7 @@ namespace SPIXI
                 settleMs = CoverSettleWindowsMs;
             }
 #endif
-            IXICore.Meta.Logging.info("[L14] handoff pop released by " + why + (settleMs > 0 ? " (+settle " + settleMs + " ms)" : ""));
+            IXICore.Meta.Logging.info("[HANDOFF] handoff pop released by " + why + (settleMs > 0 ? " (+settle " + settleMs + " ms)" : ""));
             Action pop = () => MainThread.BeginInvokeOnMainThread(() =>
             {
                 try { waiter.popPageAsync(); }

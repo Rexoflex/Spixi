@@ -5113,7 +5113,7 @@ namespace SPIXI
                 int reattached = CoreMessageWriter.arrivals.afterReread(arrivalKey, readChannel, messages, CoreMessageWriter.nowMs(), CoreMessageWriter.instance);
                 if (reattached > 0)
                 {
-                    Logging.warn("[P0] reattach n=" + reattached);   // an arrival came during the read and was put back (a count, no address)
+                    Logging.warn("[ARRIVALS] reattach n=" + reattached);   // an arrival came during the read and was put back (a count, no address)
                 }
                 healLastMessage(arrivalKey, readChannel, messages); if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);   // ★ 7b (#1223): F9 — the saved excerpt's message, put back
             }

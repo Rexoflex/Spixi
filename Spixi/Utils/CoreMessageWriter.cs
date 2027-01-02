@@ -28,7 +28,7 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.warn("[P0] background write skipped: " + e.GetType().Name);
+                Logging.warn("[ARRIVALS] background write skipped: " + e.GetType().Name);
             }
         }
 
@@ -101,7 +101,7 @@ namespace SPIXI
             {
                 // Core throws when its storage is not running. The rows stay in memory over a stop, so the channel stays marked for the next start; a wipe clears the marks.
                 arrivals.markDirty(address, channel);
-                Logging.warn("[P0] write request skipped: " + e.GetType().Name);
+                Logging.warn("[ARRIVALS] write request skipped: " + e.GetType().Name);
             }
         }
 

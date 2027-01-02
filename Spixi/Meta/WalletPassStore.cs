@@ -58,7 +58,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("[L8] prefetch failed (" + ex.GetType().Name + ")");
+                Logging.warn("[WALLETPASS] prefetch failed (" + ex.GetType().Name + ")");
             }
         }
 
@@ -87,7 +87,7 @@ namespace SPIXI
             catch (Exception ex)
             {
                 pass = null;
-                Logging.error("[L8] cold start read failed (" + ex.GetType().Name + ")");
+                Logging.error("[WALLETPASS] cold start read failed (" + ex.GetType().Name + ")");
             }
             finally
             {
@@ -129,7 +129,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("[L8] read failed (" + ex.GetType().Name + ")");
+                Logging.error("[WALLETPASS] read failed (" + ex.GetType().Name + ")");
                 return null;
             }
         }
@@ -145,7 +145,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("[L8] clear failed (" + ex.GetType().Name + ")");
+                Logging.error("[WALLETPASS] clear failed (" + ex.GetType().Name + ")");
             }
         }
 
@@ -195,7 +195,7 @@ namespace SPIXI
             SecureResult r = t.Result;
             if (r.error != null)
             {
-                Logging.warn("[L8] secure read threw (" + S16PassRules.safeWord(r.error) + ")");
+                Logging.warn("[WALLETPASS] secure read threw (" + S16PassRules.safeWord(r.error) + ")");
                 return S16PassRules.Read.Error;
             }
             if (r.value == null)
@@ -333,16 +333,16 @@ namespace SPIXI
                 {
                     if (!t.Wait(S16PassRules.RemoveMs))
                     {
-                        Logging.warn("[L8] secure remove timeout");
+                        Logging.warn("[WALLETPASS] secure remove timeout");
                     }
                     else if (t.Result != null)
                     {
-                        Logging.warn("[L8] secure remove threw (" + S16PassRules.safeWord(t.Result) + ")");
+                        Logging.warn("[WALLETPASS] secure remove threw (" + S16PassRules.safeWord(t.Result) + ")");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logging.warn("[L8] secure remove failed (" + ex.GetType().Name + ")");
+                    Logging.warn("[WALLETPASS] secure remove failed (" + ex.GetType().Name + ")");
                 }
             }
 

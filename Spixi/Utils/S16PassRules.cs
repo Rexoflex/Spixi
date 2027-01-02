@@ -87,10 +87,10 @@ namespace SPIXI
             }
         }
 
-        /** `[L8] store=<secure|legacy> read=<hit|miss|timeout|error> ms=<int> migrated=<0|1>` — never the value or its length. */
+        /** `[WALLETPASS] store=<secure|legacy> read=<hit|miss|timeout|error> ms=<int> migrated=<0|1>` — never the value or its length. */
         public static string coldStartLine(bool flagOn, Read r, long ms, bool migrated)
         {
-            return "[L8] store=" + (flagOn ? "secure" : "legacy") + " read=" + readWord(r) + " ms=" + Math.Max(0L, ms)
+            return "[WALLETPASS] store=" + (flagOn ? "secure" : "legacy") + " read=" + readWord(r) + " ms=" + Math.Max(0L, ms)
                 + " migrated=" + (migrated ? "1" : "0");
         }
 
@@ -114,7 +114,7 @@ namespace SPIXI
 
         public static string writeFailedLine(string? word)
         {
-            return "[L8] write failed (" + safeWord(word) + ")";
+            return "[WALLETPASS] write failed (" + safeWord(word) + ")";
         }
 
         // names of Security.SecStatusCode
@@ -182,7 +182,7 @@ namespace SPIXI
                         }
                         else
                         {
-                            note = "[L8] migrate kept plaintext (" + safeWord(word) + ")";
+                            note = "[WALLETPASS] migrate kept plaintext (" + safeWord(word) + ")";
                         }
                         break;
                     }
@@ -213,7 +213,7 @@ namespace SPIXI
                             }
                             else
                             {
-                                note = "[L8] reverse copy kept secure (mismatch)";
+                                note = "[WALLETPASS] reverse copy kept secure (mismatch)";
                             }
                         }
                         else

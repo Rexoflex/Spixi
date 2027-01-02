@@ -251,7 +251,7 @@ namespace SPIXI
 
         public static string decisionWord(Decision d) => d == Decision.Grant ? "grant" : d == Decision.Consume ? "consume" : "refuse";
 
-        /** `[MO] ask id=<id> d=<grant|refuse|consume> why=<seen|wait|session|card|ok>` — fixed words only: the id is re-read
+        /** `[MOMENTS] ask id=<id> d=<grant|refuse|consume> why=<seen|wait|session|card|ok>` — fixed words only: the id is re-read
          *  from the FIXED set (Ids), never the caller's string; no language code, no app id, no page. "" for an id outside the
          *  set (unreachable: parseAsk admits the set only) — the caller then logs nothing. */
         public static string askLine(string id, Decision d, Why w)
@@ -259,7 +259,7 @@ namespace SPIXI
             int i = Array.IndexOf(Ids, id);
             int k = (int)w;
             if (i < 0 || k < 0 || k >= WhyWords.Length) return "";
-            return "[MO] ask id=" + Ids[i] + " d=" + decisionWord(d) + " why=" + WhyWords[k];
+            return "[MOMENTS] ask id=" + Ids[i] + " d=" + decisionWord(d) + " why=" + WhyWords[k];
         }
 
         /* —— the csv lists (validated on the way in AND out: a hand-edited file cannot inject a value) —— */

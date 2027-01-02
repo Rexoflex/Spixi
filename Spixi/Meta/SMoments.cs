@@ -36,7 +36,7 @@ namespace SPIXI.Meta
         private static WeakReference<SpixiContentPage>? privacyOpen;   // the chat page granted the autodl offer: ONE ixian:openPrivacy
         private static long privacyOpenUntil;
         private static string pendingLang = ""; // the non-English language the user just applied (Settings asks after setLocale)
-        private static int askLines;            // [MO] ask lines written by this process (capped at S17MomentRules.MaxAskLines)
+        private static int askLines;            // [MOMENTS] ask lines written by this process (capped at S17MomentRules.MaxAskLines)
         /* The languages whose moment showed in THIS session — memory only, never stored (a restart asks again) */
         private static readonly S17MomentRules.SessionLangs sessionLangs = new S17MomentRules.SessionLangs();
         /* The apps unmarked after their install in this process — their next ask is the install moment */
@@ -316,7 +316,7 @@ namespace SPIXI.Meta
             {
                 SLocalOnlyStore.setDeferred(S17MomentRules.KeyApps, S17MomentRules.removeFromList(SLocalOnlyStore.get(S17MomentRules.KeyApps), appId!, S17MomentRules.isAppId));
                 unmarkedApps.add(appId);   // Its next ask is the corrective install moment (outside the session rule)
-                Logging.info("[MO] app moment: the installed app differs, asks again");
+                Logging.info("[MOMENTS] app moment: the installed app differs, asks again");
             }
             catch (Exception e)
             {

@@ -1,24 +1,19 @@
-/* freezeprep c — the summary tail of scripts/smoke-test.mjs, EXECUTED (not read as text), and judged by the real judgeLean.
+/* freezeprep c — the summary tail of scripts/smoke-test.mjs, EXECUTED (not read as text).
  *
  * What it proves: the code from `const KNOWN_PREEXISTERS = [` to the end of the real smoke-test.mjs, run in strict mode (as the
  * ES module it is) with synthetic `failures` / `passes` and a stub console / process, (c1) with no failure prints
  * `smoke test CLEAN — <passes> pass` as its last stdout line, exits 0 and prints nothing on stderr (so the real KNOWN list is empty
- * too); (c2) with one failure prints the FAILED: block with that failure on stderr, exits 1 and prints no CLEAN line; (c3) the output
- * of c1 and of c2, put behind matching synthetic ✓ / ✗ rows, is read by the real judgeLean of scripts/smoke-packaged.mjs as the
- * summary 'clean' (ok, known 0) and 'failed' (the red row is recognised in the FAILED block, not taken for a crash); (c4) with ONE
+ * too); (c2) with one failure prints the FAILED: block with that failure on stderr, exits 1 and prints no CLEAN line; (c4) with ONE
  * synthetic KNOWN entry injected into the list, the tail's two KNOWN branches work: that entry failing alone ends stdout on
  * `BASELINE OK — <passes> pass / the 1 KNOWN pre-exister(s): <entry>` and exits 0; that entry absent from the failures prints the
  * `KNOWN pre-exister(s) ABSENT` block naming it on stderr and exits 1.
  *
  * LIMITS: the tail runs alone, so what is NOT proved here is that the suite reaches it (that is the whole smoke run), that
  * `failures` / `passes` are filled by `ok` (the helpers at the head of the file), or that a real process exits with the
- * recorded code. The pass count is synthetic: this module does not know how many rows the suite has. judgeLean is cut
- * out of the source text of smoke-packaged.mjs (that file runs on import) and built over a scope that records every free
- * name; one outside name fails c3. */
+ * recorded code. The pass count is synthetic: this module does not know how many rows the suite has. */
 export default async function ({ ok, root, readFileSync, join }) {
   const T = 'freezeprep ';
   const smokeSrc = readFileSync(join(root, 'scripts/smoke-test.mjs'), 'utf8');
-  const pkgSrc = readFileSync(join(root, 'scripts/smoke-packaged.mjs'), 'utf8');
 
   /* ---- the tail of the real smoke-test.mjs ---- */
   const START = 'const KNOWN_PREEXISTERS = [';
@@ -71,33 +66,4 @@ export default async function ({ ok, root, readFileSync, join }) {
     && r4b.codes.length === 1 && r4b.codes[0] === 1 && !/smoke test CLEAN|BASELINE OK/.test(r4b.out.join('\n'));
   ok(tailKnown !== tail && c4a && c4b,
     T + 'c4 the real summary tail with ONE synthetic KNOWN entry: that entry failing alone ends stdout on exactly "' + e4 + '", exits 0 and prints nothing on stderr; no failure at all prints the "KNOWN pre-exister(s) ABSENT" block naming the entry on stderr and exits 1 with no CLEAN and no BASELINE OK line — failing: last line ' + JSON.stringify(lastLine(r4a.out)) + ', exit ' + JSON.stringify(r4a.codes) + ', stderr ' + JSON.stringify(r4a.err).slice(0, 100) + (r4a.crash ? ', crash ' + r4a.crash : '') + '; absent: exit ' + JSON.stringify(r4b.codes) + ', stderr ' + JSON.stringify(err4b).slice(0, 160) + ', stdout ' + JSON.stringify(r4b.out.join('\n')).slice(0, 60) + (r4b.crash ? ', crash ' + r4b.crash : ''));
-
-  /* ---- c3: the real judgeLean reads both outputs ---- */
-  const cutFn = (src, head) => {
-    const a = src.indexOf(head);
-    if (a < 0 || (a > 0 && src[a - 1] !== '\n')) throw new Error('"' + head + '" not found at column 0 of scripts/smoke-packaged.mjs');
-    const m = /\n\}(?=\n|$)/.exec(src.slice(a));
-    if (!m) throw new Error('the closing brace (column 0) of "' + head + '" not found');
-    return src.slice(a, a + m.index + 2);
-  };
-  const free = new Set();
-  let JL;
-  try {
-    const sandbox = new Proxy({}, { has: (t, k) => { if (typeof k === 'string') free.add(k); return false; } });
-    ({ judgeLean: JL } = new Function('__sb', 'with (__sb) {\n' + cutFn(pkgSrc, 'function judgeLean(') + '\nreturn { judgeLean: judgeLean };\n}')(sandbox));
-    free.delete('judgeLean');
-  } catch (e) {
-    ok(false, T + 'c-summary: judgeLean cannot be extracted from scripts/smoke-packaged.mjs — ' + e.message);
-    return;
-  }
-  const outer = [...free].filter((n) => !/^(String|Error|Array|Object|JSON|Set|Map|RegExp|Number|Math|Boolean|undefined)$/.test(n));
-  const E0 = { copy: [], css: [], js: [] };
-  const rows = (n, reds) => Array.from({ length: n }, (_, i) => '  ✓ synthetic pass row ' + i).concat(reds.map((r) => '  ✗ ' + r));
-  const judge = (stdout, stderr) => { try { return JL({ stdout, stderr, known: [], expected: E0, flags: [] }); } catch (e) { return { ok: 'THROW ' + e.message, lines: [], summary: undefined, known: -1, passes: -1, byDesign: -1 }; } };
-  const j1 = judge(rows(5, []).concat(r1.out).join('\n') + '\n', r1.err.join('\n'));
-  const j2 = judge(rows(4, [FAIL]).concat(r2.out).join('\n') + '\n', r2.err.join('\n') + '\n');
-  const c1ok = j1.ok === true && j1.summary === 'clean' && j1.known === 0 && j1.passes === 5;
-  const c2ok = j2.summary === 'failed' && j2.known === 0 && j2.passes === 4 && j2.lines.some((l) => l.startsWith('UNEXPECTED red (1):')) && !j2.lines.some((l) => /did not reach|does not list|two summaries/.test(l));
-  ok(outer.length === 0 && c1ok && c2ok,
-    T + 'c3 the real judgeLean reads the output of c1 behind 5 ✓ rows as the summary "clean" (ok, known 0) and the output of c2 behind 4 ✓ rows and the failing ✗ row as "failed" (known 0, the red row found in the FAILED block, not a crash) — clean: ok=' + j1.ok + ' summary=' + j1.summary + ' known=' + j1.known + ' passes=' + j1.passes + ' ' + j1.lines.slice(0, 2).join(' / ').slice(0, 140) + '; failed: summary=' + j2.summary + ' known=' + j2.known + ' ' + j2.lines.slice(0, 3).join(' / ').slice(0, 160) + (outer.length ? '; judgeLean uses outside names: ' + outer.join(', ') : ''));
 }

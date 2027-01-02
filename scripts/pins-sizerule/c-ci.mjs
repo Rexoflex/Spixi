@@ -6,13 +6,13 @@
  * really runs there (the proof of that is the command run on a merge commit in pins-sizerule/b-checks and the pull request run itself).
  * Its limits:
  *   - the cut is by line shape: a re-indented file, a flow-style step (`- {name: …}`), a quoted key or a YAML anchor can confuse the rows;
- *     pins-leanfollow/d-ci row 17 holds the whole file by SHA-256 with the size pieces cut out, which is the net under these rows;
+ *     pins-leanfollow/d-ci holds the whole file by SHA-256, which is the net under these rows;
  *   - "the only environment value" (row 9) reads the text of the step: the `$NAME` words and the `${{ }}` expressions of its lines, a `#`
  *     line inside the run block included (GitHub evaluates `${{ }}` there); it does not see a value the script reads from a file;
  *   - "no network, no secret" (rows 14 and 15) are word checks on the step text and its comment block; a fetch hidden in a repo script is
  *     not seen (size-check.mjs reads git objects only: pins-sizerule/b-checks runs it with no network use);
  *   - the annotation and upload rows read lines; they cannot know that `publish` prints.
- * Rows: 1 one step of this name, in the smoke job only · 2 right after the MSBuild harness step and right before the annotation step ·
+ * Rows: 1 one step of this name, in the smoke job only · 2 right after the CSH step and right before the annotation step ·
  * 3 id · 4 if · 5 timeout · 6 run block (pipefail, one command line) · 7 the command line (--ci, --summary "$GITHUB_STEP_SUMMARY", the tee
  * target, nothing else) · 8 no other key in the step (no env, with, shell, working-directory) · 9 the only environment value ·
  * 10 no `github.event` text in the file, except the ONE BASE_SHA env line of the qtools step (train2 re-base) · 11 the annotation step publishes size · 12 the upload step lists size.log · 13 fetch-depth 2, once,
@@ -47,13 +47,13 @@ function rows(t) {
   const at = names.findIndex((n) => n.startsWith('Size ('));   // the rows below read this step; row 1 holds its exact name
   const S = at >= 0 ? st[at] : { lines: [], at: -1 }; const body = S.lines; const bl = body.filter(live);
   const ann = st.find((s) => s.name === 'Publish failure details as annotations'); const upl = st.find((s) => s.name === 'Upload the logs (on failure)');
-  const msb = names.indexOf('MSBuild harness (the lean packaging targets)'); const annAt = names.indexOf('Publish failure details as annotations');
+  const before = names.indexOf('CSH (C# harness)'); const annAt = names.indexOf('Publish failure details as annotations');
   const runAt = bl.indexOf('      run: |'); const runLines = runAt < 0 ? [] : bl.slice(runAt + 1);
 
   R['1 exactly one step named "' + NAME + '" in the file, and it is in the smoke job'] =
     names.filter((n) => n === NAME).length === 1 && L.filter((l) => /^\s*- name: Size \(/.test(l)).length === 1 && names.includes(NAME);
-  R['2 it sits right after "MSBuild harness (the lean packaging targets)" and right before "Publish failure details as annotations"'] =
-    msb >= 0 && at === msb + 1 && annAt === at + 1;
+  R['2 it sits right after "CSH (C# harness)" and right before "Publish failure details as annotations"'] =
+    before >= 0 && at === before + 1 && annAt === at + 1;
   R['3 its id is `size` (the line after the name), and no other line of the file sets that id'] =
     bl[1] === '      id: size' && L.filter((l) => /^\s*id: size\s*$/.test(l)).length === 1;
   R['4 its if: is `${{ !cancelled() }}`'] = bl.filter((l) => /^      if:/.test(l)).length === 1 && bl.includes('      if: ${{ !cancelled() }}');
@@ -66,7 +66,7 @@ function rows(t) {
   R['9 the only environment value in the step is GITHUB_STEP_SUMMARY: no other $NAME, and no `${{ }}` that reads a context value (a # line of the run block included)'] =
     S.at >= 0 && names9.every((n) => n === 'GITHUB_STEP_SUMMARY') && !exprs.some((e) => /\b(github|env|secrets|vars|inputs|matrix|steps|needs|runner|job|strategy)\s*[.[]/.test(e));
   /* train2 re-base (the merge of work/qtools): the qtools quality step brings ONE env line that reads the event's base commit (it is
-   * checked as 40 hex before use; pins-leanfollow/d-ci rows 17 and 18 hold that step literally, once). Row 10 admits exactly that
+   * checked as 40 hex before use). Row 10 admits exactly that
    * line with its two step lines above it (timeout-minutes 20, env:), byte for byte, when found exactly once; any other github.event
    * text, that line in another place, or that block twice, stays red. */
   const tEv = t.split(QTOOLS_EVENT_LINE).length === 2 ? t.replace(QTOOLS_EVENT_LINE, '') : t;
@@ -99,8 +99,8 @@ export default async function ({ ok, root }) {
   const brk = [
     [0, 'the step renamed', rep(SZ, '    - name: Size (the counter and the R2 / R5 / R6 checks) now\n')],
     [0, 'the step copied into the Windows job', text + '    - name: ' + NAME + '\n      run: echo hi\n'],
-    [1, 'the step moved before the MSBuild harness step', (() => {
-      const a = text.indexOf('    # Proves, with MSBuild itself'); const b = text.indexOf('    # Prints the size table'); const c = text.indexOf('    # Only for a step that itself failed');
+    [1, 'the step moved before the CSH step', (() => {
+      const a = text.indexOf('    - name: CSH (C# harness)'); const b = text.indexOf('    # Prints the size table'); const c = text.indexOf('    # Only for a step that itself failed');
       return text.slice(0, a) + text.slice(b, c) + text.slice(a, b) + text.slice(c);
     })()],
     [1, 'another step between the size step and the annotation step', rep('    # Only for a step that itself failed', '    - name: Extra\n      run: echo hi\n\n    # Only for a step that itself failed')],

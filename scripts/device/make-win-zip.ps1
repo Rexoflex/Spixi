@@ -34,7 +34,7 @@ if (-not $wiped) {
     $start = Get-Date
     dotnet build Spixi\Spixi.csproj -f net10.0-windows10.0.19041.0 -c Release -p:Platform=x64 -p:SpixiStoreRelease=true 2>&1 | Out-File -Encoding utf8 $log
     $exit = $LASTEXITCODE
-    $o35 = @(Select-String -Path $log -SimpleMatch 'store-release gate (O-35): passed').Count
+    $o35 = @(Select-String -Path $log -SimpleMatch 'store-release gate: passed').Count
     $out += 'exit=' + $exit
     $out += 'o35=' + $o35
     $out += 'csErrors=' + @(Select-String -Path $log -Pattern 'error CS[0-9]+').Count

@@ -23,7 +23,6 @@ $out = Join-Path (Split-Path $repo -Parent) 'Claude outputs\_transfer'
 New-Item -ItemType Directory -Force $out | Out-Null
 $winTfm = 'net10.0-windows10.0.19041.0'
 $binWin = Join-Path $proj ('bin\Next\Release\' + $winTfm + '\win-x64')
-$objWin = Join-Path $proj ('obj\Next\Release\' + $winTfm + '\win-x64')
 $binAnd = Join-Path $proj 'bin\Next\Release\net10.0-android'
 $objAnd = Join-Path $proj 'obj\Next\Release\net10.0-android'
 $log = Join-Path $out ('spixi-next-' + $Step + '-build.txt')
@@ -91,7 +90,7 @@ function Build-It([string]$end, [string[]]$more) {
   Fact 'csErrors' ([regex]::Matches($text, 'error CS[0-9]+').Count)
   Need ($code -eq 0) ('the build failed, see ' + (Split-Path $log -Leaf))
   Need ($text.Contains('Spixi Next gate: passed - ' + $id + ', build ' + (Build-Number) + ',')) 'the line of the Spixi Next gate is missing'
-  Need ($text.Contains('store-release gate (O-35): passed')) 'the line of the store gate is missing'
+  Need ($text.Contains('store-release gate: passed')) 'the line of the store gate is missing'
   return
 }
 
@@ -119,15 +118,12 @@ function Read-Dll([string]$file) {
   @{ dev = $dev; folder = ($names -join ','); id = ([regex]'AppInfo\.PackageName[\x00-\x7F]([a-z.]+)').Match($s).Groups[1].Value }
 }
 
-# Each page of the repo is in the package, byte for byte; the one style sheet that a Release build strips is the stripped one.
-function Pages-Wrong([scriptblock]$hashOf, [string]$obj) {
-  $strip = Join-Path $obj 'spixi-strip\html\spixi.tokens.css'
-  if (-not (Test-Path $strip)) { return 'spixi.tokens.css (the build did not strip it)' }
+# Each page of the repo is in the package, byte for byte.
+function Pages-Wrong([scriptblock]$hashOf) {
   $wrong = @()
   foreach ($f in Get-ChildItem $raw -Recurse -File) {
     $rel = $f.FullName.Substring($raw.Length + 1).Replace('\', '/')
-    $want = $(if ($rel -eq 'html/spixi.tokens.css') { Sha $strip } else { Sha $f.FullName })
-    if ((& $hashOf $rel) -ne $want) { $wrong += $rel }
+    if ((& $hashOf $rel) -ne (Sha $f.FullName)) { $wrong += $rel }
   }
   $wrong
 }
@@ -204,7 +200,7 @@ function Android-Package([string]$kind) {
       $assets = @{}; $start = $(if ($kind -eq 'aab') { 'base/assets/' } else { 'assets/' })
       foreach ($e in $z.Entries) { if ($e.FullName.StartsWith($start)) { $st = $e.Open(); $assets[$e.FullName.Substring($start.Length)] = [BitConverter]::ToString($sum.ComputeHash($st)).Replace('-', ''); $st.Dispose() } }
     } finally { $z.Dispose() }
-    $wrong = @(Pages-Wrong { param($rel) $assets[$rel] } $objAnd)
+    $wrong = @(Pages-Wrong { param($rel) $assets[$rel] })
     Fact 'pagesWrong' $wrong.Count
     Need (-not $wrong.Count) ('pages that are not the ones of the repo: ' + (($wrong | Select-Object -First 3) -join ', '))
     $ErrorActionPreference = 'Continue'
@@ -248,11 +244,9 @@ switch ($Step) {
     $exe = Join-Path $binWin 'Spixi.exe'
     if (-not $script:bad.Count -and -not (Test-Path $exe)) { $script:bad += 'the build made no Spixi.exe' }
     if (-not $script:bad.Count) {
-      # "dotnet build" does not put the pages beside Spixi.exe, and the app would show old ones: they are copied here, the stripped style sheet last.
+      # "dotnet build" does not put the pages beside Spixi.exe, and the app would show old ones: they are copied here.
       Copy-Item (Join-Path $raw '*') $binWin -Recurse -Force
-      $strip = Join-Path $objWin 'spixi-strip\html\spixi.tokens.css'
-      if (Test-Path $strip) { Copy-Item $strip (Join-Path $binWin 'html') -Force }
-      $wrong = @(Pages-Wrong { param($rel) $t = Join-Path $binWin $rel; if (Test-Path -LiteralPath $t) { Sha $t } } $objWin)
+      $wrong = @(Pages-Wrong { param($rel) $t = Join-Path $binWin $rel; if (Test-Path -LiteralPath $t) { Sha $t } })
       $dll = Read-Dll (Join-Path $binWin 'Spixi.dll')
       Fact 'appId' $dll.id; Fact 'folder' $dll.folder; Fact 'devWords' $dll.dev; Fact 'pagesWrong' $wrong.Count
       Fact 'windowsName' (Get-Item $exe).VersionInfo.FileDescription

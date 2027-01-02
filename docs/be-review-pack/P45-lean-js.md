@@ -1,5 +1,8 @@
 # P45 · LEAN JS · PARKED — a comment strip of the shared scripts and the inline scripts; the build refuses its switch (Session Speed lean, P-07)
 
+> **Gone (#3722).** The page build itself writes the pages without comments now (`scripts/lib/strip-comments.mjs`, read by parsers), and a
+> store build packs the files of the repository as they are. Nothing of this page is in the tree any more.
+
 > **★ PARKED (Damir's ruling, 2026-11-15). Nothing here ships and nothing here needs your review now.** The review
 > found a silent mis-strip in the hand-written JS scanner in each of its four rounds; the last one (r4A-1, below) is
 > NOT fixed. So the build REFUSES `SpixiLeanJs` (one `<Error>` in `SpixiLeanGuard`, as for `SpixiLeanCssFull`): no

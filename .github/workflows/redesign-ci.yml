@@ -61,10 +61,10 @@ jobs:
     - name: List the .NET SDKs (CSH uses the newest one)
       run: dotnet --list-sdks
 
-    # The committed package-lock.json pins every tool and every package under it (ruling #1831); package.json holds the five
-    # tools at exact versions. jsdom MUST stay pinned: jsdom 31.0.0 (2026-11-05) fails 6 smoke rows (#346 x5, N19) that pass
-    # on 29.1.1 on the same tree (docs/lessons.md L160); it stays 29.1.1. Move a pin only together with a full smoke run on
-    # the new version, and change package.json and the lock in the same commit.
+    # The committed package-lock.json pins every tool and every package under it; package.json holds the tools at exact
+    # versions. The page build needs four of them: acorn, css-tree, parse5 and css-tokenizer. jsdom stays at 29.1.1: with
+    # 31.0.0 six rows of the smoke test fail on the same tree. Change a version only together with a full smoke run, and
+    # change package.json and the lock in the same commit.
     - name: Install test tools (the lockfile pins every tool)
       run: npm ci
 
@@ -115,33 +115,6 @@ jobs:
         set -o pipefail
         node scripts/run-csh.mjs 2>&1 | tee ../csh.log
 
-    # Proves, with two parsers that are not the strip's own scanner (acorn and jsdom), that both lean strips change only
-    # comments and white space: the strip runs in memory over the committed html folder (no package is written) and the
-    # result is compared with the source token by token. Runs repo code only; jsdom comes from the lockfile install above and acorn
-    # comes with the pinned eslint; needs no network. A script acorn cannot read fails, it is never skipped. The time
-    # limit (as the Smoke step has one) makes a hang end as a step failure, so the annotation and upload steps still run.
-    - name: Parser cross-check (lean strips against acorn and jsdom)
-      id: xparser
-      if: ${{ !cancelled() }}
-      timeout-minutes: 10
-      run: |
-        set -eo pipefail
-        node scripts/pins-perflean/x-parser-crosscheck.mjs 2>&1 | tee ../xparser.log
-
-    # Proves, with MSBuild itself, which web files the lean packaging targets of Spixi.csproj pack and which builds they
-    # refuse. A bare project (no workload, no restore). --fake runs a stand-in strip script (1 minute on 2 cores);
-    # --real runs the repo's real strip script and checks what MSBuild would pack (2.5 minutes on 2 cores, measured
-    # 2026-11-18). Runs repo code and the installed .NET SDK only; needs no network (the harness turns the dotnet CLI
-    # telemetry off in its child processes). The time limit is as for the step above.
-    - name: MSBuild harness (the lean packaging targets)
-      id: msbuildh
-      if: ${{ !cancelled() }}
-      timeout-minutes: 10
-      run: |
-        set -eo pipefail
-        node scripts/pins-perflean/msbuild-harness/run.mjs --fake 2>&1 | tee ../msbuild-harness.log
-        node scripts/pins-perflean/msbuild-harness/run.mjs --real 2>&1 | tee -a ../msbuild-harness.log
-
     # Prints the size table of the head and its delta against the base, and runs the three size checks (R2 history markers
     # in added comments, R5 probe lines outside the dev fence, R6 app C# files over 1,500 lines) on the diff HEAD^1..HEAD.
     # On a pull request the checkout is GitHub's merge commit: its first parent is the base branch and the diff is exactly
@@ -170,8 +143,6 @@ jobs:
         O_GATE_LOCALES: ${{ steps.gate_locales.outcome }}
         O_SMOKE: ${{ steps.smoke.outcome }}
         O_CSH: ${{ steps.csh.outcome }}
-        O_XPARSER: ${{ steps.xparser.outcome }}
-        O_MSBUILDH: ${{ steps.msbuildh.outcome }}
         O_SIZE: ${{ steps.size.outcome }}
       run: |
         esc() { local s="${1//'%'/'%25'}"; s="${s//$'\r'/}"; printf '%s' "$s"; }
@@ -203,8 +174,6 @@ jobs:
         publish gate-locales "$O_GATE_LOCALES"
         publish smoke "$O_SMOKE"
         publish csh "$O_CSH"
-        publish xparser "$O_XPARSER"
-        publish msbuild-harness "$O_MSBUILDH"
         publish size "$O_SIZE"
         summary csh "$O_CSH"
         true
@@ -217,8 +186,6 @@ jobs:
         path: |
           smoke.log
           csh.log
-          xparser.log
-          msbuild-harness.log
           size.log
           gate-shells.log
           gate-locales.log

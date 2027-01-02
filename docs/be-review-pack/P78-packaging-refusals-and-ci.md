@@ -1,5 +1,8 @@
 # P78 · TWO PACKAGING REFUSALS, THE PLAIN PACKAGED SMOKE AND TWO CI STEPS (batch leanfollow)
 
+> **Gone (#3722).** The page build itself writes the pages without comments now (`scripts/lib/strip-comments.mjs`, read by parsers), and a
+> store build packs the files of the repository as they are. Nothing of this page is in the tree any more.
+
 | Risk | Wallet / keys | Bridge change | Switch | Read |
 |---|---|---|---|---|
 | LOW (build-time and CI only; a refusal refuses MORE; with the lean switches off the package is byte-equal to the base) | no | none | the existing `SpixiLeanCss` / `SpixiLeanJs` (defaults unchanged, OFF) | 4 min |

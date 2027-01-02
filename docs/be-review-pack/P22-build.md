@@ -11,7 +11,7 @@
 ## What changed and why
 - A dev build installs beside Play-signed legacy on Android (`com.ixilabs.spixi.dev`) and defines `SPIXI_DEV_COEXIST` (#732, #734). A STORE build (`-p:SpixiStoreRelease=true`) is refused if it is not Release or carries that symbol (O-35 (#1303)).
 - iOS push works now: APNs entitlements + App Group, and the Notification Service Extension is part of the app (#915, #919). `production` APNs only for a store build (O-31 (#1303), #807).
-- Release builds run `node scripts/strip-release.mjs`. It removes CSS comments from `spixi.tokens.css` only (#792).
+- A build runs no script of ours: it packs the pages of the repository as they are, and those carry no comment (#3722, in place of #792).
 - Supply chain: `nuget.config` got `<clear/>`, source mapping and a recorded hash (F-21, the NuGet source finding (#805, #806)). Mac Catalyst compiles a vendored rocksdb-sharp with a hash manifest (#920).
 - Android: backup excludes chats, logs, WebView data and sharedpref (#912, #1281, #1300). Added: VIBRATE (#1254) and the IMAGE_CAPTURE query (#1244). Captures are out of git (O-27 (#1303)).
 

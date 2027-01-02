@@ -36,7 +36,7 @@
  *   Every BREAK / FIX row also requires the exact last line `GATE-DIFF FAIL` / `GATE-DIFF OK`.
  * DELIBERATE BREAKS (#802; each must fail for exactly its reason): every BREAK commit of the cases is one; and on a scratch
  * copy of the script (`node scripts/run-pins.mjs --root <copy> pins-qtools/d-gatediff`, the copy holding scripts/lib,
- * smoke-test.mjs, strip-release.mjs and a node_modules link): delete the `.Settings\.([A-Z]\w*)\s*=` pattern → k1 and k14a
+ * scripts/quality, smoke-test.mjs and a node_modules link): delete the `.Settings\.([A-Z]\w*)\s*=` pattern → k1 and k14a
  * (k10, k11 and the I4 row reuse that change); `names()` ignores code spans → k11 (plain); the CLI returns 0 on a read error →
  * k13; a "gate skip" message turns the check off → k10; no merge-base filter of verbs → k12; no `<a href>` exclusion → k12;
  * no `--text` → k14 (exit 2: the fail-closed belt), no `--text` and no belt → k14a–d (exit 0, 0 items); `.gitattributes` not a

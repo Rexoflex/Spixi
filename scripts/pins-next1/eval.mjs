@@ -6,7 +6,7 @@
  *   edition  Meta/AppEdition.cs compiled for each build, and its values printed by the program.
  *   --base   each item list and 20 properties of ten builds WITHOUT the property, here and in the base: equal, but for Meta/AppEdition.cs and the files of Spixi Next.
  * LIMIT: no package is built, and MAUI itself is not loaded: the items that only MAUI adds are empty here on both sides. Which manifest the MAUI build takes is read in the built files by scripts/device/spixi-next.ps1. Exit 0 = every case held. */
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -89,13 +89,14 @@ say('edition: Spixi Next, Android', edition(['ANDROID', 'SPIXI_NEXT']), NEW('Spi
 /* ---- base ---- */
 if (base) {
   const ITEMS = ['Compile', 'MauiIcon', 'MauiAsset', 'MauiImage', 'MauiFont', 'MauiSplashScreen', 'MauiXaml', 'None', 'Content', 'EmbeddedResource', 'PackageReference', 'ProjectReference', 'NativeReference', 'AndroidNativeLibrary', 'AppxManifest', 'Page', 'ApplicationDefinition'];
-  const PROPS = [...KEYS, 'AssemblyName', 'RootNamespace', 'PackageVersion', 'Product', 'RuntimeIdentifier', 'RuntimeIdentifiers', 'AndroidPackageFormat', 'CodesignKey', 'CodesignEntitlements', 'SpixiStripHtml', 'WindowsPackageType'];
+  const PROPS = [...KEYS, 'AssemblyName', 'RootNamespace', 'PackageVersion', 'Product', 'RuntimeIdentifier', 'RuntimeIdentifiers', 'AndroidPackageFormat', 'CodesignKey', 'CodesignEntitlements', 'WindowsPackageType'];
   const mine = /^(Meta\/AppEdition\.cs|SpixiNext\.targets|Platforms\/Windows\/SpixiNext\.package\.xml|Resources\/AppIcon\/next\/.*)$/;
   const all = (tree, p) => { const j = JSON.parse(dotnet(['msbuild', proj(tree), '-nologo', ...flags(p), '-getProperty:' + PROPS.join(','), '-getItem:' + ITEMS.join(',')]).json);
     return { p: j.Properties, i: Object.fromEntries(ITEMS.map((k) => [k, (j.Items[k] || []).map((i) => slash(i.Identity).replace(slash(resolve(tree, '..')) + '/', '') + '|' + slash(i.LogicalName || '') + '|' + (i.Version || '') + '|' + (i.ForegroundFile || '') + '|' + (i.Color || ''))])) }; };
   for (const [name, p] of [['Android Debug', AND], ['Android Release', { ...AND, ...REL }], ['Android store', { ...AND, ...STORE }], ['Android Release, developer', { ...AND, ...REL, SpixiDevCoexist: 'true' }], ['Windows Debug', WIN], ['Windows store', { ...WIN, ...STORE }], ['iPhone Debug', IOS], ['iPhone store', { ...IOS, ...STORE }], ['Mac Debug', MAC], ['Mac store', { ...MAC, ...STORE }]]) {
     const a = all(root, p), b = all(base, p), added = ITEMS.flatMap((k) => a.i[k].filter((x) => !b.i[k].includes(x)).map((x) => x.split('|')[0])), gone = ITEMS.flatMap((k) => b.i[k].filter((x) => !a.i[k].includes(x)));
-    say('base: ' + name, { props: JSON.stringify(a.p) === JSON.stringify(b.p), gone, other: added.filter((x) => !mine.test(x)), compiled: a.i.Compile.length - b.i.Compile.length, items: Object.values(b.i).flat().length > 400 }, { props: true, gone: [], other: [], compiled: 1, items: true });
+    const older = existsSync(join(base, 'Spixi', 'Meta', 'AppEdition.cs')) ? 0 : 1;   // a base without this file compiles one less
+    say('base: ' + name, { props: JSON.stringify(a.p) === JSON.stringify(b.p), gone, other: added.filter((x) => !mine.test(x)), compiled: a.i.Compile.length - b.i.Compile.length, items: Object.values(b.i).flat().length > 400 }, { props: true, gone: [], other: [], compiled: older, items: true });
   }
 }
 console.log('EVAL: ' + (bad ? bad + ' case(s) missed' : n + '/' + n + ' cases held'));

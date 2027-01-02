@@ -1,5 +1,8 @@
 # P44 · LEAN CSS · A Release build can pack every stylesheet without its comments (Session Speed lean, P-06)
 
+> **Gone (#3722).** The page build itself writes the pages without comments now (`scripts/lib/strip-comments.mjs`, read by parsers), and a
+> store build packs the files of the repository as they are. Nothing of this page is in the tree any more.
+
 | Risk | Wallet / keys | Bridge change | Status | Read |
 |---|---|---|---|---|
 | LOW–MEDIUM (a packaging transform: a wrong strip would ship a shell that renders or behaves differently from the reviewed tree, on the device only) | no | none: no verb, push, `spixi.*` key, WebView setting, sink, fetch or log line; no C# file changed | built behind the MSBuild property `SpixiLeanCss` (default **OFF** = today's package, byte for byte) · allowed ONLY in an Android dev build (`-f net10.0-android` with `SpixiDevCoexist=true`, app id `com.ixilabs.spixi.dev`) until the ruling of the defaults: an iOS, Mac or Windows build, a production-id build and a store build refuse it · the MSBuild targets run for the first time in Damir's Release build | 7 min |

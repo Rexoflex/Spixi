@@ -28,7 +28,7 @@
  * copy skipped → r10; the exit code read as 0 → r11; every red check counted as enforced → r12. By hand (it is the pin's own
  * code, not the runner's): the GIT_* filter of gitEnv removed in a copy of this file → r0 red (run on 2026-11-27).
  * LIMITS: it does not run in GitHub Actions (the event branch, the workflow step's base copy of the runner and the fetch are
- * not exercised here; the workflow text is held by pins-leanfollow/d-ci rows 12, 17, 18); the stubs stand in for the real
+ * not exercised here; the workflow text is held by pins-leanfollow/d-ci); the stubs stand in for the real
  * checks, whose own pins are c-isolation, c-contract and d-gatediff. */
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';

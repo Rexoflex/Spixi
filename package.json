@@ -1,13 +1,17 @@
 {
   "name": "spixi-redesign-test-tools",
   "private": true,
-  "description": "Pinned test tools of the Spixi redesign (smoke, CSH, gates); installed with npm ci, ruling 1831.",
+  "description": "The tools that build the pages and test the app, at exact versions; npm ci installs them.",
   "devDependencies": {
+    "@csstools/css-tokenizer": "4.0.3",
+    "acorn": "8.19.0",
     "axe-core": "4.14.1",
+    "css-tree": "3.2.1",
     "eslint": "10.14.0",
     "fast-check": "4.11.0",
     "globals": "17.14.0",
     "jsdom": "29.1.1",
+    "parse5": "8.1.1",
     "tree-sitter": "0.25.1",
     "tree-sitter-c-sharp": "0.23.5"
   }

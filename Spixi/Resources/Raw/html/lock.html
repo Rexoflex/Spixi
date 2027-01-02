@@ -4,43 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi is locked</title>
-<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
-     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
-     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
-     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
-     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
-<!-- The theme of the app, set before the first paint. The lock itself is always dark: #lock-root carries
-     data-theme="dark". But the sheet of "Use a different wallet…" opens on the body, outside of it, and follows this
-     one. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<style>
-  /* The lock is dark in both themes, so paint a dark ground before the styles load. */
-  html { background: #13171b; }
+<style>  html { background: #13171b; }
 </style>
 
 <link rel="stylesheet" href="spixi.tokens.css">
 <link rel="stylesheet" href="spixi.base.css">
-<style data-src="../styles/components/button.css">
-/* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
-   destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
-
-.c-button {
-  /* intent-switched private palette (default = action) */
+<style data-src="../styles/components/button.css">.c-button {
   --_fill: var(--surface-action-default);
   --_fill-hover: var(--surface-action-hover);
   --_fill-pressed: var(--surface-action-pressed);
   --_tonal: var(--surface-action-tonal-default);
   --_tonal-hover: var(--surface-action-tonal-hover);
   --_tonal-pressed: var(--surface-action-tonal-pressed);
-  /* The tonal button has a fill and an ink of its own; --_tonal above is also what outline and text buttons
-     show while pressed. The destructive intent maps these to a pair that is not readable enough on hover and
-     press: give it its own pair before the first destructive tonal button. */
   --_tb: var(--surface-button-tonal-default);
   --_tb-hover: var(--surface-button-tonal-hover);
   --_tb-pressed: var(--surface-button-tonal-pressed);
@@ -49,8 +29,6 @@
   --_ink-hover: var(--text-action-hover);
   --_ink-pressed: var(--text-action-pressed);
   --_outline: var(--outline-action-default);
-  /* The ink on --_fill. It changes with the intent, because the white of the action blue does not fit every
-     fill. */
   --_on-fill: var(--text-neutral-on-action);
 
   display: inline-flex;
@@ -67,16 +45,12 @@
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   white-space: nowrap;
-  /* `transform` is the end of a press (base.css). It stands here, because a rule in base.css that wins would
-     replace this whole shorthand. */
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
 }
 
-/* width animates only during the success morph (JS sets data-morphing) —
-   keeps resize from layout-animating full-width buttons */
 .c-button[data-morphing] {
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
@@ -86,7 +60,6 @@
 }
 
 .c-button[data-intent="destructive"] {
-  /* White on red: 6.36:1 in light, 7.26:1 in dark. */
   --_on-fill: var(--text-neutral-on-destructive);
   --_fill: var(--surface-destructive-default);
   --_fill-hover: var(--surface-destructive-hover);
@@ -104,15 +77,12 @@
   --_outline: var(--outline-error);
 }
 
-/* sizes (heights match Figma set names) */
 .c-button[data-size="56"] { height: 56px; padding-inline: var(--spacing-24); font-size: var(--font-size-label-md); }
 .c-button[data-size="44"] { height: 44px; padding-inline: var(--spacing-20); font-size: var(--font-size-label-sm); }
 .c-button[data-size="32"] { height: 32px; padding-inline: var(--spacing-12); font-size: var(--font-size-label-sm); }
 
-/* The width is a choice of the place and not a variant. */
 .c-button[data-width="full"] { display: flex; width: 100%; }
 
-/* types */
 .c-button[data-type="fill"] { background: var(--_fill); color: var(--_on-fill); }
 
 .c-button[data-type="tonal"] { background: var(--_tb); color: var(--_tb-ink); }
@@ -125,7 +95,6 @@
 
 .c-button[data-type="text"] { background: transparent; color: var(--_ink); }
 
-/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-button[data-type="fill"]:hover { background: var(--_fill-hover); }
   .c-button[data-type="tonal"]:hover { background: var(--_tb-hover); }
@@ -133,22 +102,19 @@
   .c-button[data-type="text"]:hover { color: var(--_ink-hover); background: var(--surface-interactive-hover); }
 }
 
-/* :active AFTER the hover block so pressed wins while both match (source order at equal specificity) */
 .c-button[data-type="fill"]:active { background: var(--_fill-pressed); }
 .c-button[data-type="tonal"]:active { background: var(--_tb-pressed); }
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
-/* A loading button is disabled too, so that a key cannot send twice, but it keeps its colours. */
 .c-button:disabled { cursor: not-allowed; }
 .c-button:disabled:not([data-loading])[data-type="fill"],
 .c-button:disabled:not([data-loading])[data-type="tonal"] { background: var(--surface-action-disabled); color: var(--text-neutral-on-disabled); }
 .c-button:disabled:not([data-loading])[data-type="outline"] { color: var(--text-action-disabled); border-color: var(--outline-action-disabled); background: transparent; }
 .c-button:disabled:not([data-loading])[data-type="text"] { color: var(--text-action-disabled); background: transparent; }
 
-/* loading */
 .c-button[data-loading] { pointer-events: none; }
-.c-button[data-loading] .c-button__icon { display: none; }   /* the spinner replaces the content icon (e.g. Accept's check while "Accepting…") */
+.c-button[data-loading] .c-button__icon { display: none; }
 .c-button__spinner {
   width: 1em;
   height: 1em;
@@ -159,25 +125,20 @@
 }
 @keyframes c-button-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .c-button__spinner { animation-duration: 1600ms; } /* keep visible motion, slower */
+  .c-button__spinner { animation-duration: 1600ms; }
 }
 
-/* The change to "done" covers every type while it is shown. */
 .c-button[data-success] {
   background: var(--surface-success) !important;
-  /* The ink for the green: 5.98:1 in light, 9.45:1 in dark; the white of the action fill is not readable on the
-     pale green of the dark theme. */
   color: var(--text-neutral-on-success) !important;
   border-color: transparent !important;
   pointer-events: none;
 }
 .c-button[data-success]:disabled { cursor: default; }
 
-/* icon slot */
 .c-button__icon { width: var(--size-icon-20); height: var(--size-icon-20); flex: none; }
 .c-button[data-size="32"] .c-button__icon { width: var(--size-icon-16); height: var(--size-icon-16); }
 
-/* icon-only: square, no inline padding (a11y: requires aria-label) */
 .c-button[data-icon-only] { padding-inline: 0; }
 .c-button[data-icon-only][data-size="56"] { width: 56px; }
 .c-button[data-icon-only][data-size="44"] { width: 44px; }
@@ -186,39 +147,29 @@
 .c-button[data-icon-only][data-size="32"] .c-button__icon { width: var(--size-icon-20); height: var(--size-icon-20); }
 
 </style>
-<style data-src="../styles/components/overlay.css">
-/* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
-   host, not the viewport. */
-
-[data-overlay-open] { overflow: hidden; } /* host scroll lock while an overlay is up */
+<style data-src="../styles/components/overlay.css">[data-overlay-open] { overflow: hidden; }
 
 .c-scrim {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   z-index: var(--z-40);
-  /* The backdrop has its own token: --surface-scrim carries white ink on media and calls. */
   background: var(--surface-scrim-overlay);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-scrim[data-open] { opacity: 1; }
-/* On phones the scrim is a step darker, so that a raised message or row reads better above it. */
 :root:not([data-desktop]) .c-scrim { background: var(--surface-scrim-deep); }
 
-/* The bottom sheet, z-44: above the scrim (z-40) and above a raised message (z-42), so that the menu always
-   covers the message it acts on. Below dialogs (z-50), the call bar (z-60) and toasts (z-70). */
 .c-sheet {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-44);
   max-width: var(--layout-content-max);
   margin-inline: auto;
-  background: var(--surface-sheet);   /* the ground of sheets, in dark one step below the menu surface */
+  background: var(--surface-sheet);
   border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--elevation-3);
   padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  /* 24px above the safe area, the same as in the desktop dialog; the rule for the open keyboard below repeats
-     it. */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
   transform: translateY(100%);
   transition: transform var(--duration-200) var(--easing-accelerate);
@@ -229,19 +180,13 @@
   transition-timing-function: var(--easing-decelerate);
 }
 
-/* The sheet rises for the keyboard. On iOS the host does not shrink, so a sheet at the bottom would stand
-   behind it. It stands on --kb-inset, gives back the inset of the home bar that the keyboard covers, and is
-   limited in height and scrolls, so that all of it can be reached. With --kb-inset at 0 nothing changes. Phones
-   only: a desktop dialog is centred. */
 :root:not([data-desktop]) .c-sheet {
   bottom: var(--kb-inset, 0px);
-  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* 24, as in the resting sheet */
-  /* The limit leaves the status bar free, too. */
+  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* A long picker opens just below the top bar on a phone, and its list scrolls. */
 :root:not([data-desktop]) .c-sheet[data-tall] {
   top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
   display: flex;
@@ -254,21 +199,16 @@
   display: flex;
   flex-direction: column;
 }
-/* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
-   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
-   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
-   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
-html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would run its action again */
+html:root .c-modal:not([data-open]) * {
   pointer-events: none;
 }
 
 .c-sheet__handle {
   display: block;
-  width: 32px;  /* grab-handle: fixed affordance size, no token (spec ①) */
+  width: 32px;
   height: 4px;
   margin: 0 auto var(--spacing-8);
   border-radius: var(--radius-full);
@@ -278,19 +218,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-sheet__title { margin-bottom: var(--spacing-12); color: var(--text-neutral-01); }
 .c-sheet__content { color: var(--text-neutral-01); }
 
-/* —— modal (z-50) —— */
-/* A card inside a sheet or dialog takes the card tone of a sheet, which lifts off it; in dark the tones of the
-   screen would look sunk. Set here, so that no component needs a theme selector. */
 .c-sheet,
 .c-modal {
   --surface-neutral-02: var(--surface-sheet-card);
   --surface-card: var(--surface-sheet-card);
-  /* The hover and press colours of a card must follow, or a row in a card would hover to the card's own colour. */
   --surface-card-hover: var(--surface-sheet-card-hover);
   --surface-card-pressed: var(--surface-sheet-card-pressed);
-  /* The other tones that equal the dark sheet and would vanish on it: lines, fields, hover and press, the
-     settings card. In light the values are the same as outside. A token whose dark value equals the sheet must
-     be mapped here. */
   --outline-neutral-01: var(--outline-sheet-01);
   --surface-input: var(--surface-input-sheet);
   --surface-interactive-hover: var(--surface-interactive-hover-sheet);
@@ -303,12 +236,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   top: 50%;
   z-index: var(--z-50);
   width: calc(100% - 2 * var(--spacing-24));
-  max-width: 360px; /* dialog max — token candidate at next Figma sync */
-  background: var(--surface-sheet);   /* a dialog has the ground of a sheet */
+  max-width: 360px;
+  background: var(--surface-sheet);
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
-  /* taller than the screen (large text, a small or a turned phone): the text scrolls, the buttons stay (__actions) */
   max-height: calc(100% - 2 * (var(--spacing-16) + max(var(--safe-top, 0px), var(--safe-bottom, 0px))));
   overflow-y: auto;
   transform: translate(-50%, -50%) scale(0.95);
@@ -330,43 +262,32 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-02);
-  /* a long token (a URL, an address, a file name) breaks inside the dialog. `anywhere`, not `break-word`, which still refuses to
-     split a single long token in several engines; ordinary words are untouched (E1d). */
   overflow-wrap: anywhere;
 }
 
 .c-modal__actions {
   display: flex;
-  /* WRAP: a long localized confirm label gets a full row of its own; short pairs stand side by side */
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
-  /* The content slot has no margin at its end (only __body has), so without this its last line would touch the
-     buttons. It collapses with the margin of __body. */
   margin-block-start: var(--spacing-24);
-  /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
   position: sticky;
   bottom: calc(-1 * var(--spacing-24));
   margin-block-end: calc(-1 * var(--spacing-24));
   padding-block-end: var(--spacing-24);
   background: inherit;
-  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
+  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);
 }
-.c-modal__actions .c-button { flex: 1 1 0; } /* two equal buttons. No min-width: 0 here: with a flex-basis of 0 the row would never wrap, and a long label would run out of its button; with `auto` it gets a row of its own */
+.c-modal__actions .c-button { flex: 1 1 0; }
 
-/* Desktop: a sheet is shown as a centred dialog. Two kinds stay at their place: the right-click menus
-   ([data-dt-anchor="menu"], placed by desktop-anchors.js) and the attach popover above the composer
-   ([data-dt-anchor="up"]). Only the look changes; the stack, the ways to close and the focus rules are the
-   same. */
 :root[data-desktop] .c-sheet {
   left: 50%; right: auto; top: 50%; bottom: auto;
   width: min(480px, 92%);
   max-height: 76%;
   overflow-y: auto;
   border-radius: var(--radius-24);
-  /* no handle here, so the title needs the space */
   padding: var(--spacing-24);
-  padding-bottom: var(--spacing-24);   /* drop the mobile safe-area pad */
+  padding-bottom: var(--spacing-24);
   transform: translate(-50%, calc(-50% + var(--spacing-16)));
   opacity: 0;
   transition: transform var(--duration-200) var(--easing-accelerate),
@@ -377,64 +298,41 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   opacity: 1;
   transition-timing-function: var(--easing-decelerate);
 }
-/* In a short window a centred sheet may grow to 24px from the edges, up to 608px (sanctioned: 76 % of a window
-   of 800px, so taller windows are not affected). */
 :root[data-desktop] .c-sheet:not([data-dt-anchor]) {
   max-height: max(76%, min(calc(100% - 2 * var(--spacing-24)), 608px));
 }
 :root[data-desktop] .c-sheet .c-sheet__handle { display: none; }
-/* anchored variants: dropdowns FADE IN PLACE — no transform at any point, so
-   nothing can visually "arrive from" anywhere (06d). Inline left/top/bottom/
-   width are set by desktop-anchors.js (or a shell) at open. */
 :root[data-desktop] .c-sheet[data-dt-anchor] {
   right: auto; bottom: auto; margin: 0;
   min-width: 320px;
   border-radius: 0 0 var(--radius-16) var(--radius-16);
-  padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);  /* dropdowns stay tighter than dialogs */
+  padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);
   transform: none;
   transition: opacity var(--duration-200) var(--easing-decelerate);
-  /* The border is the edge of a dropdown: it has no backdrop, and in light its colour equals the screen, in
-     dark it is only 1.11:1 off. */
   border: 1px solid var(--outline-neutral-03);
 }
 :root[data-desktop] .c-sheet[data-dt-anchor][data-open] { transform: none; }
-/* right-click context menu: rounded on all corners, source row highlighted */
 :root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }
-/* The row that a right-click menu belongs to takes the press wash, which reads as "held"; the selected tint
-   would read as "chosen". :not([aria-current]) is needed: without it this rule would beat the paint of the open
-   chat's row, and the chat would look deselected under its own menu. */
 :root[data-desktop] [data-dt-ctx-source]:not([aria-current]) { background: var(--surface-press-row-hover); border-radius: var(--radius-12); }
-/* attach/share grid: popover RISING above the composer ⊕ (bottom-anchored) */
 :root[data-desktop] .c-sheet[data-dt-anchor="up"] {
   right: auto; top: auto; margin: 0;
   border-radius: var(--radius-16);
   transform: none;
 }
 :root[data-desktop] .c-sheet[data-dt-anchor="up"][data-open] { transform: none; }
-/* A menu at a row or at the composer has no dim: the menu and the marked row say enough. desktop-anchors.js
-   marks the scrim with data-dt-clear; the element stays, because a click on it closes the menu. Dialogs keep
-   their dim. */
-/* Phones use it too, for the menu of an app row. */
 .c-scrim[data-dt-clear],
-:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector beats the darker scrim of phones */
+:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }
 
-/* Phones: the menus of a message and of a chat row are dropdowns at the pressed row (anchorSheetToRow in
-   desktop-anchors.js sets the mark and the place), above the row when there is room, so that the menu does not
-   cover its message. The layer, the scrim, the focus and the ways to close are those of a sheet. */
 :root:not([data-desktop]) .c-sheet[data-m-anchor] {
   left: auto; right: auto; bottom: auto;
   margin: 0;
   max-width: none;
   border-radius: var(--radius-16);
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
-  /* The menu stays inside the safe area and never gets taller than the screen: it scrolls. The page behind is
-     locked, so a part outside could not be reached. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 2 * var(--spacing-8));
   overflow-y: auto;
-  /* grows out of the pressed row (the origin is set in desktop-anchors.js); only properties of the compositor */
   transform: scale(0.92);
   opacity: 0;
-  /* the curve of closing: the opening, mirrored */
   transition: opacity var(--duration-200) var(--easing-standard-mirror),
               transform var(--duration-200) var(--easing-standard-mirror);
 }
@@ -443,37 +341,23 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   transition-timing-function: var(--easing-standard);
 }
 :root:not([data-desktop]) .c-sheet[data-m-anchor] .c-sheet__handle { display: none; }
-/* its scrim moves with it */
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim] { transition-timing-function: var(--easing-standard-mirror); }
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim][data-open] { transition-timing-function: var(--easing-standard); }
 
-/* An overlay takes the focus itself when it opens by touch or mouse, so that its first row shows no ring. The
-   container shows none either: it is not a stop of the Tab key. (0,2,0) beats the ring of base.css. */
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- the sheet of "Use a different wallet…", which only explains the way -->
-<style data-src="../styles/components/lock-shell.css">
-/* c-lock / c-encpass — unlock · confirm-action · change-encryption-password
-   (docs/lock-spec.md, Phase 1 #4). Token surfaces throughout; the unlock
-   screen is a boot takeover with NO topbar (no back from lock). */
-
-/* The lock is dark in both themes: the script pins data-theme="dark" on the section, and --gradient-lock does
-   not change. */
-.c-lock {
+</style>
+<style data-src="../styles/components/lock-shell.css">.c-lock {
   display: flex;
   flex-direction: column;
   align-items: center;
   height: 100%;
   background: var(--gradient-lock);
   padding: var(--spacing-24);
-  /* The gradient goes under the status bar and the home bar; the padding keeps the content and the links at the
-     foot clear of them. */
-  padding-top: max(var(--spacing-24), var(--safe-top, 0px));   /* the art goes up under the status bar */
+  padding-top: max(var(--spacing-24), var(--safe-top, 0px));
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
 }
-/* The mark stands in the upper part, the field and the buttons in the lower half, the quiet links at the foot.
-   The two flex numbers move the group in the middle. */
 .c-lock__brand {
   flex: 1.2 1 0;
   min-height: 0;
@@ -487,14 +371,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-lock__form {
   flex: none;
   width: 100%;
-  max-width: 320px;                 /* sanctioned: form measure on the 419px frame */
+  max-width: 320px;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
 }
 .c-lock__spacer { flex: 0.7 1 0; min-height: var(--spacing-16); }
-/* In a short window (below 560px) the fixed proportions would push the mark into the form. There the whole page
-   scrolls, and the block with the mark gets smaller. */
 @media (max-height: 560px) {
   .c-lock { overflow-y: auto; justify-content: flex-start; }
   .c-lock__brand { flex: none; padding-block: var(--spacing-16); gap: var(--spacing-8); }
@@ -506,29 +388,28 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-lock__tail {
   flex: none;
   width: 100%;
-  max-width: 320px;                 /* sanctioned: form measure */
+  max-width: 320px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-4);
   padding-bottom: var(--spacing-8);
 }
-/* the bare mark with a soft glow, no disc */
 .c-lock__logo {
   align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: var(--spacing-8);
-  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the fallback equals the value of the token; white on art that is always dark */
-  filter: drop-shadow(0 0 28px rgba(123, 92, 255, 0.55)); /* sanctioned: glow on the fixed gradient */
+  color: var(--icon-brand-logo, #ffffff);
+  filter: drop-shadow(0 0 28px rgba(123, 92, 255, 0.55));
 }
 .c-lock__title {
   margin: 0;
   min-width: 0;
   text-align: center;
   color: var(--text-neutral-01);
-  font-family: var(--font-display);         /* the lock is a brand moment, so the title has the display face */
+  font-family: var(--font-display);
   font-size: var(--font-size-heading-sm);
   font-weight: var(--font-weight-medium);
 }
@@ -543,7 +424,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 .c-lock__input {
   width: 100%;
-  min-height: 48px;                 /* sanctioned: the height beside the 56px buttons */
+  min-height: 48px;
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid var(--outline-neutral-02);
   border-radius: var(--radius-12);
@@ -552,19 +433,16 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
 }
-/* On the gradient the field is glass. The page that changes the password keeps the usual field. */
 .c-lock .c-lock__input {
-  background: rgba(255, 255, 255, 0.07);   /* sanctioned: glass on the fixed gradient */
-  border-color: rgba(255, 255, 255, 0.16); /* sanctioned: the glass edge on the fixed gradient */
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 .c-lock__input::placeholder { color: var(--text-neutral-02); }
 .c-lock__input:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
-  outline-offset: 1px;              /* the focus ring of a text field */
+  outline-offset: 1px;
   border-color: var(--outline-action-default);
 }
-/* The eye that shows the password is our own button, the same on every platform. The one of the WebView exists
-   only on Windows and is hidden, or there would be two. */
 .c-lock__input::-ms-reveal { display: none; }
 .c-lock__field {
   position: relative;
@@ -574,14 +452,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-lock__field .c-lock__input {
   flex: 1;
   min-width: 0;
-  padding-inline-end: 48px;         /* sanctioned: clears the 36px eye + gap */
+  padding-inline-end: 48px;
 }
 .c-lock__reveal {
   position: absolute;
   inset-inline-end: var(--spacing-4);
   top: 50%;
-  transform: translateY(-50%);      /* vertical only — RTL-safe */
-  width: 36px;                      /* sanctioned: icon-button target inside a 48px field */
+  transform: translateY(-50%);
+  width: 36px;
   height: 36px;
   display: flex;
   align-items: center;
@@ -606,9 +484,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
 }
-/* [hidden] handled by the base.css !important rule */
 
-/* quiet escape hatch (unlock mode only) — a text link, not a button row */
 .c-lock__hatch {
   align-self: center;
   border: 0;
@@ -628,7 +504,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   border-radius: var(--radius-8);
 }
 
-/* —— encpass —— */
 .c-encpass {
   display: flex;
   flex-direction: column;
@@ -637,13 +512,13 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-encpass__body {
   flex: 1;
-  min-height: 0;                    /* lets the flex column scroll */
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-.c-encpass__body > * { flex: none; }  /* the children of a scrolling flex column must never shrink */
+.c-encpass__body > * { flex: none; }
 .c-encpass__note {
   margin: 0;
   min-width: 0;
@@ -659,56 +534,42 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   border-radius: var(--radius-16);
   padding: var(--spacing-16);
   box-shadow: var(--elevation-1);
-  --surface-input: var(--surface-input-on-card);   /* an input on a card takes its own colour */
+  --surface-input: var(--surface-input-on-card);
 }
 .c-encpass__card .c-lock__input { background: var(--surface-input); }
 .c-encpass__footer {
   flex: none;
   padding: var(--spacing-12) var(--spacing-16);
-  /* The button stays clear of the home bar. */
   padding-bottom: calc(var(--spacing-12) + var(--safe-bottom, 0px));
   border-top: var(--outline-width-1) solid var(--outline-neutral-01);
   background: var(--surface-screen);
 }
 
-/* On desktop the page that changes the password is as wide as its pane, so the fields would be far too long and
-   the button far away at the bottom. There the content has the width of a pane column, and the body hugs it, so
-   that the button stands directly below the fields. `flex: 0 1 auto` still lets a short window scroll. On
-   phones the button stays at the bottom. */
 :root[data-desktop] .c-encpass__body {
   flex: 0 1 auto;
   padding-block-end: var(--spacing-16);
 }
-/* Only where the page has the whole window (no data-pane). Inside the Account pane the width is limited
-   already, and with border-box a second padding in percent would eat the fields. */
 :root[data-desktop] body:not([data-pane]) .c-encpass__body {
   padding-inline: max(var(--spacing-16), calc((100% - var(--layout-pane-content-max)) / 2));
 }
 :root[data-desktop] .c-encpass__footer {
   display: flex;
   justify-content: center;
-  border-top: 0;                    /* in the flow, so it is not the edge of a bar */
+  border-top: 0;
   background: transparent;
   padding-block-start: 0;
   padding-inline: var(--spacing-16);
 }
-/* The footer has the same padding as the body and the same condition, for the same reason. */
 :root[data-desktop] body:not([data-pane]) .c-encpass__footer {
   padding-inline: max(var(--spacing-16), calc((100% - var(--layout-pane-content-max)) / 2));
 }
-/* The button hugs its label, centred, as on the backup page. */
 :root[data-desktop] .c-encpass__footer > .c-button {
   width: auto;
   min-width: 240px;
 }
 
-/* The text of the sheet "One account per device" is two paragraphs in one text node. The sheet stands on the
-   body, outside .c-lock, so its own class is the hook. */
 .c-lock__way .c-modal__body { white-space: pre-line; }
 
-/* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
-/* ── the contour rings of the launch screen in two corners, a family light behind the logo ── */
 .c-lock {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cpath fill='none' stroke='%23fff' stroke-opacity='.05' stroke-width='1.4' d='M142.4 13.2c-.8 0-3.2 .2-4.8-.1s-3.1-1.2-4.6-1.7s-2.9-1-4.4-1.6s-3.2-1.2-4.6-2.1s-2.5-2.2-3.6-3.5s-2-2.8-2.7-4.3s-1.3-3.1-1.5-4.8s.4-3.8 .6-5.1s.7-2 .8-2.4M143.5 23.5c-1.2 0-4.7 .4-7 0s-4.5-1.3-6.7-2.1s-4.4-1.5-6.5-2.5s-4.4-2-6.3-3.4s-3.5-3.3-5-5.2s-2.8-3.9-3.8-6.1s-1.9-4.6-2.2-7s.3-5.4 .5-7.2s.8-2.8 .9-3.4M144.6 33.8c-1.5 0-6.2 .5-9.2 .1s-5.9-1.5-8.8-2.5s-5.7-2-8.5-3.4s-5.7-2.8-8.1-4.7s-4.5-4.4-6.4-6.9s-3.6-5.2-4.9-8s-2.5-5.9-2.9-9s.1-7.1 .3-9.4s.8-3.8 1-4.5M145.7 44.1c-1.9 0-7.7 .8-11.4 .3s-7.4-1.8-11-3s-7.1-2.6-10.5-4.3s-6.8-3.7-9.7-6.1s-5.6-5.4-7.9-8.5s-4.4-6.4-6-9.9s-3-7.2-3.6-11s0-8.7 .2-11.6s.9-4.7 1.1-5.6M146.8 54.4c-2.3 .1-9.2 .9-13.6 .4s-8.8-2-13.1-3.4s-8.5-3.1-12.5-5.2s-8-4.5-11.5-7.4s-6.6-6.5-9.3-10.2s-5.1-7.6-7-11.8s-3.7-8.6-4.4-13.1s-.2-10.3 0-13.7s1-5.6 1.2-6.7M147.9 64.7c-2.6 .1-10.6 1.1-15.8 .6s-10.3-2.1-15.3-3.8s-9.9-3.7-14.5-6.2s-9.2-5.3-13.2-8.7s-7.5-7.6-10.6-11.9s-5.9-8.9-8.1-13.7s-4.2-9.9-5.1-15.1s-.5-11.9-.3-15.9s1.2-6.5 1.4-7.8M148.9 75c-3 .1-12 1.4-17.9 .8s-11.8-2.4-17.5-4.3s-11.3-4.2-16.5-7.1s-10.4-6.2-14.9-10.1s-8.5-8.6-12-13.5s-6.6-10.1-9.1-15.6s-4.8-11.3-5.8-17.2s-.6-13.5-.5-18s1.2-7.3 1.4-8.8M150 85.4c-3.3 .1-13.5 1.5-20.1 .9s-13.3-2.6-19.7-4.7s-12.5-4.8-18.4-8s-11.7-7-16.7-11.5s-9.4-9.9-13.3-15.3s-7.4-11.3-10.2-17.4s-5.4-12.6-6.6-19.2s-.8-15.2-.7-20.2s1.2-8.2 1.5-9.9M151.1 95.7c-3.7 .2-14.9 1.8-22.3 1.1s-14.8-2.8-21.8-5.1s-14-5.3-20.5-9s-12.9-7.9-18.4-12.9s-10.3-10.9-14.6-16.9s-8.2-12.6-11.3-19.4s-5.9-13.9-7.3-21.2s-1.1-16.8-1-22.3s1.3-9.2 1.6-11'/%3E%3C/svg%3E") right top / 130px 130px no-repeat,
@@ -717,23 +578,17 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     radial-gradient(70% 40% at 88% 100%, rgba(138, 98, 230, .16) 0%, rgba(138, 98, 230, 0) 100%),
     var(--gradient-lock);
 }
-/* ── the glass of the Account groups, half strength ── */
 .c-encpass__card {
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
-/* on the light glass a white field needs the grey fill of the other forms */
 .c-encpass__card { --surface-input: var(--surface-input-on-settings-card); }
-/* ART PACK: end */
 
-</style><!-- the lock and its password field -->
-<style>
-  /* The page fills the WebView. LockPage loads it over everything, so there is no top bar. */
-  html, body { margin: 0; height: 100%; background: #13171b; }
+</style>
+<style>  html, body { margin: 0; height: 100%; background: #13171b; }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #lock-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #lock-root > * { flex: 1; min-height: 0; }
-  /* a turning ring on the dark ground until the lock is there */
   .boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
   .boot__spinner {
     width: 28px; height: 28px; border-radius: var(--radius-full);
@@ -751,59 +606,37 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
-     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
-(function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
+<script>(function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
-<script>
-  /* The lock (LockPage.xaml.cs, through mountLockPage in src/bridge/lock-page.js). It sends ixian:unlock:<password>,
-     ixian:onload (ready; C# then asks for the fingerprint, once for each lock and not on Windows; after a pause only
-     when the app is back) and ixian:change = Cancel, only on a lock that confirms an action (setJustConfirm): C#
-     refuses it on every other lock. After a wrong password C# sends nothing, so the form is free again after 1.6 s.
-     ⚠ The password stands only in its field; the component empties it on Cancel, when the page goes and when the app
-     goes to the background; after a wrong one it stays. Never store or log it. */
-  const {
+<script> window.Spixi.installFlagFontLater();</script>
+<script>  const {
     mountLockPage,
     createNativeBridge, installExecuteUiCommand,
     applyPushedTheme,
   } = window.Spixi;
   const strings = window.SL || {};
 
-  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
+  installExecuteUiCommand();
 
-  /* Only the question on the body follows the theme here. ⚠ This function must exist: C# calls it by its bare name, and
-     a missing one fails before the dispatcher can catch it. */
   window.setTheme = function (name) { applyPushedTheme(name); };
-  const bridge = createNativeBridge();           // sends by location.href = 'ixian:…'
+  const bridge = createNativeBridge();
 
-  /* After the load event and never earlier: mountLockPage also sends ixian:onload, and C# answers at once.
-     The marker "1" = C# is about to ask for the fingerprint: then the form stays hidden, so that it does not flash
-     before. setAuthPending("False") shows it, and after 3 s it shows in any case. ⚠ Nobody may be left without the
-     form: it is the way in when the fingerprint fails.
-     "True" = the question comes later, when the user is back: hide on and stop the 3 s; "1" = it comes now: they start
-     anew. Once the form was shown nothing hides it again. */
   const AUTH_PENDING = '*SL{LockAuthPending}' === '1';
   let lockRevealed = false;
-  let holdUp = false;      // the form is hidden now; set by boot()
-  let beltTimer = 0;       // the 3 s
+  let holdUp = false;
+  let beltTimer = 0;
   function revealLock() {
     if (lockRevealed) return;
     const lockHost = document.getElementById('lock-root');
     const screen = lockHost && lockHost.querySelector('.c-lock');
-    // Only once the form is there: a push before boot() must not count, otherwise boot() would hide the form and
-    // nothing would show it again.
     if (!screen) return;
     lockRevealed = true;
-    lockHost.querySelector('.boot')?.remove();   // the turning ring goes
+    lockHost.querySelector('.boot')?.remove();
     screen.hidden = false;
   }
-  // always defined, whatever the marker says: C# calls it by its bare name
   window.setAuthPending = function (pending) {
     if (pending === 'True' || pending === '1') {
-      // the question comes later: only while the form is still hidden
       if (holdUp && !lockRevealed) {
         clearTimeout(beltTimer);
         beltTimer = pending === '1' ? setTimeout(revealLock, 3000) : 0;
@@ -816,11 +649,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
   function boot() {
     const lockHost = document.getElementById('lock-root');
-    mountLockPage({ host: lockHost, bridge, strings });   // the fingerprint button depends on SPIXI_ENV; without it there is none
+    mountLockPage({ host: lockHost, bridge, strings });
     if (AUTH_PENDING) {
       const screen = lockHost.querySelector('.c-lock');
-      if (screen) screen.hidden = true;         // behind the turning ring
-      beltTimer = setTimeout(revealLock, 3000); // nobody may be left without the form
+      if (screen) screen.hidden = true;
+      beltTimer = setTimeout(revealLock, 3000);
       holdUp = !!screen;
     } else {
       revealLock();

@@ -1,18 +1,8 @@
-/* The agent mode: every style of an agent chat, on every page that shows one. A file of its own (spixi.agent.css).
-   A rule here hangs on an agent-only hook: `data-agent-chat` on the chat page's root, `data-agent-field` on the composer (section F
-   names its helpers), `data-agent` on an avatar, or a `c-agent-*` class. So a page with no agent chat paints as if this file were not linked. */
 :root { --surface-agent-answer: var(--surface-neutral-01); }
 :root[data-theme="dark"] { --surface-agent-answer: var(--surface-neutral-02); }
 
-/* ═══ B · the chat page ═══ */
-/* no pattern and no glow of a pattern; the stored choice stays, so it is back when the attribute goes */
 :root[data-agent-chat] .c-chat-canvas { --chat-pattern-opacity: 0; --chat-pattern-glow: none; }
 
-/* a received text message is a soft bubble over the column, as far from each side of the screen (or of the column)
-   as the message field (composer.css): the field does not stand inside the log, so it has no space for a scroll bar beside it. In select mode the check
-   circle stands in the line of the other ones. The ROW is the ground (data-agent-text, agent-chat.js),
-   so the long press, the swipe, the check circle and the focus ring move and paint with it; the bubble holds the text only */
-/* only a row of the log itself: the photos of an album are rows too, inside its grid */
 :root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"] { margin-top: var(--spacing-12); }
 :root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"][data-position="middle"],
 :root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"][data-position="last"] { margin-top: var(--spacing-4); }
@@ -26,7 +16,7 @@
   background: var(--surface-agent-answer);
   --bubble-meta-opacity-received: 1;
 }
-@media (min-width: 800px) {   /* the column is narrower than the log: there is room to stand over its edge */
+@media (min-width: 800px) {
   :root[data-agent-chat] .c-bubble-row[data-agent-text] { --agent-edge: calc(var(--spacing-8) - var(--log-gutter, 0px)); }
 }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble {
@@ -44,7 +34,6 @@
   color: var(--text-neutral-01);
   line-height: calc(var(--spacing-24) * var(--chat-text-scale, 1));
 }
-/* each part is a line of its own; the time and the reactions share the last one */
 :root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble > * { flex: 0 0 100%; min-width: 0; }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] .c-bubble__reply { margin-bottom: var(--spacing-4); }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble > .c-bubble__meta { flex: none; margin: 0; transform: none; color: var(--text-neutral-02); }
@@ -52,10 +41,7 @@
 :root[data-agent-chat] .c-bubble-row[data-agent-text] .c-reactions__pill { min-height: var(--spacing-24); padding-inline: var(--spacing-12); }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] .c-reactions__pill::after { inset: calc(-1 * var(--spacing-12)) calc(-1 * var(--spacing-4)); }
 :root[data-agent-chat] .c-bubble-row[data-agent-text]:focus-visible { border-radius: var(--radius-20); }
-/* the newest message keeps the height of a reaction free, so the first one does not move the log */
 :root[data-agent-chat] .c-bubble-row[data-agent-text][data-log-end] > .c-bubble > .c-bubble__meta { min-height: var(--spacing-24); }
-/* the highlight of a jump (data-mention-pulse, chat.html): the wash lies over the ground, the ring stands on the row. Both are
-   inset shadows: the background stays opaque */
 :root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] { border-radius: var(--radius-20); animation-name: c-agent-jump; }
 :root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] > .c-bubble { animation: none; }
 @keyframes c-agent-jump {
@@ -65,44 +51,35 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] { animation: none; box-shadow: inset 0 0 0 var(--outline-width-2) var(--outline-select-ring), inset 0 0 0 100vmax var(--surface-select-row); }
 }
-/* the three dots have no room beside a full-width bubble: it stands in its last line */
 :root[data-agent-chat][data-desktop] .c-bubble-row[data-agent-text] > .c-bubble-row__more { left: auto; top: auto; bottom: var(--spacing-4); inset-inline-end: var(--spacing-8); }
-/* select mode: the app's check circle, on the first line, and its wash over the ground */
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text] { --bubble-row-inset: calc(var(--spacing-16) - var(--agent-edge)); }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text]::before { margin-top: 0; }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected]::after { top: calc(var(--spacing-12) + var(--size-avatar-24) / 2); }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected] { border-radius: var(--radius-20); background: linear-gradient(var(--surface-select-row), var(--surface-select-row)), var(--surface-agent-answer); }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected] > .c-bubble > .c-bubble__meta { color: var(--text-neutral-01); }
 
-/* the question: the app speaks, so it has the centred place of the secure notice, not of a bubble */
 .c-agent-ask { flex: none; display: flex; justify-content: center; padding: var(--spacing-16) var(--spacing-16) var(--spacing-4); }
 .c-agent-ask__card { box-sizing: border-box; width: 100%; max-width: 420px; padding: var(--spacing-16); border-radius: var(--radius-16); background: var(--surface-bubble-received); box-shadow: var(--elevation-1); text-align: center; font-family: var(--font-secondary); }
 .c-agent-ask[data-enter] > .c-agent-ask__card { animation: c-agent-ask-in var(--duration-200) var(--easing-decelerate) both; }
 .c-agent-ask__title { margin: 0; color: var(--text-neutral-01); font-family: inherit; font-size: calc(var(--font-size-label-lg) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-lg) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-label-lg); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .c-agent-ask__body { text-wrap: balance; margin: var(--spacing-4) 0 0; color: var(--text-neutral-02); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-body-sm) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-body-sm); overflow-wrap: anywhere; }
-.c-agent-ask__acts { display: flex; flex-wrap: wrap-reverse; gap: var(--spacing-8); margin-block-start: var(--spacing-12); }   /* a long pair stacks, "yes" on top */
+.c-agent-ask__acts { display: flex; flex-wrap: wrap-reverse; gap: var(--spacing-8); margin-block-start: var(--spacing-12); }
 .c-agent-ask__acts .c-button { flex: 1 1 0; padding-inline: var(--spacing-12); }
 @keyframes c-agent-ask-in { from { opacity: 0; transform: translateY(var(--spacing-8)); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .c-agent-ask[data-enter] > .c-agent-ask__card { animation: none; } }
-/* the line after "yes": a tap opens the chat info */
 .c-agent-asked { flex: none; display: flex; justify-content: center; padding: var(--spacing-16) var(--spacing-16) var(--spacing-4); }
 .c-agent-asked__pill { position: relative; display: inline-flex; align-items: center; max-width: 100%; min-height: var(--spacing-32); padding: var(--spacing-4) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: var(--surface-bubble-received); color: var(--text-neutral-02); font-family: var(--font-secondary); font-size: calc(var(--font-size-label-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-sm) * var(--chat-text-scale, 1)); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.c-agent-asked__pill::after { content: ''; position: absolute; inset-inline: 0; inset-block: -6px; }   /* 44 px to tap on a 32 px line */
-/* the washes of the app's rows, over the ground: they show on each ground that this pill has (a canvas can make it any tone) */
+.c-agent-asked__pill::after { content: ''; position: absolute; inset-inline: 0; inset-block: -6px; }
 @media (hover: hover) and (pointer: fine) { .c-agent-asked__pill:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
 .c-agent-asked__pill:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
 .c-agent-asked__pill:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: var(--spacing-2); }
 .c-agent-asked__go { color: var(--text-neutral-01); font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: var(--spacing-2); }
 
-/* ═══ C · the mark, the label, the chat list, the chat info ═══ */
-/* The mark: a robot head in the place of the presence dot (avatar.css), in the neutral ink: it says what a contact is, never
-   that it is online, checked or safe. The px sizes follow the avatar, as the dot's do; the 2 px ring in the ground colour of
-   its place lies outside them. */
 .c-agent-mark {
   position: absolute;
   inset-inline-end: 0;
   inset-block-end: 0;
-  width: 18px;    /* sanctioned: on the 48 avatar */
+  width: 18px;
   height: 18px;
   pointer-events: none;
 }
@@ -110,7 +87,7 @@
 .c-agent-mark__ring {
   fill: var(--surface-screen);
   stroke: var(--surface-screen);
-  stroke-width: calc(2 * var(--outline-width-2));   /* half of the stroke lies under the head */
+  stroke-width: calc(2 * var(--outline-width-2));
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -121,15 +98,12 @@
 .c-avatar[data-size="64"] > .c-agent-mark,
 .c-avatar[data-size="80"] > .c-agent-mark,
 .c-avatar[data-size="96"] > .c-agent-mark { width: 26px; height: 26px; }
-/* 32 and under: no mark, the shape would not read */
 .c-avatar[data-size="24"] > .c-agent-mark,
 .c-avatar[data-size="28"] > .c-agent-mark,
 .c-avatar[data-size="32"] > .c-agent-mark { display: none; }
-/* the desktop list densities shrink the 48 row avatar (chatlist-item.css) */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar > .c-agent-mark { width: var(--size-icon-16); height: var(--size-icon-16); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar > .c-agent-mark { width: 12px; height: 12px; }
 
-/* The label "Offline" before the last message of an agent row. It keeps its width; the message gives way. */
 .c-agent-offline {
   display: inline-block;
   flex: none;
@@ -139,17 +113,15 @@
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
-  font-weight: var(--font-weight-regular);   /* the same in an unread row */
+  font-weight: var(--font-weight-regular);
   white-space: nowrap;
 }
-/* on one line the message gives way first, then a sender; on a dense row also the name (the line is never narrower than the label) */
 .c-agent-line > .c-excerpt__text { flex: 1 1 0; width: 0; }
 .c-agent-line > .c-excerpt__sender { flex-shrink: 1; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__content > .c-agent-line { min-width: min-content; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-agent-line > .c-excerpt__sender { max-width: 7ch; }
 
-/* The switch row of the chat info: the page's own row, card and switch, with a second line */
-.c-agent-look__row { min-height: calc(var(--row-h-stacked) + 6px); padding-block: var(--spacing-8); gap: var(--spacing-12); }   /* sanctioned: 66, the height of a switch row with two lines */
+.c-agent-look__row { min-height: calc(var(--row-h-stacked) + 6px); padding-block: var(--spacing-8); gap: var(--spacing-12); }
 .c-agent-look__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .c-agent-look__help {
   color: var(--text-neutral-02);
@@ -157,24 +129,16 @@
   line-height: var(--line-height-body-sm);
   font-weight: var(--font-weight-regular);
 }
-.c-agent-look .c-contacts-group__switch::after { inset: -9px; }   /* sanctioned: 44 px to tap */
-/* the shared knob travels to the right in every direction; here it stays on its track */
+.c-agent-look .c-contacts-group__switch::after { inset: -9px; }
 [dir="rtl"] .c-agent-look .c-contacts-group__switch[aria-checked="true"] .c-contacts-group__switch-knob { transform: translateX(-20px); }
 
-/* ═══ D · Calm: the colours of an agent chat on the default colours ═══ */
-/* Only with the default canvas and no bubble colour that the user has chosen; every other choice keeps its
-   colours. The canvas is near white (or near black) and the own bubble pale, so its ink turns with it. The
-   canvas value stands on the canvas, the bubble values on the message log: the composer reads the same names
-   and stays in the app's blue. */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .c-chat-canvas { --gradient-chat: #FBFCFD; }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent])[data-theme="dark"] .c-chat-canvas { --gradient-chat: var(--neutral-900); }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {
   --surface-agent-answer: #F1F3F6;
-  /* a white card would be lost on this canvas: what is received has the ground of an answer, with an edge, and its quote is white */
   --surface-bubble-received: var(--surface-agent-answer);
   --surface-bubble-received-quote: #FFFFFF;
   --outline-hairline: rgba(19, 20, 21, 0.08);
-  /* the chip under a big emoji, and the gap of the jump ring = the band of a jump over this canvas */
   --surface-chat-chip: var(--surface-agent-answer);
   --surface-select-row-gap: #DBE1F3;
   --surface-bubble-sent: #DCE7FB;
@@ -204,7 +168,6 @@
   --surface-wash-on-hero: rgba(255, 255, 255, 0.12);
   --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
 }
-/* light: what the own bubble draws for a saturated blue takes the received side's colours, or the app's blue */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__reply { --reply-line: var(--icon-bubble-read); --surface-bubble-sent-quote: rgba(255, 255, 255, 0.6); }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__reply, :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview { --surface-press-row-hover: var(--surface-wash-on-hero); }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__mention { background: var(--surface-wash-on-hero-pressed); }
@@ -213,17 +176,11 @@
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-fmt-code { --code-chip: var(--surface-wash-on-hero-pressed); --code-chip-ink: var(--text-bubble-sent); }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-fmt-pre,
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-fmt-block { --surface-press-row: rgba(13, 17, 24, 0.05); --surface-press-row-hover: rgba(13, 17, 24, 0.10); --code-bg: #f4f6fd; --code-ink: #1c2240; --code-line: rgba(72, 92, 190, .16); --code-strip: rgba(72, 92, 190, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
-/* light: the track of a loading photo stands on its own dark disc */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-mbubble__spinner { --surface-wash-on-hero: rgba(255, 255, 255, 0.12); }
-/* light: the quiet time of a card is too pale on these grounds */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-fbubble__time,
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-tcard__time { opacity: 1; }
-/* the wash of a selected row has nearly the tone of the pale bubble: the bubble takes the edge that an own card takes there */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) [data-selecting] .c-bubble-row[data-direction="sent"][data-selected] .c-bubble { box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-card-sent-selected), var(--bubble-elevation); }
 
-/* ═══ E · the formatting of an answer (agent-format.js) ═══ */
-/* Everything stands inside .c-agent-md. A card has the ground of a received card; --agent-md-card changes it where that is the
-   ground of the answer itself. Plain values with no token: line heights 26 and 22 px. */
 .c-agent-md { --agent-md-s: var(--chat-text-scale, 1); --agent-md-card: var(--surface-bubble-received); --agent-md-edge: var(--outline-neutral-03); line-height: calc(26px * var(--agent-md-s)); overflow-wrap: anywhere; word-break: normal; }
 .c-agent-md > * { margin-block: 0 var(--spacing-12); }
 .c-agent-md strong { font-weight: var(--font-weight-semibold); }
@@ -232,7 +189,6 @@
 .c-agent-md > .c-agent-md__h2 { margin-block: var(--spacing-20) var(--spacing-4); font-size: calc(var(--font-size-body-md) * var(--agent-md-s)); line-height: 1.4; }
 .c-agent-md > .c-agent-md__hr { height: 0; margin-block: var(--spacing-20); border: 0; border-block-start: var(--outline-width-1) solid var(--outline-neutral-04); }
 .c-agent-md > .c-agent-md__q { margin-inline: 0; margin-block-end: var(--spacing-16); padding: var(--spacing-8) var(--spacing-12); border: var(--outline-width-1) solid var(--agent-md-edge); border-inline-start: var(--outline-width-4) solid var(--outline-neutral-04); border-radius: var(--radius-8); border-start-start-radius: var(--radius-2); border-end-start-radius: var(--radius-2); background: var(--agent-md-card); }
-/* lists: the mark is a cell of its own, as wide as the longest number of the list needs (agent-format.js) */
 .c-agent-md__list, .c-agent-md__sub { margin: 0; padding: 0; list-style: none; }
 .c-agent-md > .c-agent-md__list { margin-block-end: var(--spacing-12); }
 .c-agent-md__list, .c-agent-md__sub { --agent-md-mark: 24px; }
@@ -243,12 +199,10 @@
 .c-agent-md__list > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2022'; padding-inline-start: var(--spacing-4); }
 .c-agent-md__sub > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2013'; }
 ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spacing-16), max-content) minmax(0, 1fr); }
-/* code in a line, and the two cards */
 .c-agent-md__icode { padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-4); background: var(--agent-md-card); box-shadow: inset 0 0 0 var(--outline-width-1) var(--agent-md-edge); font-family: var(--font-mono); font-size: .875em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .c-agent-md > .c-agent-md__table, .c-agent-md > .c-agent-md__code { margin-block-end: var(--spacing-16); overflow: hidden; border: var(--outline-width-1) solid var(--agent-md-edge); border-radius: var(--radius-16); background: var(--agent-md-card); }
 .c-agent-md__scroll, .c-agent-md__pre { --agent-md-l: 0px; --agent-md-r: 0px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .c-agent-md__scroll::-webkit-scrollbar, .c-agent-md__pre::-webkit-scrollbar { display: none; }
-/* the side that hides more fades; a mask needs no knowledge of the ground */
 .c-agent-md [data-more-left] { --agent-md-l: var(--spacing-40); }
 .c-agent-md [data-more-right] { --agent-md-r: var(--spacing-40); }
 .c-agent-md [data-more-left], .c-agent-md [data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--agent-md-l), #000 calc(100% - var(--agent-md-r)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--agent-md-l), #000 calc(100% - var(--agent-md-r)), transparent 100%); }
@@ -266,23 +220,17 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 .c-agent-md__pre > code { display: inline-block; min-width: 100%; font: inherit; }
 .c-agent-md :focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: var(--spacing-2); border-radius: var(--radius-4); }
 .c-agent-md__scroll:focus-visible, .c-agent-md__pre:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); }
-/* the first and the last block, over the margins above */
 .c-agent-md > :first-child.c-agent-md__h1, .c-agent-md > :first-child.c-agent-md__h2, .c-agent-md > :first-child.c-agent-md__hr { margin-block-start: 0; }
 .c-agent-md > .c-agent-md__list:last-child, .c-agent-md > .c-agent-md__q:last-child, .c-agent-md > .c-agent-md__table:last-child, .c-agent-md > .c-agent-md__code:last-child, .c-agent-md > :last-child { margin-block-end: var(--spacing-4); }
-/* nothing in an answer takes a tap while messages are selected */
-/* Calm: there a received card has the ground of the answer, so a card in the answer takes the ground of its quote */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .c-agent-md { --agent-md-card: var(--surface-bubble-received-quote); }
 
-/* ═══ F · the message field (agent-field.js) ═══ */
-/* One box: the text on top, the tools in a row of 44 under it. All of it hangs on data-agent-field, so a field without it is the one
-   of every chat. While a recording is on, its bar and the round button stand beside each other as in every chat. */
 .c-composer[data-agent-field] {
   --agent-tools: calc(var(--spacing-4) + var(--size-target-min) + var(--spacing-4));
   --agent-line: var(--line-height-body-md);
   --agent-lines: 7;
   --agent-bar: 0px;
 }
-:root[data-desktop] .c-composer[data-agent-field] { --agent-lines: 12; --agent-bar: var(--spacing-12); }   /* the scroll bar stands that far beside the text, clear of the button of the size */
+:root[data-desktop] .c-composer[data-agent-field] { --agent-lines: 12; --agent-bar: var(--spacing-12); }
 .c-composer[data-agent-field][data-rec] { align-items: center; }
 .c-composer[data-agent-field]:not([data-rec]) { flex-flow: column nowrap; align-items: stretch; row-gap: 0; }
 .c-composer[data-agent-field]:not([data-rec]) > * { flex: none; }
@@ -292,10 +240,8 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
   gap: 0;
   padding-block: var(--spacing-12) var(--agent-tools);
   padding-inline: var(--spacing-16);
-  border-radius: var(--radius-24);   /* the round button stands 4 px inside, so the corner and the button share one centre */
+  border-radius: var(--radius-24);
 }
-/* the limit: the lines above, but never more than half of what the top bar and the keyboard leave free, on a small window with the
-   attach tray only what is left over it and a strip, and never under two lines */
 .c-composer[data-agent-field]:not([data-rec]) .c-composer__input {
   flex: none;
   min-height: var(--agent-line);
@@ -306,10 +252,8 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
   margin-inline-end: calc(-1 * var(--agent-bar));
   padding: 0;
   padding-inline-end: var(--agent-bar);
-  /* the box has the air, so at the full limit the edge of the scroll falls between two lines */
 }
-.c-composer[data-agent-field][data-tray-open] { --agent-tray: calc(var(--kb-slot-h, 268px) + var(--safe-bottom, 0px) + var(--spacing-80)); }   /* the tray (attach-sheet.css), a reply strip and the edges */
-/* the tools: attach and Aa at the start; the number of characters and the round button at the end */
+.c-composer[data-agent-field][data-tray-open] { --agent-tray: calc(var(--kb-slot-h, 268px) + var(--safe-bottom, 0px) + var(--spacing-80)); }
 .c-composer[data-agent-field]:not([data-rec]) .c-composer__attach { inset-inline-start: var(--spacing-8); inset-block-end: var(--spacing-8); }
 .c-composer[data-agent-field]:not([data-rec]) .c-fmtbar-toggle {
   position: absolute;
@@ -324,7 +268,6 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
   inset-block-end: calc(var(--spacing-4) + (var(--size-target-min) - var(--line-height-body-xs)) / 2);
   padding: 0;
 }
-/* the round button is no child of the box: it is pulled up into the row and adds no height */
 .c-composer[data-agent-field]:not([data-rec]) > .c-composer__action {
   position: relative;
   z-index: 1;
@@ -334,7 +277,6 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 }
 .c-composer[data-agent-field]:not([data-rec]) > .c-fmtbar { margin-block: var(--spacing-8) 0; }
 :root[data-desktop] .c-composer[data-agent-field="small"]:not([data-rec]) > .c-fmtbar { margin-block: 0 var(--spacing-8); }
-/* a reply or an edit is the first line of the box, from edge to edge */
 .c-composer[data-agent-field]:not([data-rec]) .c-composer__ctx {
   order: -2;
   flex: none;
@@ -342,7 +284,6 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
   margin-inline: calc(-1 * var(--spacing-16));
   padding-inline: var(--spacing-16) var(--spacing-8);
 }
-/* the button of the size: in the corner of the text (it adds no height), from the 4th line on and while the field is large */
 .c-agent-size {
   display: none;
   order: -1;
@@ -366,7 +307,6 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 }
 .c-composer[data-agent-field="large"] .c-agent-size, [data-agent-size] > .c-agent-size { display: flex; }
 .c-agent-size::after { content: ''; position: absolute; inset: calc((var(--size-icon-32) - var(--size-target-min)) / 2); }
-/* the tools and this button under the mouse and pressed: the washes over the ground of the box, which show in dark too */
 @media (hover: hover) and (pointer: fine) {
   .c-agent-size:hover, .c-composer[data-agent-field] .c-composer__attach:hover, .c-composer[data-agent-field] .c-fmtbar-toggle[aria-pressed="false"]:hover { background-color: var(--surface-press-row); }
   .c-composer[data-agent-field] .c-fmtbar-toggle[aria-pressed="true"]:hover { background-color: var(--surface-action-hover); }
@@ -374,54 +314,44 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 .c-agent-size:active, .c-composer[data-agent-field] .c-composer__attach:active, .c-composer[data-agent-field] .c-fmtbar-toggle[aria-pressed="false"]:active { background-color: var(--surface-press-row-hover); }
 .c-composer[data-agent-field] .c-fmtbar-toggle[aria-pressed="true"]:active { background-color: var(--surface-action-pressed); }
 .c-composer[data-agent-field="large"]:not([data-rec]) .c-composer__input, .c-composer[data-agent-field]:not([data-rec]) [data-agent-size] > .c-composer__input { padding-inline-end: calc(var(--spacing-32) + var(--agent-bar)); }
-/* the edge that hides more text fades */
 .c-composer__input[data-agent-more] { --agent-up: 0px; --agent-down: 0px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--agent-up), #000 calc(100% - var(--agent-down)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--agent-up), #000 calc(100% - var(--agent-down)), transparent 100%); }
 .c-composer__input[data-agent-more="top"], .c-composer__input[data-agent-more="both"] { --agent-up: var(--spacing-12); }
 .c-composer__input[data-agent-more="bottom"], .c-composer__input[data-agent-more="both"] { --agent-down: var(--spacing-12); }
 
-/* large: the slot fills the canvas over the keyboard (--composer-lift), with 8 px more air at the top bar, and in it the text takes
-   what the strips, the tools and the attach tray leave. min-height: where there is no room, the box grows upwards and the tools stay in view. */
 #chat-composer[data-agent-large] { display: flex; flex-direction: column; min-height: calc(100% - var(--composer-lift, 0px)); padding-block-start: var(--spacing-8); }
 [data-agent-large] > * { flex: none; }
 [data-agent-large] > .c-composer[data-agent-field] { flex: 1 0 auto; }
 .c-composer[data-agent-field="large"]:not([data-rec]) > .c-composer__field { flex: 1 0 auto; }
 .c-composer[data-agent-field="large"]:not([data-rec]) .c-composer__input { flex: 1 1 0; max-height: none; }
-.c-composer[data-agent-field="large"] > .c-fmtbar { order: 1; }   /* under the box on a computer too: over it, it would push the text down under the pointer */
+.c-composer[data-agent-field="large"] > .c-fmtbar { order: 1; }
 #chat-composer[data-agent-large] ~ .c-scroll-latest, #chat-composer[data-agent-large] ~ .chat-mention-fab { visibility: hidden; }
 
-/* ═══ G · the first page of a new thread (chat-threads.js); the list of the threads is title-panel.css ═══ */
 #messages > .c-agent-seat { flex: none; margin-top: auto; }
 #messages > .c-agent-first { margin-block: auto; padding: var(--spacing-24); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-16); text-align: center; }
 .c-agent-first__title { margin: 0; color: var(--text-neutral-01); font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-medium); text-wrap: balance; }
 
-/* ═══ H · "Working" and Stop (agent-work.js, the button: composer.js) ═══ */
-/* the line stands where the answer comes, as high as one line of it: the first words take its place without a jump */
 .c-agent-work { display: flex; align-items: center; gap: var(--spacing-8); box-sizing: border-box; min-width: 0; max-width: calc(720px + 2 * var(--spacing-16)); min-height: calc(var(--spacing-24) * var(--chat-text-scale, 1)); margin-top: var(--spacing-16); padding-inline: var(--spacing-16); color: var(--text-neutral-01); font-family: var(--font-secondary); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-body-sm) * var(--chat-text-scale, 1)); animation: c-agent-work-in var(--duration-200) var(--easing-decelerate); }
 .c-agent-work__sign { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-4); min-width: calc(var(--spacing-24) + var(--spacing-2)); color: var(--icon-neutral-01); }
 .c-agent-work__sign .c-typing__dot { background: currentColor; }
 .c-agent-work__sign svg { display: none; }
 .c-agent-work__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes c-agent-work-in { from { opacity: 0; } }
-/* what a stop left: it stays behind its row */
 .c-agent-note { display: flex; align-items: flex-start; gap: var(--spacing-4); box-sizing: border-box; max-width: calc(720px + 2 * var(--spacing-16)); margin: var(--spacing-12) 0 0; padding-inline: var(--spacing-12) var(--spacing-16); color: var(--text-neutral-01); font-family: var(--font-secondary); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: 1.4; }
 .c-agent-note svg { flex: none; color: var(--icon-neutral-01); }
 .c-agent-note > span { min-width: 0; overflow-wrap: anywhere; }
 .c-composer__action[data-mode="stop"] { position: relative; background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
 .c-composer__action[data-mode="stop"]:not([data-stopping]):active { background: var(--surface-neutral-inverse-02); }
 @media (hover: hover) and (pointer: fine) { .c-composer__action[data-mode="stop"]:not([data-stopping]):hover { background: var(--surface-neutral-inverse-02); } }
-/* the tap is out: the square gets small inside a turning ring */
 .c-composer__action[data-stopping] { cursor: default; }
 .c-composer__action[data-mode="stop"][data-stopping]:active { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
 @media (hover: hover) and (pointer: fine) { .c-composer__action[data-mode="stop"][data-stopping]:hover { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); } }
 .c-composer__action[data-stopping] svg { transform: scale(0.7); }
 .c-composer__action[data-stopping]::after { content: ''; position: absolute; inset: var(--spacing-8); border: var(--outline-width-2) solid currentColor; border-inline-end-color: transparent; border-radius: var(--radius-full); animation: c-agent-stop-turn calc(var(--duration-300) * 3) linear infinite; }
 @keyframes c-agent-stop-turn { to { transform: rotate(360deg); } }
-/* no moving part: the hourglass says "it works" */
 @media (prefers-reduced-motion: reduce) {
   .c-agent-work, .c-composer__action[data-stopping]::after { animation: none; }
   .c-agent-work__sign .c-typing__dot { display: none; }
   .c-agent-work__sign svg { display: block; }
 }
-/* the row of the chats list: the word never gives way, the agent's label is cut */
 .c-excerpt[data-type="working"] > .c-excerpt__sender { max-width: none; flex-shrink: 0; font-weight: var(--font-weight-medium); }
 .c-chatlist-item .c-excerpt[data-type="working"] > .c-excerpt__text { unicode-bidi: isolate; }

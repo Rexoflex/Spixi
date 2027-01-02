@@ -2,32 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
-     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
-     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
-     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
-     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
-     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi</title>
-<style>
-  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
-  html { background: #f9fafb; }
+<style>  html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
-  /* The cover while the page loads: the ground and a pulsing logo, until the load event. */
   .app-boot {
     position: fixed; inset: 0; z-index: 99;
     display: flex; align-items: center; justify-content: center;
     background: #f9fafb; transition: opacity var(--duration-200, 200ms) ease-out;
-    /* takes no touch: while it fades out what is below it may already be used */
     pointer-events: none;
   }
   html[data-theme="dark"] .app-boot { background: #13171b; }
@@ -38,9 +25,7 @@
 </style>
 <link rel="stylesheet" href="spixi.tokens.css">
 <link rel="stylesheet" href="spixi.base.css">
-<style>
-  /* The right pane on desktop while no chat is open (EmptyDetail). It stands still; C# puts the texts in. */
-  html, body { margin: 0; height: 100%; background: var(--surface-screen); }
+<style>  html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .empty {
     display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -50,14 +35,12 @@
   }
   .empty__icon { color: var(--icon-neutral-03, var(--icon-neutral-02)); margin-bottom: var(--spacing-8, 8px); }
   .empty__icon svg { width: 56px; height: 56px; }
-  /* the sizes come from the classes of base.css */
   .empty__title { color: var(--text-neutral-01); margin: 0; }
   .empty__text { color: var(--text-neutral-02); margin: 0; }
 </style>
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
 <body>
-  <!-- the cover; its logo is put in below, and the load event takes it away -->
   <div class="app-boot" id="app-boot"><div class="app-boot__logo" id="app-boot-logo" role="status" aria-label="Loading"></div></div>
   <main class="empty">
     <div class="empty__icon" id="empty-icon" aria-hidden="true"></div>
@@ -67,12 +50,8 @@
   </main>
 
 <script src="spixi.icons.js"></script>
-<script>
-  /* C# replaces the markers above with the texts of the user's language; in a plain browser they stay, and the English
-     ones are put in. ⚠ Never write the beginning of a marker into a line that does not close it: C# reads line by line
-     and would fail at the load. */
-  (function () {
-    var MARK = '*SL' + '{';   // put together at run time, for that reason
+<script>  (function () {
+    var MARK = '*SL' + '{';
     var fb = {
       'empty-title': 'Welcome to Spixi',
       'empty-p1': 'Your secure peer-to-peer chat app with an integrated wallet.',
@@ -92,13 +71,10 @@
     } catch (e) {}
   })();
 
-  /* C# sends the theme with setTheme, called by its bare name, so the function must exist. ⚠ This page has no bundle:
-     the two functions here do the same as theme-runtime.js and native.js and must be kept like them. */
   window.setTheme = function (name) {
     if (name === 'light' || name === 'dark') document.documentElement.dataset.theme = name;
   };
   if (!window.executeUiCommand) {
-    /* C# sends every argument as base64, so decode each one; a null becomes an empty text. Nothing may throw into C#. */
     window.executeUiCommand = function (fn) {
       try {
         if (typeof fn !== 'function') return;
@@ -110,7 +86,7 @@
           try {
             const bin = atob(v);
             v = new TextDecoder().decode(Uint8Array.from(bin, function (c) { return c.codePointAt(0); }));
-          } catch (e) { /* no base64: keep it as it is */ }
+          } catch (e) { }
           args.push(v);
         }
         fn.apply(null, args);
@@ -118,7 +94,6 @@
     };
   }
 
-  /* The word goes out after the load event, as on every page. The cover goes first, with a short fade. */
   function dropAppBoot() {
     var b = document.getElementById('app-boot');
     if (!b) return;
@@ -126,7 +101,7 @@
     if (reduce) { b.remove(); return; }
     b.style.opacity = '0';
     b.addEventListener('transitionend', function () { b.remove(); }, { once: true });
-    setTimeout(function () { if (b.parentNode) b.remove(); }, 400);   // longer than --duration-200
+    setTimeout(function () { if (b.parentNode) b.remove(); }, 400);
   }
   function signalReady() { dropAppBoot(); try { location.href = 'ixian:onload'; } catch (e) {} }
   if (document.readyState === 'complete') signalReady();

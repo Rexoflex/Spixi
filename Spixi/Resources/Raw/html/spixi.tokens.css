@@ -1,28 +1,6 @@
-/* ==========================================================================
-   Spixi design tokens. The names and tiers mirror the Figma file "Spixi-App";
-   the values are kept here by hand, and this file is the source of truth.
-
-   Tiers:
-     1. primitives: static, the same in both themes
-     2. keys: static aliases. Type sizes switch under :root[data-desktop], a
-        platform flag that the shell sets once at boot (not a viewport query)
-     3. tokens: light values on :root, dark overrides under [data-theme="dark"],
-        which the page sets from the OS preference and the user's own choice
-
-   Name mapping: slashes → hyphens; "colors/" and "region/" dropped.
-     colors/surface/neutral/01      → --surface-neutral-01
-     colors/surface/region/topbar   → --surface-topbar
-     spacing/16                     → --spacing-16
-   A negative spacing has no token: use calc(-1 * var(--spacing-40)).
-   ========================================================================== */
-
-/* ==========================================================================
-   1. PRIMITIVES
-   ========================================================================== */
 :root {
-  /* color/grey */
   --grey-10: #f9fafb;
-  --grey-25: #f3f5f7;   /* the settings ground, one step lighter than grey-50 */
+  --grey-25: #f3f5f7;
   --grey-50: #edf0f2;
   --grey-100: #e8ecee;
   --grey-200: #dde2e9;
@@ -39,22 +17,16 @@
   --grey-950: #131415;
   --grey-1000: #111213;
 
-  /* The dark surfaces have their own ramp because the grey ramp is shared: light mode reads --neutral-900 for
-     its dark chips and tooltips, so a change of --grey-* would move light mode too. Only [data-theme="dark"]
-     points the neutral keys 500 to 1000 here, so every dark surface moves together. The hue is almost neutral
-     (OKLCH hue about 255, chroma about 0.006). A change of a step moves each contrast ratio that is given
-     beside a dark token below. */
   --ink-500:  #37393C;
-  --ink-550:  #35373A;   /* between ink-600 and ink-500: the pressed fill inside a dark sheet. Action text needs 4.5:1 on it (this gives 4.57, ink-500 only 4.43), and it must stay visible past the ink-600 hover (1.14). Read directly: there is no --neutral-550 alias */
+  --ink-550:  #35373A;
   --ink-600:  #2C2E31;
   --ink-700:  #232528;
-  --ink-750:  #1E2023;   /* the dark received bubble, a half step between ink-800 and ink-700. Read directly: there is no --neutral-750 alias */
+  --ink-750:  #1E2023;
   --ink-800:  #1A1C1F;
-  --ink-900:  #0F1113;   /* the dark screen and the bars */
-  --ink-950:  #0C0E10;   /* the dark chat canvas, a half step above ink-1000 and just below the ink-900 bars. Read directly: in dark, --neutral-950 stays #131415, the ink on coloured fills */
-  --ink-1000: #090A0D;   /* the deepest step; the canvas uses ink-950 */
+  --ink-900:  #0F1113;
+  --ink-950:  #0C0E10;
+  --ink-1000: #090A0D;
 
-  /* color/brand */
   --brand-50: #e9ecf3;
   --brand-100: #c9d5ed;
   --brand-200: #b7c9f4;
@@ -67,40 +39,35 @@
   --brand-900: #0d1324;
   --brand-950: #05080f;
 
-  /* color/blue (links, info). Blue, red, orange and green are OKLCH scales with the lightness steps of the
-     brand ramp and one constant hue; the step marked "anchor" is the exact colour that the scale is built on. */
   --blue-50: #e8edef;
   --blue-100: #c7d8e0;
   --blue-200: #b2cfde;
   --blue-300: #8dbfd9;
   --blue-400: #64acd0;
-  --blue-500: #0b87b4;   /* anchor */
+  --blue-500: #0b87b4;
   --blue-600: #006588;
   --blue-700: #004863;
   --blue-800: #0d2f3f;
   --blue-900: #0a161c;
   --blue-950: #05090b;
 
-  /* color/red: error and destructive; the anchor is the error surface itself */
   --red-50: #f3eae8;
   --red-100: #ecccc8;
   --red-200: #f1bab4;
   --red-300: #f49c92;
   --red-400: #f1786e;
   --red-500: #e34540;
-  --red-600: #b12525;   /* anchor */
+  --red-600: #b12525;
   --red-700: #781918;
   --red-800: #4c1714;
   --red-900: #220d0b;
   --red-950: #0e0605;
 
-  /* color/orange: the bright accent is the anchor at 400; warning surfaces take 600, where white text reads
-     6.9:1. */
   --orange-50: #f1ebe5;
   --orange-100: #e7d0bd;
   --orange-200: #e9c09f;
   --orange-300: #eaa66c;
-  --orange-400: #ef9132;   /* anchor */
+  --orange-400: #ef9132;
   --orange-500: #c26d00;
   --orange-600: #884b00;
   --orange-700: #623400;
@@ -108,20 +75,18 @@
   --orange-900: #201003;
   --orange-950: #0d0703;
 
-  /* color/green: 500 is the presence dot; 600 carries surfaces under white text (6.2:1). */
   --green-50: #e9eee9;
   --green-100: #c9dacb;
   --green-200: #b4d3b9;
   --green-300: #91c69b;
   --green-400: #69b67a;
-  --green-500: #26994c;   /* anchor */
+  --green-500: #26994c;
   --green-600: #007030;
   --green-700: #075022;
   --green-800: #10341a;
   --green-900: #0a170d;
   --green-950: #050906;
 
-  /* color/purple */
   --purple-50: #f5f3f6;
   --purple-100: #eae6ef;
   --purple-200: #d6c2eb;
@@ -134,27 +99,19 @@
   --purple-900: #1f122b;
   --purple-950: #0d0811;
 
-  /* type */
-  /* The UI uses the font of the platform everywhere: web fonts render soft in a WebView and look foreign beside
-     native text. Sora is only the brand display face (--font-display: the wordmark and the hero moments that
-     ask for it). */
   --font-ui-native: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-ui: var(--font-ui-native);
-  --font-display: "Sora", system-ui, sans-serif; /* brand wordmark/hero ONLY */
-  --font-primary: var(--font-ui);               /* headings, display */
-  --font-secondary: var(--font-ui);             /* body, labels */
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;   /* addresses in groups of four: the platform's own mono, nothing embedded */
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-primary: var(--font-ui);
+  --font-secondary: var(--font-ui);
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;   /* only for bold that a person or an agent wrote */
-  --font-weight-bold: 700;       /* only for the wordmark */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 }
 
-/* ==========================================================================
-   2. KEYS — mode-less aliases ("keys" collection)
-   ========================================================================== */
 :root {
-  /* color/neutral → grey */
   --neutral-10: var(--grey-10);
   --neutral-50: var(--grey-50);
   --neutral-100: var(--grey-100);
@@ -172,7 +129,6 @@
   --neutral-950: var(--grey-950);
   --neutral-1000: var(--grey-1000);
 
-  /* color/primary → brand */
   --primary-50: var(--brand-50);
   --primary-100: var(--brand-100);
   --primary-200: var(--brand-200);
@@ -185,7 +141,6 @@
   --primary-900: var(--brand-900);
   --primary-950: var(--brand-950);
 
-  /* color/accent: the same colours as primary */
   --accent-50: var(--brand-50);
   --accent-100: var(--brand-100);
   --accent-200: var(--brand-200);
@@ -198,7 +153,6 @@
   --accent-900: var(--brand-900);
   --accent-950: var(--brand-950);
 
-  /* color/info → blue */
   --info-50: var(--blue-50);
   --info-100: var(--blue-100);
   --info-200: var(--blue-200);
@@ -211,7 +165,6 @@
   --info-900: var(--blue-900);
   --info-950: var(--blue-950);
 
-  /* color/success → green */
   --success-50: var(--green-50);
   --success-100: var(--green-100);
   --success-200: var(--green-200);
@@ -224,7 +177,6 @@
   --success-900: var(--green-900);
   --success-950: var(--green-950);
 
-  /* color/warning → orange */
   --warning-50: var(--orange-50);
   --warning-100: var(--orange-100);
   --warning-200: var(--orange-200);
@@ -237,7 +189,6 @@
   --warning-900: var(--orange-900);
   --warning-950: var(--orange-950);
 
-  /* color/error → red */
   --error-50: var(--red-50);
   --error-100: var(--red-100);
   --error-200: var(--red-200);
@@ -250,7 +201,6 @@
   --error-900: var(--red-900);
   --error-950: var(--red-950);
 
-  /* spacing (keys-responsive; identical desktop/mobile) */
   --spacing-0: 0px;
   --spacing-2: 2px;
   --spacing-4: 4px;
@@ -267,7 +217,6 @@
   --spacing-100: 100px;
   --spacing-120: 120px;
 
-  /* corner-radius */
   --radius-0: 0px;
   --radius-2: 2px;
   --radius-4: 4px;
@@ -279,13 +228,11 @@
   --radius-32: 32px;
   --radius-full: 800px;
 
-  /* outline-width */
   --outline-width-0: 0px;
   --outline-width-1: 1px;
   --outline-width-2: 2px;
   --outline-width-4: 4px;
 
-  /* size */
   --size-icon-16: 16px;
   --size-icon-20: 20px;
   --size-icon-24: 24px;
@@ -293,38 +240,22 @@
   --size-avatar-24: 24px;
   --size-avatar-32: 32px;
   --size-avatar-40: 40px;
-  --size-avatar-48: 48px; /* chat/contact list rows */
+  --size-avatar-48: 48px;
   --size-avatar-56: 56px;
   --size-avatar-96: 96px;
   --size-target-min: 44px;
 
-  /* layout */
   --layout-bar-top: 56px;
   --layout-bar-bottom: 64px;
   --layout-composer-min: 56px;
-  --layout-breakpoint-split: 700px; /* layout only (the two-pane split of the home page); type and density follow :root[data-desktop], never a viewport query */
-  --layout-content-max: 840px;      /* desktop detail-pane max width */
-  /* The desktop navigation rail. Every full-viewport surface on a desktop shell is inset by this width, so that
-     the rail stays visible and clickable beside it. CSS px equal DIPs in the WebView, so railWidthDip in
-     HomePage.xaml.cs must change together with this value; the smoke test compares the two. */
+  --layout-breakpoint-split: 700px;
+  --layout-content-max: 840px;
   --layout-rail-width: 72px;
-  /* The content column of a desktop pane: a form or a details page stretched over 900 to 1200px is hard to
-     read. Full-bleed art (the cover of the app details) breaks out of it on purpose. Narrower panes and phones
-     are not affected. settings.html and contact_details.html write the same 640px as a literal: change them
-     together. */
   --layout-pane-content-max: 640px;
-  --layout-bubble-max: 360px;       /* chat bubble max width on phones; desktop raises it below */
-  /* Payment, app and call cards, file rows and media tiles stay on this width on every platform. They do not
-     follow --layout-bubble-max to 680px on desktop: a card has a fixed width, so the wide limit would leave it
-     mostly empty. */
+  --layout-bubble-max: 360px;
   --layout-card-max: 360px;
 }
 
-/* ==========================================================================
-   2b. RESPONSIVE TYPE KEYS — mobile values on :root; desktop overrides under
-   :root[data-desktop] (a platform flag, not a viewport query)
-   ("keys-responsive" + "typography" collections)
-   ========================================================================== */
 :root {
   --font-size-display-lg: 36px;  --line-height-display-lg: 44px;  --tracking-display-lg: -1.5px;
   --font-size-display-md: 28px;  --line-height-display-md: 36px;  --tracking-display-md: -1.5px;
@@ -342,34 +273,27 @@
   --font-size-body-xs: 12px;     --line-height-body-xs: 16px;     --tracking-body-xs: 0px;
 }
 
-/* Desktop density: desktop apps read smaller than phone apps, so titles, names, body and labels step down here;
-   only the display sizes and the two large headings grow (hero and launch). The xs sizes stay 12px, the floor
-   for legibility. The flag comes from the operating system at boot and is not a viewport query, so the text
-   keeps its size while the window is resized. */
 :root[data-desktop] {
-  /* On desktop the bubble may grow to this width: the percentage of --bubble-max-pct binds on modest panes, and
-     this limit binds on wide ones. */
   --layout-bubble-max: 680px;
-  /* list rows: desktop keeps its own sizes */
   --row-name-size: var(--font-size-body-lg);
   --row-name-line-height: var(--line-height-body-lg);
   --row-text-size: var(--font-size-body-sm);
   --row-text-line-height: var(--line-height-body-sm);
   --row-pad-y: var(--spacing-12);
-  --row-time-size: var(--font-size-body-sm);          /* desktop reads 13px; the 12px of the shared token is for phones */
+  --row-time-size: var(--font-size-body-sm);
   --row-time-line-height: var(--line-height-body-sm);
   --tx-name-size: var(--font-size-body-lg);
   --font-size-display-lg: 56px;  --line-height-display-lg: 64px;  --tracking-display-lg: -2px;
   --font-size-display-md: 44px;  --line-height-display-md: 52px;  --tracking-display-md: -2px;
   --font-size-heading-lg: 36px;  --line-height-heading-lg: 44px;
   --font-size-heading-md: 28px;  --line-height-heading-md: 28px;
-  --font-size-heading-sm: 18px;  --line-height-heading-sm: 24px;   /* screen titles */
+  --font-size-heading-sm: 18px;  --line-height-heading-sm: 24px;
   --font-size-heading-xs: 16px;  --line-height-heading-xs: 22px;
-  --font-size-body-lg: 14px;     --line-height-body-lg: 20px;      /* chat-row names */
-  --font-size-body-md: 15px;     --line-height-body-md: 21px;      /* bubbles/body copy */
-  --font-size-body-sm: 13px;     --line-height-body-sm: 18px;      /* excerpts */
-  --font-size-label-lg: 16px;    --line-height-label-lg: 24px;     /* large buttons */
-  --font-size-label-md: 14px;    --line-height-label-md: 20px;     /* buttons/inputs */
+  --font-size-body-lg: 14px;     --line-height-body-lg: 20px;
+  --font-size-body-md: 15px;     --line-height-body-md: 21px;
+  --font-size-body-sm: 13px;     --line-height-body-sm: 18px;
+  --font-size-label-lg: 16px;    --line-height-label-lg: 24px;
+  --font-size-label-md: 14px;    --line-height-label-md: 20px;
   --font-size-label-sm: 13px;    --line-height-label-sm: 18px;
   --tracking-label-lg: -0.25px;  --tracking-label-md: -0.25px;
   --tracking-label-sm: -0.25px;  --tracking-label-xs: -0.25px;
@@ -377,21 +301,10 @@
   --tracking-body-xs: -0.25px;
 }
 
-/* Weight per role: a title, a label, a name, an amount and a button are medium, running text is regular. No text of
-   the app is heavier; size, colour and place show what leads. Utility classes live in base.css. */
-
-/* ==========================================================================
-   3. TOKENS — semantic tier ("tokens" collection). Light on :root,
-   dark under [data-theme="dark"].
-   ========================================================================== */
 :root {
-  /* surface/neutral */
   --surface-neutral-01: var(--neutral-10);
   --surface-neutral-02: var(--neutral-50);
   --surface-neutral-03: var(--neutral-100);
-  /* The ground of a chat row lifted above the scrim of the context menu. It is a token of its own because the
-     themes need different steps, and a component file carries no [data-theme] selector. A lighter step here
-     would make the lift look heavier in light mode than in dark. */
   --surface-lift-row: var(--neutral-50);
   --surface-neutral-04: var(--neutral-200);
   --surface-neutral-inverse-01: var(--neutral-900);
@@ -399,7 +312,6 @@
   --surface-neutral-inverse-03: var(--neutral-500);
   --surface-neutral-disabled: var(--neutral-200);
 
-  /* surface/semantic */
   --surface-accent: var(--accent-600);
   --surface-accent-hover: var(--accent-700);
   --surface-accent-inverse: var(--accent-50);
@@ -412,7 +324,6 @@
   --surface-error: var(--error-600);
   --surface-error-inverse: var(--error-100);
 
-  /* surface/action */
   --surface-action-default: var(--primary-600);
   --surface-action-hover: var(--primary-700);
   --surface-action-pressed: var(--primary-800);
@@ -421,15 +332,11 @@
   --surface-action-tonal-hover: var(--primary-200);
   --surface-action-tonal-pressed: var(--primary-300);
   --surface-action-tonal-disabled: var(--neutral-200);
-  /* The tonal button has its own inks and fills: --text-action-default falls below 4.5:1 on the hover and
-     pressed steps. This ink reads 7.06, 6.29 and 5.14:1 on the three states. The shared
-     --surface-action-tonal-* family (medallions, chips) is a different role. */
   --surface-button-tonal-default: var(--primary-100);
   --surface-button-tonal-hover: var(--primary-200);
   --surface-button-tonal-pressed: var(--primary-300);
   --text-button-tonal: var(--primary-700);
 
-  /* surface/destructive */
   --surface-destructive-default: var(--error-600);
   --surface-destructive-hover: var(--error-700);
   --surface-destructive-pressed: var(--error-800);
@@ -439,7 +346,6 @@
   --surface-destructive-tonal-pressed: var(--error-300);
   --surface-destructive-tonal-disabled: var(--neutral-200);
 
-  /* surface/region */
   --surface-screen: var(--neutral-10);
   --surface-topbar: var(--neutral-10);
   --text-topbar: var(--neutral-950);
@@ -448,160 +354,93 @@
   --surface-composer: var(--neutral-10);
   --surface-card: var(--neutral-50);
   --surface-card-raised: var(--neutral-100);
-  /* A card on a sheet. In dark --surface-card equals the ground of a sheet, so a card there would vanish. This
-     group steps away from the sheet in both themes, with a hover step that the eye can see
-     (--surface-interactive-hover equals the card's own colour in light mode). */
   --surface-sheet-card: var(--neutral-50);
   --surface-sheet-card-hover: var(--neutral-100);
   --surface-sheet-card-pressed: var(--neutral-200);
-  /* A pressable card on the screen, such as the action tiles of the contact details. --surface-card-raised is
-     not its hover: it differs from the card by only 1.04:1 in light and 1.11:1 in dark. Hover here gives 1.14
-     and 1.25, pressed 1.42 and 1.47. */
   --surface-card-hover: var(--neutral-200);
-  /* The rows of the Account pages on the white settings card: hover 1.09:1, selected 1.16:1. Quieter than
-     --surface-card-hover, and neutral, with no brand tint. Only the Account shells (.c-account) use it. */
   --surface-account-row-hover: #f4f5f7;
-  /* The band of a selected message is translucent, so that the ground of the chat (flat or gradient) shows
-     through. */
   --surface-select-row: rgba(48, 80, 189, 0.16);
-  --surface-select-row-gap: #CED5E9;   /* the band as an opaque colour (16 % over the #ECEEF1 ground): the 1px gap of the jump ring; the blue ring reads 4.76:1 on it */
-  --outline-select-ring: var(--outline-action-default);   /* the ring around a message that was jumped to; the light Aurora canvas darkens it */
+  --surface-select-row-gap: #CED5E9;
+  --outline-select-ring: var(--outline-action-default);
   --surface-account-row-selected: #eceef2;
-  --surface-account-row-pressed: #e3e6eb;    /* a selected Account row, pressed: one neutral step deeper (1.08:1 on the selected tone); without it base.css would press the row in the action tone */
+  --surface-account-row-pressed: #e3e6eb;
   --surface-card-pressed: var(--neutral-300);
-  --surface-bubble-sent: #2160c2;      /* the text reads 5.71:1; #1956b2 is the next stronger step. Keep it equal to --gradient-bubble-sent */
+  --surface-bubble-sent: #2160c2;
   --surface-bubble-received: #ffffff;
-  --surface-bubble-received-quote: var(--surface-neutral-02);   /* a quiet fill on a received bubble: the badge of a played voice clip in dark, and cards in an agent chat */
+  --surface-bubble-received-quote: var(--surface-neutral-02);
   --surface-input: var(--neutral-50);
-  /* The floating composer pill has its own pair: --surface-input with --outline-neutral-01 are the same colour
-     in dark, so the edge would vanish. The outline is one step stronger than the outline of a card. */
-  --surface-composer-pill: var(--surface-bubble-received);   /* in light the pill follows the received bubble */
+  --surface-composer-pill: var(--surface-bubble-received);
   --outline-composer-pill: var(--neutral-200);
-  /* The card of the secure-chat notice has its own role, so that it does not follow the received bubble or the
-     composer pill, which are white in light too. The end of system-notice.css paints over it. */
   --surface-notice-card: #ffffff;
   --surface-qr: var(--neutral-10);
-  --on-qr: #131415; /* QR module ink — FIXED dark in both themes (scan contrast on the near-white card) */
+  --on-qr: #131415;
   --surface-presence-online: var(--success-500);
   --surface-progress-track: var(--neutral-200);
   --surface-progress-fill: var(--primary-600);
   --surface-hero: var(--primary-600);
 
-  /* text/icon on hero */
   --text-on-hero: var(--neutral-10);
   --text-on-hero-muted: var(--primary-200);
   --icon-on-hero: var(--neutral-10);
 
-  /* surface/interactive — shared states for list rows, menu items, icon buttons.
-     Focus = outline-focus ring (never a fill); disabled = text-neutral-disabled + opacity, no surface. */
   --surface-interactive-hover: var(--neutral-50);
   --surface-interactive-pressed: var(--neutral-100);
   --surface-interactive-selected: var(--primary-50);
-  /* The press fill of a row is a translucent ink, not a step of the ramp: a ramp step equals --surface-card, so
-     on a row that sits in a card the press would be invisible. The wash reads about 1.11:1 on the screen and on
-     a card. With a fine pointer the press uses the stronger -hover value, so that it stays visible over a hover
-     fill. */
   --surface-press-row: rgba(13, 17, 24, 0.05);
   --surface-press-row-hover: rgba(13, 17, 24, 0.10);
-  /* The ground of a pinned row: a light wash of the action blue. It hardly differs from the neutral hover
-     (about 1.02:1), so the pin glyph is what marks a hovered row as pinned. A stronger wash takes contrast from
-     the ticks, which need 3:1 on it. */
   --surface-pinned: rgba(48, 80, 189, 0.05);
-  --surface-pinned-hover: rgba(48, 80, 189, 0.10);   /* a pinned row under the pointer (desktop): the same blue at twice the strength. The delivered tick is just under 3:1 on it, which is accepted: the hover bar hides the time and the ticks there */
+  --surface-pinned-hover: rgba(48, 80, 189, 0.10);
   --surface-menu: var(--neutral-10);
-  --surface-sheet: var(--surface-menu);   /* the ground of sheets and dialogs (.c-sheet, .c-modal); in light it equals the menu surface */
-  /* The tones that a component inside a sheet paints. In dark some of them equal the ground of the sheet and
-     would vanish, so overlay.css maps them to these tokens inside .c-sheet and .c-modal. In light they have the
-     same values as outside. */
+  --surface-sheet: var(--surface-menu);
   --outline-sheet-01: var(--outline-neutral-01);
   --surface-input-sheet: var(--surface-input);
   --surface-interactive-hover-sheet: var(--surface-interactive-hover);
   --surface-interactive-pressed-sheet: var(--surface-interactive-pressed);
   --surface-settings-card-sheet: var(--surface-settings-card);
 
-  /* text */
   --text-neutral-01: var(--neutral-950);
   --text-neutral-02: var(--neutral-490);
   --text-neutral-inverse-01: var(--neutral-10);
   --text-neutral-inverse-02: var(--neutral-300);
   --text-neutral-disabled: var(--neutral-460);
   --text-neutral-on-action: var(--neutral-10);
-  /* Ink on the solid fills that are not the action blue. --text-neutral-on-action is white in both themes, for
-     the action blue only. The other solid fills are light steps in dark mode, where white would read 1.1 to
-     2.6:1, so each has its own ink here. Each role belongs to one fill and gives its contrast; measure again
-     before a second fill uses it. */
-  /* on --surface-error — light --error-600 #b12525 = 6.36:1 · dark --error-400 #f1786e = 6.72:1.
-     Consumers: bottomnav unread badge (11px), scroll-latest badge, chat.html mention FAB. */
   --text-neutral-on-error: var(--neutral-10);
-  /* on --surface-success: 5.98:1 in light, 9.45:1 in dark. Read by the label of .c-button[data-success]. */
   --text-neutral-on-success: var(--neutral-10);
-  /* on --surface-destructive-default — light --error-600 #b12525 = 6.36:1; hover 10.30:1 and pressed 13.96:1.
-     Consumer: .c-button[data-intent="destructive"][data-type="fill"] (Delete, Uninstall, Leave and remove). */
   --text-neutral-on-destructive: var(--neutral-10);
-  /* on --surface-neutral-inverse-01 — light --neutral-900 #13171b = 17.23:1 · dark
-     --neutral-100 #e8ecee = 15.51:1. Consumer: the chats-swipe MUTE action label
-     (12px medium — white ink on it measured 1.14:1, i.e. not readable at all). */
   --text-neutral-on-inverse: var(--neutral-10);
   --text-neutral-on-disabled: var(--neutral-460);
   --text-action-default: var(--primary-600);
   --text-action-hover: var(--primary-700);
   --text-action-pressed: var(--primary-800);
-  --text-chip-selected: var(--text-action-pressed);   /* the ink of the selected chip: 9.68:1 on the tonal fill; white in dark */
-  --highlight-chip-selected: rgba(255, 255, 255, 0.14);   /* the 1px top light of the selected chip, in both themes */
-  --chip-lift-ink: var(--surface-action-tonal-default);   /* the colour that the fill of the selected chip is mixed toward. Light mixes the tonal fill toward itself, which gives a plain fill; dark mixes toward white. A token, so that chip.css and shared-items.css need no [data-theme] selector */
+  --text-chip-selected: var(--text-action-pressed);
+  --highlight-chip-selected: rgba(255, 255, 255, 0.14);
+  --chip-lift-ink: var(--surface-action-tonal-default);
   --text-action-disabled: var(--neutral-400);
-  /* The ink of the Spixi mark and wordmark, in the top bar and in the rail: brand blue in light, the plain
-     title ink in dark. It points at the primitive on purpose: an alias of --text-action-default would let a
-     change of the link and button ink recolour the logotype. It is a text role because the mark in the top bar
-     inherits the colour of the title. */
   --text-logotype: var(--primary-600);
   --text-accent: var(--accent-600);
   --text-info: var(--info-700);
   --text-info-inverse: var(--info-300);
-  /* Links have their own role, an indigo, so that they can differ from the action blue. */
   --text-link: #3A4BBF;
   --text-link-hover: #2B3999;
-  /* 700, not 600: the tonal badge is 12px text on --success-100, where 600 reads 4.28:1 and misses 4.5;
-     700 reads 6.59:1. */
   --text-success: var(--success-700);
-  /* A received amount. --text-success is so dark that it looks black beside the sent amounts (1.91:1 from the
-     text ink); this step is 2.95:1 away from it and still reads 5.98:1 on the list and 6.25:1 on white. The
-     badge keeps the darker step, see above. */
   --text-amount-positive: var(--success-600);
-  --outline-amount-positive: var(--success-300);   /* the ring of the received circle; step 200 looks like the neutral ring */
+  --outline-amount-positive: var(--success-300);
   --text-success-inverse: var(--success-300);
   --text-warning: var(--warning-700);
   --text-warning-inverse: var(--warning-300);
   --text-error: var(--error-600);
   --text-error-inverse: var(--error-200);
 
-  /* text/region */
   --text-bubble-sent: var(--neutral-10);
-  /* One ink for the time and the ticks on a sent bubble in both themes: 5.05:1 on the light mode bubble, 7.21:1
-     on the dark one at full strength. message-bubble.css shows them at 0.7. */
   --text-bubble-sent-meta: var(--primary-50);
   --text-bubble-received: var(--neutral-950);
   --text-bubble-received-meta: var(--neutral-490);
-  /* Status glyphs on the sent bubble: "read" must differ from the rest at a glance. */
-  /* A mint that reads 4.52:1 on the sent bubble. It is a literal because no green step between 300 and 200
-     reaches 4.5:1 on this blue, and 300 looks dull beside the delivered tick. message-bubble.css also draws the
-     read tick with a heavier line. */
   --icon-bubble-read: #8ff5b4;
-  /* Sent (one tick) and delivered (two ticks) share the neutral ink: the shape tells them apart. Colour means
-     "read" and nothing else. */
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --icon-bubble-failed: var(--error-200);
 
-  /* icon */
   --icon-neutral-01: var(--neutral-950);
   --icon-neutral-02: var(--neutral-490);
-  /* The delivered tick of the chat list fades, so that "read" stands out. 0.82 keeps it at 3:1 or more on the
-     list (3.34), on a pinned row (3.17) and on a hovered one (3.13). Under a press or a hovered pinned row it
-     can fall a little below 3:1, which is accepted for that moment. A selected desktop row keeps full opacity
-     (chatlist-item.css). */
-  /* The read tick of the chat list is brand-500 in both themes: 3.66:1 on the light list, 3.40 on a pinned row,
-     4.95 in dark, and far enough from the grey delivered tick in lightness. Inside a bubble the read tick is
-     the mint above, because blue would vanish on the blue bubble. */
   --icon-tick-read: var(--brand-500);
   --tick-delivered-opacity: 0.82;
   --icon-neutral-03: var(--neutral-460);
@@ -609,16 +448,11 @@
   --icon-neutral-inverse-02: var(--neutral-300);
   --icon-neutral-disabled: var(--neutral-400);
   --icon-neutral-on-action: var(--neutral-10);
-  /* Glyph counterparts of the --text-neutral-on-* roles above, for the same reason. */
-  /* on --surface-error: 6.36:1 in light, 6.72:1 in dark. No page reads it now. */
   --icon-neutral-on-error: var(--neutral-10);
-  /* on --surface-success: 5.98:1 in light, 9.45:1 in dark */
   --icon-neutral-on-success: var(--neutral-10);
-  /* on --surface-accent: 6.68:1 in light, 9.09:1 in dark. No page reads it now. There is no text role for this
-     fill because no label sits on it; measure before you add one. */
   --icon-neutral-on-accent: var(--neutral-10);
-  --icon-select-check: var(--neutral-10);              /* the tick of a selected message is white in both themes */
-  --surface-select-check: var(--surface-action-default);   /* the disc of a selected message: the action blue in light */
+  --icon-select-check: var(--neutral-10);
+  --surface-select-check: var(--surface-action-default);
   --icon-neutral-on-disabled: var(--neutral-460);
   --icon-action-default: var(--primary-600);
   --icon-action-hover: var(--primary-700);
@@ -639,15 +473,11 @@
   --icon-importance-04: var(--info-400);
   --icon-importance-05: var(--info-400);
 
-  /* outline */
   --outline-neutral-01: var(--neutral-100);
   --outline-neutral-02: var(--neutral-200);
   --outline-neutral-03: var(--neutral-300);
   --outline-neutral-04: var(--neutral-400);
-  --outline-fmt-code: var(--outline-neutral-02);   /* the outline of a code chip or code block on a received bubble */
-  /* The hairline inside a card. No neutral step fits in both themes: --outline-neutral-01 equals the card in
-     dark (1.00:1), and --outline-neutral-03 is too strong in light. So each theme picks its own step: 1.14:1 in
-     light, 1.25:1 in dark. */
+  --outline-fmt-code: var(--outline-neutral-02);
   --outline-on-card: var(--neutral-200);
   --outline-neutral-inverse-01: var(--neutral-950);
   --outline-neutral-inverse-02: var(--neutral-800);
@@ -667,50 +497,34 @@
   --outline-error: var(--error-600);
   --outline-error-inverse: var(--error-200);
 
-  /* outline/region */
   --outline-input: var(--neutral-300);
   --outline-focus: var(--primary-600);
 
-  /* The line that shows "connecting" on the top bar (topbar.css): brand blue → indigo → violet, the same in
-     both themes. */
-  --connecting-line-blue: var(--brand-600);          /* #3050bd */
+  --connecting-line-blue: var(--brand-600);
   --connecting-line-indigo: #5b6cf0;
   --connecting-line-violet: #9468f2;
-  /* the seasonal top bar (seasonal.js): the art's drop shadow and the lantern halo are THEME values; the
-     orange / red / white of the art itself stay literal inside the SVG (they are the art, not the theme) */
   --seasonal-shadow: #8a3a00;
   --seasonal-shadow-alpha: 0.22;
   --seasonal-halo: 0;
-  /* the glass card family (glass-card.css: the update card + the hint cards, "Spixi Hint Cards"): no outline —
-     a faint blue (top-start) / violet (bottom-end) tint over the card ground, a top highlight, a soft low shadow */
   --glass-card-surface: #fefefe;
   --glass-card-tint-blue: #e9edff;
   --glass-card-tint-violet: #f4ecff;
   --glass-card-highlight: rgba(255, 255, 255, 0.9);
   --glass-card-shadow: 0 10px 24px -14px rgba(48, 80, 189, 0.32), 0 1px 3px rgba(20, 24, 40, 0.06);
   --glass-card-eyebrow: var(--text-accent);
-  --glass-card-icon-from: #5b8cff;                   /* the update card's blue app-style icon */
+  --glass-card-icon-from: #5b8cff;
   --glass-card-icon-to: #3050bd;
-  --glass-card-art-from: #5b7cfa;                    /* the hint art tile: blue → violet */
+  --glass-card-art-from: #5b7cfa;
   --glass-card-art-to: #9468f2;
   --glass-card-art-glow: rgba(110, 100, 240, 0.28);
-  /* The ink on the two art tiles has its own role, because --icon-neutral-on-action belongs to the action fill
-     only. White on the four stops: #5b8cff 3.16:1, #3050bd 6.98:1, #5b7cfa 3.68:1, #9468f2 3.80:1; the glyphs
-     are 24 to 26px and need 3:1. */
   --glass-card-icon-ink: #ffffff;
   --glass-card-art-ink: #ffffff;
 }
 
-/* data-flag-font is set only on a device that cannot paint a flag emoji (Windows in practice; see flags.js).
-   Its @font-face is injected at run time with a unicode-range of the regional indicators, so it draws flags and
-   nothing else. The native stack stands once, in --font-ui-native, so that this rule cannot drift from it. */
 :root[data-flag-font] { --font-ui: "Twemoji Country Flags", var(--font-ui-native); }
 
 [data-theme="dark"] {
-  --chip-lift-ink: #ffffff;   /* dark: the selected chip gets a light top edge, mixed toward white */
-  /* The neutral keys point at the ink ramp here, and not in single surfaces: the screen, the bars, the composer
-     and the inputs all read --neutral-900 or its neighbours, and must keep one colour family with the chat
-     canvas. */
+  --chip-lift-ink: #ffffff;
   --neutral-500: var(--ink-500);
   --neutral-600: var(--ink-600);
   --neutral-700: var(--ink-700);
@@ -718,12 +532,9 @@
   --neutral-900: var(--ink-900);
   --neutral-1000: var(--ink-1000);
 
-  /* surface/neutral */
   --surface-neutral-01: var(--neutral-900);
   --surface-neutral-02: var(--neutral-800);
   --surface-neutral-03: var(--neutral-700);
-  /* Dark lifts one step further than light. The two colours are near black, where a contrast ratio says little;
-     the lightness step of the large area is what the eye sees. */
   --surface-lift-row: var(--neutral-700);
   --surface-neutral-04: var(--neutral-600);
   --surface-neutral-inverse-01: var(--neutral-100);
@@ -731,7 +542,6 @@
   --surface-neutral-inverse-03: var(--neutral-500);
   --surface-neutral-disabled: var(--neutral-600);
 
-  /* surface/semantic */
   --surface-accent: var(--accent-300);
   --surface-accent-hover: var(--accent-200);
   --surface-accent-inverse: var(--accent-900);
@@ -744,9 +554,6 @@
   --surface-error: var(--error-400);
   --surface-error-inverse: var(--error-800);
 
-  /* surface/action */
-  /* The same blue and white label as light mode (6.68:1). Hover and pressed go darker: a button with white ink
-     must not lighten under the finger. */
   --surface-action-default: var(--primary-600);
   --surface-action-hover: var(--primary-700);
   --surface-action-pressed: var(--primary-800);
@@ -755,18 +562,11 @@
   --surface-action-tonal-hover: var(--primary-600);
   --surface-action-tonal-pressed: var(--primary-500);
   --surface-action-tonal-disabled: var(--neutral-700);
-  /* Dark tonal button: primary-700 lifts off the dark sheet (1.64:1) and the ink is a light blue. A lighter
-     hover would take the ink below 4.5:1 (3.44 on primary-600), so hover and pressed sink instead: 5.14:1 at
-     rest, 7.04 hover, 9.11 pressed. */
   --surface-button-tonal-default: var(--primary-700);
   --surface-button-tonal-hover: var(--primary-800);
   --surface-button-tonal-pressed: var(--primary-900);
   --text-button-tonal: var(--primary-300);
 
-  /* surface/destructive */
-  /* A quieter brick red than light mode's fill, because the saturated red is too loud on a dark dialog. The
-     label reads 7.26:1 and the fill lifts 2.25:1 off the sheet. Hover and pressed are darker steps of the red
-     scale. */
   --surface-destructive-default: #9a2c29;
   --surface-destructive-hover: var(--error-700);
   --surface-destructive-pressed: var(--error-800);
@@ -776,7 +576,6 @@
   --surface-destructive-tonal-pressed: var(--error-500);
   --surface-destructive-tonal-disabled: var(--neutral-700);
 
-  /* surface/region */
   --surface-screen: var(--neutral-900);
   --surface-topbar: var(--neutral-900);
   --text-topbar: var(--neutral-100);
@@ -785,87 +584,74 @@
   --surface-composer: var(--neutral-900);
   --surface-card: var(--neutral-800);
   --surface-card-raised: var(--neutral-700);
-  --surface-sheet-card: var(--neutral-700);          /* one step above the sheet: in dark a card lifts, it has no outline */
+  --surface-sheet-card: var(--neutral-700);
   --surface-sheet-card-hover: var(--neutral-600);
-  --surface-sheet-card-pressed: var(--ink-550);      /* one visible step past hover; ink-550, because action text needs 4.5:1 on it */
-  --surface-card-hover: var(--neutral-600);          /* 1.25:1 on the card; one step less (700) gives only 1.11 */
-  --surface-account-row-hover: #212327;      /* 1.09:1 on the settings card */
-  --surface-select-row: rgba(118, 157, 255, 0.22);   /* brand-400 at 22 % over the dark ground */
-  --surface-select-row-gap: #232D45;   /* the band as an opaque colour (22 % over #0C0E10); the ring reads 5.24:1 on it */
-  --outline-select-ring: var(--outline-action-default);   /* follows the action outline of the dark theme */
-  --surface-account-row-selected: #27292e;   /* 1.17:1 on the settings card */
-  --surface-account-row-pressed: #2e3136;    /* 1.12:1 on the selected tone */
-  --surface-card-pressed: var(--neutral-500);        /* 1.47:1 on the card */
-  --surface-bubble-sent: #1a4a96;      /* the hue of the light mode bubble, two steps deeper, because #2160c2 is too loud on the near-black canvas. Text reads 8.16:1; the bubble is 2.27:1 off the canvas */
-  --surface-bubble-received: var(--ink-750);  /* a half step above the cards: 1.18:1 off the canvas, text 12.3:1 */
-  --surface-bubble-received-quote: var(--surface-neutral-04);   /* 1.20:1 on the bubble. Each dark canvas sets its own value beside its own bubble colour: on those bubbles this one step would look darker or lighter at random */
+  --surface-sheet-card-pressed: var(--ink-550);
+  --surface-card-hover: var(--neutral-600);
+  --surface-account-row-hover: #212327;
+  --surface-select-row: rgba(118, 157, 255, 0.22);
+  --surface-select-row-gap: #232D45;
+  --outline-select-ring: var(--outline-action-default);
+  --surface-account-row-selected: #27292e;
+  --surface-account-row-pressed: #2e3136;
+  --surface-card-pressed: var(--neutral-500);
+  --surface-bubble-sent: #1a4a96;
+  --surface-bubble-received: var(--ink-750);
+  --surface-bubble-received-quote: var(--surface-neutral-04);
   --surface-input: var(--neutral-800);
-  --surface-composer-pill: var(--ink-750);   /* neutral on every canvas: it does not follow the received bubble, which each dark canvas tints. The outline below reads 1.41:1 on the pill; neutral-800 and -700 would give 1.05 and 1.06, no edge */
+  --surface-composer-pill: var(--ink-750);
   --outline-composer-pill: var(--neutral-500);
-  --surface-notice-card: var(--ink-800);   /* one step below the composer pill and lighter than the ground of every dark canvas; the end of system-notice.css paints over it. It equals the ground of a dark sheet, so it must not be used inside one */
-  --surface-qr: var(--neutral-10); /* stays near-white: QR scan readability */
-  --on-qr: #131415; /* module ink stays dark too — the QR pair never theme-flips */
+  --surface-notice-card: var(--ink-800);
+  --surface-qr: var(--neutral-10);
+  --on-qr: #131415;
   --surface-presence-online: var(--success-400);
   --surface-progress-track: var(--neutral-700);
   --surface-progress-fill: var(--primary-400);
   --surface-hero: var(--primary-800);
 
-  /* text/icon on hero */
   --text-on-hero: var(--neutral-100);
   --text-on-hero-muted: var(--primary-300);
   --icon-on-hero: var(--neutral-100);
 
-  /* surface/interactive */
   --surface-interactive-hover: var(--neutral-800);
   --surface-interactive-pressed: var(--neutral-700);
   --surface-interactive-selected: var(--primary-900);
-  /* A light wash, not a dark one: a darker press vanishes on a near-black ground. It reads 1.11:1 on the screen
-     and 1.13:1 on a card. The -hover value is the stronger step for a fine pointer. */
   --surface-press-row: rgba(237, 240, 242, 0.05);
   --surface-press-row-hover: rgba(237, 240, 242, 0.10);
-  /* A light lift: a wash of the brand ink is darker than the screen and would vanish. */
   --surface-pinned: rgba(233, 236, 243, 0.06);
-  --surface-pinned-hover: rgba(233, 236, 243, 0.11);   /* nearly twice the lift */
-  --surface-menu: var(--neutral-700); /* elevated surfaces lighten in dark mode */
-  /* Sheets and dialogs are one step above the screen (1.11:1); the scrim and the shadow do the rest. Toasts,
-     pills and the tray keep the lighter menu surface. The card on a sheet follows it: rest 1.11:1 on the sheet,
-     hover 1.13:1 on the card, pressed 1.14:1 past the hover. */
+  --surface-pinned-hover: rgba(233, 236, 243, 0.11);
+  --surface-menu: var(--neutral-700);
   --surface-sheet: var(--neutral-800);
-  --outline-sheet-01: var(--neutral-700);                  /* the hairline on the sheet (1.11:1) */
-  --surface-input-sheet: var(--neutral-700);               /* an input or an address chip on the sheet */
-  --surface-interactive-hover-sheet: var(--neutral-600);   /* hover of a row or a text button on a sheet. Not 700: that is the tone of the card on the sheet, so a control on such a card would hover to its own colour */
-  --surface-interactive-pressed-sheet: var(--ink-550);    /* one step past hover; action text reads 4.57:1 on it */
-  --surface-settings-card-sheet: var(--surface-sheet-card); /* the settings card inside a sheet lifts like any other card */
+  --outline-sheet-01: var(--neutral-700);
+  --surface-input-sheet: var(--neutral-700);
+  --surface-interactive-hover-sheet: var(--neutral-600);
+  --surface-interactive-pressed-sheet: var(--ink-550);
+  --surface-settings-card-sheet: var(--surface-sheet-card);
 
-  /* text */
   --text-neutral-01: var(--neutral-100);
-  --text-neutral-02: #A9ADB4;           /* one step under --neutral-400: in a chat row the name (16.2 : 1) leads and the second line follows */
+  --text-neutral-02: #A9ADB4;
   --text-neutral-inverse-01: var(--neutral-900);
   --text-neutral-inverse-02: var(--neutral-800);
   --text-neutral-disabled: var(--neutral-430);
-  --text-neutral-on-action: var(--neutral-10);         /* white on the action blue, 6.68:1 */
-  /* The other solid fills are light in dark mode and take a dark ink (--neutral-950); the destructive fill is
-     dark and takes white. */
-  --text-neutral-on-error: var(--neutral-950);         /* #131415 on --surface-error --error-400 #f1786e = 6.72:1; white would read 2.63:1 */
-  --text-neutral-on-success: var(--neutral-950);       /* #131415 on --surface-success --success-300 #91c69b = 9.45:1; white would read 1.87:1 */
-  --text-neutral-on-destructive: var(--neutral-10);   /* #f9fafb on the dark fill #9a2c29 = 7.26:1 */
-  --text-neutral-on-inverse: var(--neutral-950);       /* #131415 on --surface-neutral-inverse-01 --neutral-100 #e8ecee = 15.51:1; white would read 1.14:1 */
+  --text-neutral-on-action: var(--neutral-10);
+  --text-neutral-on-error: var(--neutral-950);
+  --text-neutral-on-success: var(--neutral-950);
+  --text-neutral-on-destructive: var(--neutral-10);
+  --text-neutral-on-inverse: var(--neutral-950);
   --text-neutral-on-disabled: var(--neutral-400);
   --text-action-default: var(--primary-400);
   --text-action-hover: var(--primary-300);
   --text-action-pressed: var(--primary-300);
-  --text-chip-selected: var(--text-neutral-on-action);   /* white on the dark selected chip: 13.7:1 on the tonal fill */
+  --text-chip-selected: var(--text-neutral-on-action);
   --text-action-disabled: var(--neutral-500);
-  /* The plain title ink: in dark the mark and the wordmark are not blue. */
   --text-logotype: var(--text-neutral-01);
   --text-accent: var(--accent-300);
   --text-info: var(--info-300);
   --text-info-inverse: var(--info-800);
-  /* The link indigo for dark surfaces: 8.5:1 on the received bubble, 9.9:1 on the screen. */
   --text-link: #A9B8FF;
   --text-link-hover: #CDD6FF;
   --text-success: var(--success-400);
-  --text-amount-positive: var(--text-success);        /* in dark the success ink is light and clear on the list (7.7:1) */
+  --text-amount-positive: var(--text-success);
   --outline-amount-positive: var(--outline-success-inverse);
   --text-success-inverse: var(--success-800);
   --text-warning: var(--warning-400);
@@ -873,31 +659,27 @@
   --text-error: var(--error-300);
   --text-error-inverse: var(--error-800);
 
-  /* text/region */
-  --text-bubble-sent: var(--neutral-10);          /* white on the deep blue bubble */
-  --text-bubble-sent-meta: var(--primary-50);     /* the same ink as in light, see there */
-  --text-bubble-received: #DCE0E4;      /* one step under --neutral-100: softer for long messages */
+  --text-bubble-sent: var(--neutral-10);
+  --text-bubble-sent-meta: var(--primary-50);
+  --text-bubble-received: #DCE0E4;
   --text-bubble-received-meta: var(--neutral-400);
-  /* Light glyphs on the deep blue bubble, as in light mode. */
-  --icon-bubble-read: #8ff5b4;                    /* the same mint as in light: 6.45:1 on the dark bubble */
-  --icon-bubble-delivered: var(--text-bubble-sent-meta); /* neutral, like the sent tick; see the light block */
+  --icon-bubble-read: #8ff5b4;
+  --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --icon-bubble-failed: var(--error-200);
 
-  /* icon */
   --icon-neutral-01: var(--neutral-100);
   --icon-neutral-02: var(--neutral-400);
-  --tick-delivered-opacity: 0.62;   /* the delivered tick: 3.20:1 on the list, 3.05:1 on a pinned row */
+  --tick-delivered-opacity: 0.62;
   --icon-neutral-03: var(--neutral-430);
   --icon-neutral-inverse-01: var(--neutral-900);
   --icon-neutral-inverse-02: var(--neutral-800);
   --icon-neutral-disabled: var(--neutral-500);
-  --icon-neutral-on-action: var(--neutral-10);         /* a white icon on the action blue, 6.68:1 */
-  /* Glyph counterparts of the text roles above. */
-  --icon-neutral-on-error: var(--neutral-950);         /* #131415 on --surface-error --error-400 #f1786e = 6.72:1; white would read 2.63:1 */
-  --icon-neutral-on-success: var(--neutral-950);       /* #131415 on --surface-success --success-300 #91c69b = 9.45:1; white would read 1.87:1 */
-  --icon-neutral-on-accent: var(--neutral-950);        /* #131415 on --surface-accent --accent-300 #98b5fc = 9.09:1; white would read 1.94:1 */
-  --icon-select-check: var(--neutral-10);              /* a white tick on the dark disc too */
-  --surface-select-check: var(--primary-500);          /* one step under the action ink; the tick --icon-select-check (#f9fafb) reads 3.66:1 on it, above the 3:1 that a glyph needs */
+  --icon-neutral-on-action: var(--neutral-10);
+  --icon-neutral-on-error: var(--neutral-950);
+  --icon-neutral-on-success: var(--neutral-950);
+  --icon-neutral-on-accent: var(--neutral-950);
+  --icon-select-check: var(--neutral-10);
+  --surface-select-check: var(--primary-500);
   --icon-neutral-on-disabled: var(--neutral-400);
   --icon-action-default: var(--primary-400);
   --icon-action-hover: var(--primary-300);
@@ -918,13 +700,12 @@
   --icon-importance-04: var(--info-400);
   --icon-importance-05: var(--info-400);
 
-  /* outline */
   --outline-neutral-01: var(--neutral-800);
   --outline-neutral-02: var(--neutral-700);
   --outline-neutral-03: var(--neutral-600);
   --outline-neutral-04: var(--neutral-500);
-  --outline-fmt-code: var(--outline-neutral-04);   /* a stronger step than in light: neutral-02 vanishes on the dark bubbles */
-  --outline-on-card: var(--neutral-600);   /* 1.25:1 on the card; see the light block */
+  --outline-fmt-code: var(--outline-neutral-04);
+  --outline-on-card: var(--neutral-600);
   --outline-neutral-inverse-01: var(--neutral-50);
   --outline-neutral-inverse-02: var(--neutral-200);
   --outline-neutral-disabled: var(--neutral-600);
@@ -943,159 +724,116 @@
   --outline-error: var(--error-300);
   --outline-error-inverse: var(--error-800);
 
-  /* outline/region */
   --outline-input: var(--neutral-600);
   --outline-focus: var(--primary-400);
 
-  /* the seasonal art in dark: a black shadow and a lit lantern halo (the design's dark set) */
   --seasonal-shadow: #000000;
   --seasonal-shadow-alpha: 0.5;
   --seasonal-halo: 0.55;
-  /* the glass card family in dark — the same tint pair, deeper (measured off the design's dark renders) */
   --glass-card-surface: #1b1e27;
   --glass-card-tint-blue: #283050;
   --glass-card-tint-violet: #2c2645;
   --glass-card-highlight: rgba(255, 255, 255, 0.07);
   --glass-card-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.7), 0 1px 2px rgba(0, 0, 0, 0.3);
   --glass-card-art-glow: rgba(120, 110, 255, 0.22);
-  /* the tiles keep their gradients in dark, so the ink stays white */
   --glass-card-icon-ink: #ffffff;
   --glass-card-art-ink: #ffffff;
 }
 
-/* ==========================================================================
-   4. CODE-ONLY TOKENS — not represented in Figma (see DESIGN_SYSTEM.md §2)
-   ========================================================================== */
 :root {
-  /* The call surface is dark in both themes, like the dialer of a phone. It is declared once and not again
-     under the dark theme, so both themes show the same. --call-ground must equal CallPage.callGround and
-     SpixiContentPage.surfaceColorStringFor("call.html"), which paint the stage before the page is ready. */
   --call-ground: #14161c;
   --call-ink: #ffffff;
-  --call-ink-2: rgba(255, 255, 255, 0.70);   /* 9.2:1 on --call-ground (composited #b8b9bb) */
+  --call-ink-2: rgba(255, 255, 255, 0.70);
   --call-btn: rgba(255, 255, 255, 0.12);
   --call-btn-hover: rgba(255, 255, 255, 0.18);
   --call-btn-pressed: rgba(255, 255, 255, 0.24);
-  --call-btn-on: #ffffff;                    /* a toggle that is ON (muted, speaker) inverts */
+  --call-btn-on: #ffffff;
   --call-btn-on-ink: #14161c;
-  --call-end: var(--red-500);                /* white glyph 4.0:1, for an icon of 24px or more (needs 3:1) */
-  --call-accept: var(--green-500);           /* white glyph 3.7:1, for an icon of 24px or more (needs 3:1) */
+  --call-end: var(--red-500);
+  --call-accept: var(--green-500);
   --call-chip: rgba(255, 255, 255, 0.08);
-  /* The edge and the top light of the minimised call card. Its shadow is invisible on a dark canvas, so the
-     card needs them to stand off the page; they are one step stronger than those of a received bubble, because
-     the card floats over the bubbles. Only the dark theme uses them (call.html). */
   --call-card-edge: rgba(255, 255, 255, 0.10);
   --call-card-highlight: rgba(255, 255, 255, 0.06);
-  /* z-index */
-  --z-10: 10;  /* sticky (date headers) */
-  --z-20: 20;  /* bars: top/bottom/composer */
-  --z-30: 30;  /* dropdown, context menu */
-  --z-40: 40;  /* scrim */
-  /* The band between the scrim and the sheet: a long-pressed message is raised above its own scrim, because a
-     mark under the scrim cannot be seen (2.01:1). The sheet stands above that band, so that a raised message
-     never covers the menu that acts on it. */
-  --z-42: 42;  /* a message promoted above the scrim (long-press) */
-  --z-44: 44;  /* bottom sheet — above the scrim AND above a promoted message */
-  --z-50: 50;  /* modal */
-  --z-60: 60;  /* call bar — must stay above modals */
-  --z-70: 70;  /* toast / alert */
+  --z-10: 10;
+  --z-20: 20;
+  --z-30: 30;
+  --z-40: 40;
+  --z-42: 42;
+  --z-44: 44;
+  --z-50: 50;
+  --z-60: 60;
+  --z-70: 70;
 
-  /* motion */
-  --duration-100: 100ms; /* micro: hover, toggle */
-  --duration-200: 200ms; /* standard: sheets, dropdowns */
-  --duration-300: 300ms; /* view transitions */
-  --duration-highlight: 2000ms; /* the highlight of a message that was jumped to. chat.html reads the value too. Not set to zero under reduced motion: a still band is held for this time */
+  --duration-100: 100ms;
+  --duration-200: 200ms;
+  --duration-300: 300ms;
+  --duration-highlight: 2000ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --easing-decelerate: cubic-bezier(0, 0, 0, 1);
   --easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
-  --easing-standard-mirror: cubic-bezier(1, 0, 0.8, 1); /* --easing-standard played backwards, for the exit of an element that grew in */
-  --easing-crossfade: cubic-bezier(0.4, 0, 0.6, 1); /* symmetric: the change is spread over the whole fade */
+  --easing-standard-mirror: cubic-bezier(1, 0, 0.8, 1);
+  --easing-crossfade: cubic-bezier(0.4, 0, 0.6, 1);
 
-  /* opacity */
   --opacity-disabled: 0.4;
 
-  /* Bubble width = min(var(--bubble-max-pct), var(--layout-bubble-max)). The percentage is what binds on a
-     phone. Typed cards and media tiles use it too. */
   --bubble-max-pct: 82%;
 
-  /* The geometry of a message bubble has its own values. --font-size-body-md and its line height are shared by
-     menus, rows and forms, so a denser bubble must not change them. Only the parts of a bubble and its preview
-     in the settings read these. */
   --bubble-line-height: 20px;
   --bubble-pad-y: 7px;
   --bubble-pad-x: 11px;
-  /* The day pill and the unread strip are glass: a translucent fill over a backdrop blur. The radius is the
-     same in both themes; the fill and the hairline differ. backdrop-filter needs the -webkit- prefix, and
-     message-bubble.css has an @supports fallback to an opaque chip, so an engine without it never shows a
-     transparent label. */
-  --blur-chat-glass: 16px;                            /* the day pill / unread strip backdrop blur */
-  --bubble-radius: 18px;                              /* the corners toward the same sender take --bubble-radius-group */
-  /* A run of messages of one sender is tied together by a small gap and small inner corners. The corner is a
-     token of its own: --radius-8 is shared with chips and cards, and neither may move the other. */
-  --bubble-radius-group: 4px;   /* the corners that a run shares. The corner setting of the user writes it inline as max(2, round(r × 0.22)) px; for the default 18px that is this value */
-  --bubble-gap-group: 10px;                           /* between groups (margin-top of the row) */
-  --bubble-gap-inner: 2px;                            /* inside a run of one sender */
-  --bubble-meta-margin-top: 4px;                      /* the floated time and ticks; keep it at or below the line height minus the line height of the time */
+  --blur-chat-glass: 16px;
+  --bubble-radius: 18px;
+  --bubble-radius-group: 4px;
+  --bubble-gap-group: 10px;
+  --bubble-gap-inner: 2px;
+  --bubble-meta-margin-top: 4px;
   --bubble-meta-size: 11px;
   --bubble-meta-line-height: 14px;
-  --bubble-meta-opacity-sent: 0.7;                    /* the time and the sent and delivered ticks on a sent bubble; read and failed stay at 1 */
-  --bubble-meta-opacity-received: 0.7;                /* the time on a received bubble */
-  /* layout of the typed cards (payment, file, app) */
+  --bubble-meta-opacity-sent: 0.7;
+  --bubble-meta-opacity-received: 0.7;
   --tcard-amount-size: 24px;   --tcard-unit-size: 14px;   --tcard-label-size: 13px;   --tcard-app-name-size: 18px;
-  --tcard-stack-min: 200px;    --tcard-stack-min-acts: 256px;   /* acts = two 32px buttons side by side */
-  --fbubble-width: 308px;      /* a file card has one width in every state */
-  /* Bubbles have no tail; the corner where a tail would stand takes this small radius. */
-  --bubble-radius-origin: 4px;  /* the top outer corner of a single bubble and of the first of a group; the corner setting writes it inline like the group corner */
-  --bubble-avatar-size: 32px;                         /* the avatar of the sender beside the first bubble of a group */
-  --bubble-avatar-inset: var(--spacing-8);            /* equals the inline padding of the composer (composer.css), so that the avatar and the bar share one left edge: change both together */
-  --bubble-elevation: 0 1px 0.5px rgba(0, 0, 0, 0.13);  /* a faint lift in light; dark has its own value below. Never `none`: the value stands in a list of shadows, where `none` makes the whole list invalid */
-  --bubble-tracking: -0.2px;                          /* a slightly tighter tracking for Roboto */
+  --tcard-stack-min: 200px;    --tcard-stack-min-acts: 256px;
+  --fbubble-width: 308px;
+  --bubble-radius-origin: 4px;
+  --bubble-avatar-size: 32px;
+  --bubble-avatar-inset: var(--spacing-8);
+  --bubble-elevation: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+  --bubble-tracking: -0.2px;
 
-  /* List rows (chats, contacts, transactions): the avatar is 48px. Desktop sets its own sizes above. */
   --row-name-size: 16px;
   --row-name-line-height: 26px;
-  --row-text-size: 15px;                              /* the message line of the chats list; name and message lines are 48px together, so a row is 76px */
+  --row-text-size: 15px;
   --row-text-line-height: 22px;
   --row-pad-y: 14px;
   --row-time-size: 12px;
   --row-time-line-height: 16px;
   --tx-name-size: 15px;
 
-  /* Row heights of the info and settings pages: 48 for a navigation or static row, 56 for a row with a switch
-     or with a 48px avatar, 60 for a navigation row with a second line. */
   --row-h-nav: 48px;
   --row-h-switch: 56px;
   --row-h-member: 56px;
-  --icon-brand-logo: #ffffff;                          /* the bare mark on the launch and lock gradients, which are dark in both themes */
-  --row-h-stacked: 60px;                              /* a navigation row with a label and a second line */
+  --icon-brand-logo: #ffffff;
+  --row-h-stacked: 60px;
   --screen-gap: 12px;
   --screen-pad: 12px;
 
-  /* The composer: the pill floats, and the attach button stands inside it. The send disc keeps the 44px target. */
-  --composer-pad-block: 6px;                          /* the block padding of the bar */
-  --composer-input-pad: 6px;                          /* the block padding of the text field */
-  --composer-attach-size: 36px;                       /* the attach disc inside the pill; its hit area is 44px through padding */
+  --composer-pad-block: 6px;
+  --composer-input-pad: 6px;
+  --composer-attach-size: 36px;
 
-  /* Menus (.c-msgmenu: the message menu and the menu of a chat row) are dense: the rows are 40px high and stand
-     edge to edge, so a finger always lands on one of them. */
   --menu-row-h: 40px;
   --menu-row-gap: 10px;
   --menu-gap: 4px;
 
-  /* Illustrations: the inline art (illustrations.js) reads these, so one drawing serves both themes; its brand
-     gradients stay literal inside the SVG. The launch pages pin [data-theme="dark"] on their own subtree and so
-     take the dark set. */
   --il-glow: #9aa8ff;
   --il-shadow: #3b3f9e;
   --il-shadow-a: .16;
   --il-ground-a: .12;
   --il-spark: #7186ff;
-  /* Art of the "What's new" pages and the Moment panel (wn), and the Contributors header (dc). */
   --wn-ground-a: #6f84f2; --wn-ground-b: #8a62e6;
   --wn-glow-a: .06; --wn-shadow: #2a1478; --wn-shadow-a: .38;
   --wn-chip: #3050bd; --wn-chip-ink: #3050bd;
   --dc-a: #6f84f2; --dc-b: #7c6ce8; --dc-c: #8f5fe0;
-  /* ART PACK: begin */
   --il-welcome1-a: #3549c4;
   --il-welcome1-b: #5c30bc;
   --il-welcome1-shade: #120e4a;
@@ -1131,11 +869,9 @@
   --nt-surface: #ffffff;
   --nt-tint-a: #edf0ff;
   --nt-tint-b: #ffffff;
-  /* half of each tint over the surface, written out: color-mix() is too new for the oldest WebViews */
   --nt-half-a: #fdfdff; --nt-half-b: #ffffff;
   --nt-top: rgba(255, 255, 255, .9);
   --nt-shadow: 0 5px 14px -10px rgba(40, 60, 130, .16), 0 0 2px rgba(20, 24, 40, .07), 0 1px 2px rgba(20, 24, 40, .05);
-  /* Chat info on the glass: the answer of a row and of a tile, the hairline, the ground of the hero */
   --nt-hover: var(--neutral-200); --nt-pressed: var(--neutral-300); --nt-line: var(--neutral-200);
   --nt-ground-hover: #e5e9ec; --nt-ground-pressed: var(--neutral-200); --nt-press-row-hover: rgba(13, 17, 24, .10);
   --nt-strip-line: rgba(111, 132, 242, .18);
@@ -1143,26 +879,19 @@
   --nt-ramp: linear-gradient(150deg, #6f84f2 0%, #8a62e6 100%);
   --nt-ramp-glow: 0 6px 14px -8px rgba(90, 60, 210, .7);
   --nt-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
-  /* ART PACK: end */
   --il-dotc: #ac90ff;
   --il-card: #ffffff;
   --il-orbit: rgba(110, 92, 230, .26);
   --il-orbit-strong: rgba(110, 92, 230, .5);
 
-  /* Account → About: the hero art and the progress of "How to use" (settings-app.js). The dark set stands
-     beside the dark --il-* block. */
   --ab-tile-shadow: rgba(0, 92, 190, .5);
   --ab-mark: #ffffff;
-  --ab-chip: #e8f0fb;       /* the fill of the version chip, a faint launcher blue; it has no edge */
+  --ab-chip: #e8f0fb;
   --ab-track: #e3e5ec;
   --ab-bar: #7c6cf0;
   --ab-seen: #1fae4f;
   --ab-seen-ink: #ffffff;
   --ab-open: #f0f1f5;
-  /* The band is a softer blue of the launcher's family, so that the icon tile stands off it. It is the
-     full-bleed header of the About page, under the status bar and a top bar with white ink:
-     three stops, three drifting light fields, a sheen at the top right and a scrim at the top that carries the
-     ink. */
   --ab-band-from: #3f8ff7;
   --ab-band-to: #2a74e6;
   --ab-band-deep: #1556c6;
@@ -1171,15 +900,11 @@
   --ab-field-c: #2f86ff;
   --ab-sheen-op: .45;
   --ab-scrim: rgba(8, 30, 90, .28);
-  /* The icon tile has the ground of the real launcher icon (Spixi/Resources/AppIcon/appicon.svg: #0076E1 and a
-     light from the top right corner). One icon, so one set for both themes. */
   --ab-icon-ground: #0076e1;
   --ab-icon-light: rgba(75, 156, 239, .45);
   --ab-icon-deep: rgba(34, 58, 89, .2);
 }
 
-/* The round buttons of the attach sheet: a soft ground and a strong sign, one pair for each action. Each sign
-   reads 4.5:1 or more on its ground (the lowest: 4.56 in light, 5.56 in dark). */
 :root {
   --attach-photo: #decfee; --attach-photo-ink: var(--purple-600);
   --attach-camera: var(--orange-100); --attach-camera-ink: var(--orange-600);
@@ -1196,34 +921,18 @@
   --attach-pay: var(--green-800); --attach-pay-ink: var(--green-300);
   --attach-request: #0f3632; --attach-request-ink: #6cc9bd;
 }
-/* a button on a photo (the ground is --surface-scrim-strong), under the mouse and pressed; the same in both themes */
 :root { --surface-scrim-pressed: rgba(17, 18, 19, 0.86); }
 
 :root {
 
-  /* The scrim that carries ink: the media tiles, the media strip and the media viewer paint --text-on-scrim or
-     --icon-on-scrim on it. It is the same in both themes, because those inks are near white: a lighter scrim in
-     light mode would put white text on a barely dimmed photo. */
   --surface-scrim: rgba(17, 18, 19, 0.6);
-  /* Under the progress of a photo that is being sent (ring, percentage, "keep open"). Darker than
-     --surface-scrim: --text-on-scrim reads 7.2:1 on it even over a white photo. */
   --surface-scrim-strong: rgba(17, 18, 19, 0.72);
-  /* The backdrop behind sheets, menus and dialogs. It carries no text, so it may be light: in light mode it is
-     half as strong as in dark. Keep it apart from --surface-scrim, where a weaker value would cost contrast.
-     The deep step is for phones, where a long-pressed row is lifted above it (overlay.css). */
   --surface-scrim-overlay: rgba(17, 18, 19, 0.3);
   --surface-scrim-deep: rgba(17, 18, 19, 0.35);
 
-  /* hero gradient overlay (code-only: Figma variables can't hold gradients —
-     lives as a fill on the hero components there). Usage:
-     background: var(--gradient-hero-overlay), var(--surface-hero); */
   --gradient-hero-overlay: linear-gradient(180deg, rgba(49, 13, 80, 0.45) 0%, rgba(102, 74, 151, 0.45) 100%);
-  /* the one place that sets the colour of the wallet hero */
   --gradient-wallet-hero: var(--gradient-hero-overlay), var(--surface-hero);
 
-  /* The lock screen gradient, dark in both themes (the lock pins [data-theme="dark"] on its subtree). Four soft
-     radials (violet, magenta, blue, teal) over a near-black base. The alpha of a radial is its strength, its
-     extent is the blur, and the spread of the base is the contrast. */
   --gradient-lock:
     radial-gradient(150% 100% at 50% -25%, rgba(132, 108, 200, 0.22) 0%, rgba(132, 108, 200, 0) 70%),
     radial-gradient(90% 65% at 90% 16%, rgba(190, 120, 175, 0.07) 0%, rgba(190, 120, 175, 0) 72%),
@@ -1231,8 +940,6 @@
     radial-gradient(75% 55% at 86% 98%, rgba(90, 170, 175, 0.06) 0%, rgba(90, 170, 175, 0) 68%),
     linear-gradient(200deg, #201a38 0%, #191830 45%, #10111f 100%);
 
-  /* The launch and welcome gradient, dark in both themes like the lock: a violet halo behind the mark, a faint
-     magenta at the upper right, sapphire at the lower left and a little teal at the lower right. */
   --gradient-launch:
     radial-gradient(150% 100% at 50% -25%, rgba(126, 100, 224, 0.25) 0%, rgba(126, 100, 224, 0) 70%),
     radial-gradient(90% 65% at 90% 16%, rgba(200, 118, 178, 0.08) 0%, rgba(200, 118, 178, 0) 72%),
@@ -1240,45 +947,38 @@
     radial-gradient(75% 55% at 86% 98%, rgba(88, 178, 172, 0.06) 0%, rgba(88, 178, 172, 0) 68%),
     linear-gradient(200deg, #1b163c 0%, #131230 45%, #0b0c1a 100%);
 
-  /* The form pages of the launch flow (create, restore). Dark in both themes like --gradient-launch. Cards,
-     banners and tags have no outline; only the input fields keep an edge. */
   --gradient-launch-form:
     radial-gradient(90% 45% at 50% 18%, rgba(108, 122, 226, 0.20) 0%, rgba(108, 122, 226, 0) 72%),
     radial-gradient(90% 55% at 0% 100%, rgba(66, 122, 236, 0.16) 0%, rgba(66, 122, 236, 0) 70%),
     linear-gradient(200deg, #22214a 0%, #1b1b40 45%, #151634 100%);
-  /* one radius scale + one inner padding for every launch surface */
-  --launch-radius-card: 24px;              /* the desktop card */
-  --launch-radius-inner: 16px;             /* fields, file card, banner */
+  --launch-radius-card: 24px;
+  --launch-radius-inner: 16px;
   --launch-pad-inner: 16px;
-  --launch-tile: 40px;                     /* icon tiles (file card, banner) on one grid */
-  /* input fields keep an edge (≥ 3 : 1 on --gradient-launch-form) */
+  --launch-tile: 40px;
   --launch-field-fill: rgba(255, 255, 255, 0.09);
   --launch-field-edge: rgba(255, 255, 255, 0.34);
   --launch-field-focus: #8fa6ff;
   --launch-field-focus-ring: rgba(143, 166, 255, 0.22);
   --launch-field-error: #ff6b7a;
   --launch-field-error-fill: rgba(255, 107, 122, 0.07);
-  /* text inks on the form backdrop (each ≥ 4.5 : 1, measured) */
-  --launch-label: rgba(255, 255, 255, 0.66);         /* floating labels, notes, captions, sublines */
-  --launch-caption: rgba(255, 255, 255, 0.72);       /* the welcome language caption (8.84 : 1) */
+  --launch-label: rgba(255, 255, 255, 0.66);
+  --launch-caption: rgba(255, 255, 255, 0.72);
   --launch-text-tag: rgba(255, 255, 255, 0.84);
-  --launch-text-body: rgba(255, 255, 255, 0.78);     /* banner body */
+  --launch-text-body: rgba(255, 255, 255, 0.78);
   --launch-text-error: #ff9aa5;
   --launch-text-ok: #7ee0a8;
   --launch-text-warn-title: #ffd8ad;
-  --launch-on-tile: #ffffff;                         /* glyphs on the solid badge / tile fills */
-  /* solid accents — no halo (Decision 8) */
-  --launch-brand: var(--brand-400);                  /* photo ring + progress: brand blue, not violet */
+  --launch-on-tile: #ffffff;
+  --launch-brand: var(--brand-400);
   --launch-ok: #2fbf71;
-  --launch-warn: #e5832a;                            /* lock badge + key tile */
-  --launch-key-ink: #f6a54d;                         /* the restore honesty line's key glyph */
+  --launch-warn: #e5832a;
+  --launch-key-ink: #f6a54d;
   --launch-photo-fill: rgba(255, 255, 255, 0.08);
   --launch-photo-ink: rgba(255, 255, 255, 0.72);
   --launch-photo-empty-ring: rgba(143, 166, 255, 0.55);
-  --launch-badge-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);   /* small, neutral, dark */
-  --launch-track: rgba(255, 255, 255, 0.16);         /* progress + strength tracks */
+  --launch-badge-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --launch-track: rgba(255, 255, 255, 0.16);
   --launch-check-edge: rgba(255, 255, 255, 0.40);
-  /* the strength bar: segment fill / label ink per level (advice only — ≥ 10 chars stays the rule) */
   --launch-meter-1: #ff6b7a;
   --launch-meter-2: #f0a050;
   --launch-meter-3: #9fd36a;
@@ -1286,7 +986,6 @@
   --launch-meter-text-1: #ff9aa5;
   --launch-meter-text-2: #f6b46d;
   --launch-meter-text-3: #bfe48f;
-  /* CARD 2 "Slate": opaque neutral plates, a 1 px inner top light, a small dark shadow */
   --launch-card-bg: rgba(30, 31, 54, 0.92);
   --launch-card-shadow: 0 12px 32px rgba(4, 6, 18, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --launch-inner-bg: rgba(46, 48, 78, 0.92);
@@ -1294,90 +993,50 @@
   --launch-ok-bg: rgba(36, 74, 70, 0.95);
   --launch-warn-bg: rgba(78, 56, 48, 0.95);
   --launch-tag-bg: rgba(46, 48, 78, 0.92);
-  /* the contour rings in the corners: still strokes, one shared layer */
   --launch-ring-stroke: rgba(255, 255, 255, 0.05);
 
-  /* Chat canvas: a pattern tile over a ground. The tile is a data-URI mask (chat-pattern.css, made by
-     scripts/generate-chat-pattern.mjs), so the colours of the artwork are lost, and --chat-pattern-ink alone
-     decides the colour of the lines. The ink is opaque and --chat-pattern-opacity carries the whole alpha, so
-     that number is the strength that you see. */
-  --chat-pattern-ink-mist: #2A3140;   /* the Mist ground's own ink — the flat preview tile resets to it */
-  --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* a neutral slate on the plain ground; each colour ground has its own ink below */
-  /* The canvas's own three colours for the pattern (chat-pattern.css paints them through the mask: Dunes in both
-     themes, Contours in dark only). In dark each canvas also has the two colours of the corner glow, and the
-     strength of Dunes on it (the incoming bubble stays clear of the brightest fold). One line pair per canvas below. */
+  --chat-pattern-ink-mist: #2A3140;
+  --chat-pattern-ink: var(--chat-pattern-ink-mist);
   --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
-  --chat-glow-a: 0, 0, 0; --chat-glow-b: 0, 0, 0; --chat-dunes-k: 1.35;   /* light has no glow; Dunes has one strength there */
-  /* The strength of the pattern, one number per theme. The stored preference is a level (0, 1, 2) and not an
-     alpha, so a change of the theme needs no script. */
-  --chat-pattern-alpha-1: 0.1024;  /* the default strength */
-  --chat-pattern-alpha-2: 0.2;     /* the strong level; keep it above alpha-1. No picker selects it */
+  --chat-glow-a: 0, 0, 0; --chat-glow-b: 0, 0, 0; --chat-dunes-k: 1.35;
+  --chat-pattern-alpha-1: 0.1024;
+  --chat-pattern-alpha-2: 0.2;
   --chat-pattern-opacity: var(--chat-pattern-alpha-1);
-  --chat-pattern-tile-max: 1;      /* the cap of a boosted tile in the background picker (patternLevelVar in settings-screens.js); the light Aurora ground lowers it */
-  /* The text size of the chat (Account → Chat appearance and the pinch in a chat): bubbles multiply their font
-     size by this. */
+  --chat-pattern-tile-max: 1;
   --chat-text-scale: 1;
-  /* canvas base = the SOLID color layer under the gradient wash. Split out so a
-     surface (e.g. desktop, docs/desktop-split-spec.md item 2) can drop the doodle
-     pattern AND swap the base without touching the gradient overlay itself. */
-  /* The glass of the day pill: the light screen colour (#f9fafb) at 58 %, with a hairline of the text ink at 10
-     %. Written as rgba() because color-mix() is newer than backdrop-filter and would lose engines that support
-     the blur. */
   --surface-chat-glass: rgba(249, 250, 251, 0.58);
   --outline-chat-glass: rgba(19, 20, 21, 0.10);
-  /* the unread strip has its own roles: in light it equals the day pill, in dark it is brighter */
   --surface-unread-strip: var(--surface-chat-glass);
   --outline-unread-strip: var(--outline-chat-glass);
   --text-unread-strip: var(--text-neutral-02);
-  --chat-scroll-thumb: var(--outline-neutral-02);   /* the same thumb as every other scroller (.u-scroll in base.css) */
-  --chat-canvas-base: #ECEEF1;   /* a near-neutral cool grey; white bubbles stand off it by 1.16:1 */
-  /* The opaque chip on the canvas (the day pill and the unread strip without blur). It must be lighter than the
-     ground and quieter than a bubble; --surface-neutral-02 almost equals the ground here. */
+  --chat-scroll-thumb: var(--outline-neutral-02);
+  --chat-canvas-base: #ECEEF1;
   --surface-chat-chip: #f9fafb;
   --gradient-chat: var(--chat-canvas-base);
-  /* The diagonal line of the "Off" tile in the pattern picker is the only sign that tells "no pattern" from a
-     broken tile, so it must be visible on the ground: 1.23:1. A translucent ink stays darker than any ground. */
   --swatch-off-slash: rgba(18, 59, 71, 0.12);
-  /* The fill of a sent bubble; --surface-bubble-sent is the solid fallback and must be equal. It is flat: one
-     colour keeps a long thread calm, and a gradient would shift with the height of the bubble. White ink
-     (--text-bubble-sent) reads 5.71:1 on it. */
-  --gradient-bubble-sent: #2160c2;     /* #1956b2 is the next stronger step */
-  /* The hairline of a received bubble is transparent in both themes, because the bubble stands off the canvas
-     without it. The rules that read the token stay (message, typed, media and typing bubbles, the settings
-     preview, the event chip in chat.html), so that one value here brings the line back in all of them. */
+  --gradient-bubble-sent: #2160c2;
   --border-bubble-received: transparent;
-  /* Card edges and the disc of a file, app or call card. In light the two edge layers are transparent; the dark
-     block gives them values. */
-  --outline-hairline: transparent;            /* 1px edge on received bubbles + cards */
-  --highlight-top: transparent;               /* 1px top light on the same surfaces */
-  --surface-card-sent: #EAF0FC;               /* a pale tint of the sent blue: the tint says "yours", so the card needs no strong outline */
+  --outline-hairline: transparent;
+  --highlight-top: transparent;
+  --surface-card-sent: #EAF0FC;
   --border-card-sent: 0 solid transparent;
-  --outline-card-sent: rgba(33, 96, 194, 0.18);   /* a 1px edge in the sent blue at 18 % */
-  --outline-card-sent-selected: rgba(33, 96, 194, 0.45);  /* the same edge while the row is selected: the tint sits on the selection wash there, so the edge gets stronger */
-  --surface-medallion: var(--surface-action-tonal-default);   /* file / app / call disc */
+  --outline-card-sent: rgba(33, 96, 194, 0.18);
+  --outline-card-sent-selected: rgba(33, 96, 194, 0.45);
+  --surface-medallion: var(--surface-action-tonal-default);
   --icon-medallion: var(--icon-action-default);
-  /* The round icon discs use the colours of the avatars: the same pairs, top to bottom, with a white glyph in
-     both themes. The red avatar pair is left out on purpose, because red is for the destructive disc
-     (--disc-grad-error). "neutral" is a slate pair for rows that must not read as a colour. */
-  --disc-grad-1: linear-gradient(180deg, #F78445 0%, #CB6300 100%);   /* orange = avatar pair 1 */
-  --disc-grad-2: linear-gradient(180deg, #E6B816 0%, #DC8400 100%);   /* sunflower = avatar pair 2 */
-  --disc-grad-3: linear-gradient(180deg, #97B72F 0%, #439A15 100%);   /* lime = avatar pair 3 */
-  --disc-grad-4: linear-gradient(180deg, #67C05E 0%, #00A157 100%);   /* green = avatar pair 4 */
-  --disc-grad-5: linear-gradient(180deg, #00C79C 0%, #00A297 100%);   /* teal = avatar pair 5 */
-  --disc-grad-6: linear-gradient(180deg, #00C2DA 0%, #0096D0 100%);   /* cyan = avatar pair 6 */
-  --disc-grad-7: linear-gradient(180deg, #2CB1FF 0%, #3480EC 100%);   /* blue = avatar pair 7 */
-  --disc-grad-8: linear-gradient(180deg, #909CFF 0%, #8A68E3 100%);   /* violet = avatar pair 8 */
-  --disc-grad-9: linear-gradient(180deg, #BB8DFA 0%, #AE59C8 100%);   /* purple = avatar pair 9 */
-  --disc-grad-10: linear-gradient(180deg, #E57DCC 0%, #CF4A8C 100%);   /* pink = avatar pair 10 */
-  --disc-grad-11: linear-gradient(180deg, #F778A0 0%, #DA4959 100%);   /* rose = avatar pair 11 */
-  /* The tiles of "Delete data" name the kind of data: chat history blue, downloads green. The white glyph needs
-     3:1 at the centre of the tile. */
+  --disc-grad-1: linear-gradient(180deg, #F78445 0%, #CB6300 100%);
+  --disc-grad-2: linear-gradient(180deg, #E6B816 0%, #DC8400 100%);
+  --disc-grad-3: linear-gradient(180deg, #97B72F 0%, #439A15 100%);
+  --disc-grad-4: linear-gradient(180deg, #67C05E 0%, #00A157 100%);
+  --disc-grad-5: linear-gradient(180deg, #00C79C 0%, #00A297 100%);
+  --disc-grad-6: linear-gradient(180deg, #00C2DA 0%, #0096D0 100%);
+  --disc-grad-7: linear-gradient(180deg, #2CB1FF 0%, #3480EC 100%);
+  --disc-grad-8: linear-gradient(180deg, #909CFF 0%, #8A68E3 100%);
+  --disc-grad-9: linear-gradient(180deg, #BB8DFA 0%, #AE59C8 100%);
+  --disc-grad-10: linear-gradient(180deg, #E57DCC 0%, #CF4A8C 100%);
+  --disc-grad-11: linear-gradient(180deg, #F778A0 0%, #DA4959 100%);
   --dd-tile-history: linear-gradient(160deg, #6AA8FF 0%, #2160C2 100%);
   --dd-tile-downloads: linear-gradient(160deg, #3CC49A 0%, #0E8164 100%);
-  /* Downloads marks each kind of file by one colour: the bar and the legend take the solid (--dl-kind-*), the
-     type tile of a row the gradient (--dl-tile-*). A photo takes one of eight calm tones (--dl-th-*) by its
-     name until its thumbnail is there. --dc-* are the discs, the sparkles and the credit tiles of the
-     Contributors page. The same in both themes. */
   --dl-kind-image: #4F86FF;   --dl-tile-image: linear-gradient(160deg, #6AA8FF 0%, #2160C2 100%);
   --dl-kind-pdf: #E0524F;     --dl-tile-pdf: linear-gradient(160deg, #FF8A80 0%, #D63C3C 100%);
   --dl-kind-archive: #E8A33A; --dl-tile-archive: linear-gradient(160deg, #FFCF70 0%, #E08A1E 100%);
@@ -1404,69 +1063,49 @@
   --dc-tile-sounds: linear-gradient(160deg, #C9A6FF 0%, #7B4DFF 100%);
   --dc-tile-icons: linear-gradient(160deg, #6AA8FF 0%, #2160C2 100%);
   --dc-tile-flags: linear-gradient(160deg, #FFB3C8 0%, #E23A6A 100%);
-  --disc-grad-neutral: linear-gradient(180deg, #8A96A8 0%, #5B6778 100%);   /* slate — the calm rows */
-  --disc-shade: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15));   /* a shade over the disc, so that a white glyph reads 3:1 on every pair */
-  --tile-shade: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25));   /* a shade over a document tile, so that its small white label reads 4.5:1 */
+  --disc-grad-neutral: linear-gradient(180deg, #8A96A8 0%, #5B6778 100%);
+  --disc-shade: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15));
+  --tile-shade: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25));
   --disc-grad-error: linear-gradient(135deg, #f87171 0%, #dc2626 100%);
-  /* Brighter disc pairs for the Account pages (.c-account); other pages keep --disc-grad-N. They take no
-     --disc-shade: the white glyph is under 3:1 on the light pairs, which is accepted because the disc is
-     decoration and the label names the row. */
-  --disc-hub-1: linear-gradient(180deg, #FF7717 0%, #FC4500 100%);   /* orange */
-  --disc-hub-2: linear-gradient(180deg, #FFA600 0%, #F27F00 100%);   /* amber (replaces sunflower) */
-  --disc-hub-3: linear-gradient(180deg, #80D900 0%, #2DB500 100%);   /* saturated lime */
-  --disc-hub-4: linear-gradient(180deg, #29D562 0%, #00B73F 100%);   /* green */
-  --disc-hub-5: linear-gradient(180deg, #00DCB3 0%, #00BD96 100%);   /* teal */
-  --disc-hub-6: linear-gradient(180deg, #00D1F6 0%, #00A9E7 100%);   /* cyan */
-  --disc-hub-7: linear-gradient(180deg, #35B0FF 0%, #007DFF 100%);   /* blue */
-  --disc-hub-8: linear-gradient(180deg, #A29BFF 0%, #785AFF 100%);   /* violet */
-  --disc-hub-9: linear-gradient(180deg, #C98FFF 0%, #A250FC 100%);   /* purple */
-  --disc-hub-10: linear-gradient(180deg, #FB83D5 0%, #EB319C 100%);   /* pink */
-  --disc-hub-11: linear-gradient(180deg, #FF7D97 0%, #FC295D 100%);   /* rose */
-  --disc-hub-error: linear-gradient(180deg, #FF645C 0%, #F60011 100%);   /* red, destructive */
-  --disc-hub-glyph-lift: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));   /* soft lift under the white glyph */
+  --disc-hub-1: linear-gradient(180deg, #FF7717 0%, #FC4500 100%);
+  --disc-hub-2: linear-gradient(180deg, #FFA600 0%, #F27F00 100%);
+  --disc-hub-3: linear-gradient(180deg, #80D900 0%, #2DB500 100%);
+  --disc-hub-4: linear-gradient(180deg, #29D562 0%, #00B73F 100%);
+  --disc-hub-5: linear-gradient(180deg, #00DCB3 0%, #00BD96 100%);
+  --disc-hub-6: linear-gradient(180deg, #00D1F6 0%, #00A9E7 100%);
+  --disc-hub-7: linear-gradient(180deg, #35B0FF 0%, #007DFF 100%);
+  --disc-hub-8: linear-gradient(180deg, #A29BFF 0%, #785AFF 100%);
+  --disc-hub-9: linear-gradient(180deg, #C98FFF 0%, #A250FC 100%);
+  --disc-hub-10: linear-gradient(180deg, #FB83D5 0%, #EB319C 100%);
+  --disc-hub-11: linear-gradient(180deg, #FF7D97 0%, #FC295D 100%);
+  --disc-hub-error: linear-gradient(180deg, #FF645C 0%, #F60011 100%);
+  --disc-hub-glyph-lift: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
 
-  /* state washes over strong surfaces (hero gradient, success call bar) —
-     mirrored in Figma as colors/surface/region/wash-* (alpha primitives);
-     same value both modes: washes are relative to the surface they sit on */
   --surface-wash-on-hero: rgba(255, 255, 255, 0.12);
-  --surface-bubble-sent-quote: var(--surface-wash-on-hero);   /* the box of a quote on my own bubble; darker on the colours where white on this wash is under 4.5:1 */
+  --surface-bubble-sent-quote: var(--surface-wash-on-hero);
   --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
-  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero, and the pressed Copy button of a code block on a sent bubble */
-  --outline-on-hero: rgba(255, 255, 255, 0.30);   /* the edge of a code chip or code block on a sent bubble; nothing else reads it */
+  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);
+  --outline-on-hero: rgba(255, 255, 255, 0.30);
 
-  /* The scrim is dark in both themes, so its inks are the same in both. The on-action inks are for the action
-     fill; do not use them here. */
   --text-on-scrim: var(--neutral-10);
   --icon-on-scrim: var(--neutral-10);
 
-  /* Soft icon discs of the settings rows: a pale disc and a strong ink for each meaning; the dark block flips
-     the pairs. The error pair is only for destructive rows. */
   --disc-primary-bg: var(--primary-100);   --disc-primary-ink: var(--primary-600);
   --disc-success-bg: var(--success-100);   --disc-success-ink: var(--success-600);
   --disc-error-bg: var(--error-100);       --disc-error-ink: var(--error-600);
 
-  /* The tiles of the theme picker show their own mode, whatever theme is active, so these colours are fixed. */
   --preview-light-surface: var(--neutral-10);
   --preview-light-line: var(--neutral-200);
   --preview-dark-surface: var(--neutral-950);
 
-  /* The switch has its own colours: the general track and knob colours are nearly invisible on a card. A switch
-     that is on takes --surface-action-default. */
   --switch-track-off: var(--neutral-200);
-  --switch-edge-off: #8a909b;   /* the edge of a switch that is off: 3 : 1 on the card and on its corner tints */
+  --switch-edge-off: #8a909b;
   --switch-knob: var(--neutral-10);
 
-  /* An input on a card: --surface-input equals --surface-card in both themes, so a field would vanish there. A
-     container that is a card assigns --surface-input again to this token. In light the field is the lightest
-     surface, 1.15:1 off the card; in dark it is one step deeper than the card. */
   --surface-input-on-card: #ffffff;
-  /* The Account pages: white cards on a grey ground, so that a card looks raised (.c-settings,
-     .c-settings-danger). An input inside such a card takes the grey, so that it is visible on the white. */
   --surface-settings-ground: var(--grey-25);
   --surface-settings-card: #ffffff;
   --surface-input-on-settings-card: var(--neutral-50);
-  /* The band behind the avatar on the address sheet and on the New group page, and the shadow under the avatar
-     that is cut into it. One source for both. */
   --identity-band:
     radial-gradient(60% 140% at 12% 0%, rgba(154, 122, 255, .85) 0%, transparent 70%),
     radial-gradient(55% 150% at 92% 10%, rgba(255, 142, 198, .80) 0%, transparent 70%),
@@ -1474,55 +1113,36 @@
     linear-gradient(180deg, #F3EFFF, #E2DCFD);
   --identity-avatar-lift: 0 10px 18px -8px rgba(60, 40, 140, .45);
 
-  /* elevation — light: shadows */
   --elevation-1: 0 1px 2px rgba(17, 18, 19, 0.06), 0 1px 3px rgba(17, 18, 19, 0.1);
-  /* The cards of the Account, contact and app pages take a softer shadow with half the alpha of --elevation-1:
-     enough to lift the white card, without a hard line below it. */
   --elevation-settings-card: 0 1px 2px rgba(17, 18, 19, 0.03), 0 1px 3px rgba(17, 18, 19, 0.05);
   --elevation-2: 0 2px 6px rgba(17, 18, 19, 0.08), 0 4px 12px rgba(17, 18, 19, 0.1);
   --elevation-3: 0 8px 16px rgba(17, 18, 19, 0.12), 0 12px 32px rgba(17, 18, 19, 0.14);
 }
 
 [data-theme="dark"] {
-  /* Dark keeps the full strength: a wash that looks heavy over a light page looks normal over a dark one. */
   --surface-scrim-overlay: rgba(17, 18, 19, 0.6);
   --surface-scrim-deep: rgba(17, 18, 19, 0.7);
-  /* The lift of a bubble on the dark canvas: a darker and longer shadow than in light, because bubble and
-     canvas differ little (1.18:1). */
   --bubble-elevation: 0 1px 1px rgba(0, 0, 0, 0.45);
-  /* The edge of a dark card is a white hairline and a light top edge. A sent card has a quiet tint and a tinted
-     hairline. The discs take a translucent action tint, because a solid dark blue is hardly visible on this
-     ground. These values must stand in this block: the light values are in the :root block just above it, which
-     comes after the first dark block and would win over it. */
-  /* A weak hairline: many received bubbles in a row make a stronger one tiring. Only bubbles, typed cards,
-     media and the preview read it. */
   --outline-hairline: rgba(255, 255, 255, 0.045);
   --highlight-top: rgba(255, 255, 255, 0.04);
   --surface-card-sent: #19253B;
   --border-card-sent: 0 solid transparent;
   --outline-card-sent: rgba(118, 157, 255, 0.22);
-  /* The divider takes the hairline for cards, because --outline-neutral-01 almost equals the received bubble
-     (1.05:1). The edge of a selected sent card gets stronger, because its tint nearly vanishes on the selection
-     wash. */
   --outline-card-sent-selected: rgba(118, 157, 255, 0.55);
   --surface-medallion: rgba(118, 157, 255, 0.14);
   --icon-medallion: #9DB8FF;
-  /* soft icon discs, dark pairs */
   --disc-primary-bg: var(--primary-900);   --disc-primary-ink: var(--primary-300);
   --disc-success-bg: var(--success-900);   --disc-success-ink: var(--success-300);
   --disc-error-bg: var(--error-900);       --disc-error-ink: var(--error-300);
 
-  /* the switch, dark pair */
   --switch-track-off: var(--neutral-500);
-  --switch-edge-off: #7b818f;   /* the edge of a switch that is off: 3 : 1 on the card */
+  --switch-edge-off: #7b818f;
   --switch-knob: var(--neutral-100);
 
-  /* an input on a card: deeper than the card */
   --surface-input-on-card: var(--neutral-900);
-  --surface-settings-ground: var(--surface-screen);   /* the Account pages keep the usual pair in dark */
+  --surface-settings-ground: var(--surface-screen);
   --surface-settings-card: var(--surface-card);
   --surface-input-on-settings-card: var(--surface-input-on-card);
-  /* the identity band and its shadow, dark */
   --identity-band:
     radial-gradient(60% 140% at 12% 0%, rgba(91, 70, 240, .85) 0%, transparent 70%),
     radial-gradient(55% 150% at 92% 10%, rgba(192, 63, 147, .80) 0%, transparent 70%),
@@ -1530,50 +1150,35 @@
     linear-gradient(180deg, #1D1A3D, #14122C);
   --identity-avatar-lift: 0 10px 18px -8px rgba(0, 0, 0, .6);
 
-  /* elevation — dark: shadows read poorly; raised surfaces use surface-card(-raised) */
   --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --elevation-settings-card: var(--elevation-1);   /* no softer shadow in dark */
+  --elevation-settings-card: var(--elevation-1);
   --elevation-2: 0 2px 6px rgba(0, 0, 0, 0.5);
   --elevation-3: 0 8px 20px rgba(0, 0, 0, 0.6);
 
-  --chat-pattern-ink: #C6CFFD;   /* a periwinkle ink; each colour ground has its own below */
-  --chat-pattern-alpha-1: 0.101;  /* the default strength in dark; each ground below sets its own */
-  --chat-pattern-alpha-2: 0.18;    /* the strong level; keep it above alpha-1. No picker selects it */
+  --chat-pattern-ink: #C6CFFD;
+  --chat-pattern-alpha-1: 0.101;
+  --chat-pattern-alpha-2: 0.18;
   --chat-pattern-opacity: var(--chat-pattern-alpha-1);
-  --chat-scroll-thumb: var(--outline-neutral-02);   /* the same thumb as every other dark scroller (.u-scroll in base.css) */
-  --chat-canvas-base: var(--ink-950);   /* just below the bars (#0F1113), so that the canvas and the chrome are one family of near blacks */
-  /* In dark the chips keep the card colour, 1.13:1 off the canvas. Declared here so that dark does not inherit
-     the near white of light. */
-  /* the glass pair, dark: the screen colour (--ink-900) at 55 %, with a light hairline at 10 %. As in light,
-     the fill is the screen colour, seen through the blur. */
+  --chat-scroll-thumb: var(--outline-neutral-02);
+  --chat-canvas-base: var(--ink-950);
   --surface-chat-glass: rgba(15, 17, 19, 0.55);
   --outline-chat-glass: rgba(233, 236, 243, 0.10);
-  /* The unread strip lifts off the dark canvas: a light wash, brighter hairlines and the primary ink. The glass
-     of the day pill has almost the tone of the canvas. */
   --surface-unread-strip: rgba(233, 236, 243, 0.08);
   --outline-unread-strip: rgba(233, 236, 243, 0.18);
   --text-unread-strip: var(--text-neutral-01);
   --surface-chat-chip: var(--surface-neutral-02);
-  /* Dark uses an outline token for the line of the "Off" tile (1.26:1). Declared here so that dark does not
-     inherit the dark ink of light. */
   --swatch-off-slash: var(--outline-neutral-02);
-  /* The dark canvas is flat: a coloured light behind the bubbles makes the received bubble hard to see at the
-     top. */
   --gradient-chat: var(--chat-canvas-base);
-  /* The fill of a sent bubble in dark: the hue of light, deeper. Equal to --surface-bubble-sent. */
   --gradient-bubble-sent: #1a4a96;
-  /* Illustrations, dark. */
   --il-glow: #6c63ff;
   --il-shadow: #0b0a2a;
   --il-shadow-a: .32;
   --il-ground-a: .38;
   --il-spark: #bcc8ff;
-  /* "What's new" and the Contributors header, dark (see the light block) */
   --wn-ground-a: #3346b8; --wn-ground-b: #5a2fb8;
   --wn-glow-a: .1; --wn-shadow: #050522; --wn-shadow-a: .55;
   --wn-chip: #ffffff; --wn-chip-ink: #ffffff;
   --dc-a: #2c3fa8; --dc-b: #4632b0; --dc-c: #5e2db0;
-  /* ART PACK: begin */
   --il-welcome1-a: #3549c4;
   --il-welcome1-b: #5c30bc;
   --il-welcome1-shade: #120e4a;
@@ -1605,24 +1210,21 @@
   --nt-ground-hover: var(--neutral-800); --nt-ground-pressed: var(--neutral-700); --nt-press-row-hover: rgba(237, 240, 242, .08);
   --nt-strip-line: rgba(255, 255, 255, .08);
   --nt-strip-shadow: 0 -12px 26px -18px rgba(0, 0, 0, .8);
-  /* ART PACK: end */
   --il-dotc: #c7b5ff;
   --il-card: #262a36;
   --il-orbit: rgba(186, 170, 255, .28);
   --il-orbit-strong: rgba(186, 170, 255, .55);
-  /* The About hero art and the progress of "How to use", dark. */
   --ab-tile-shadow: rgba(0, 16, 50, .85);
   --ab-mark: #ffffff;
-  --ab-chip: #252c3a;       /* the fill of the version chip on the dark card */
+  --ab-chip: #252c3a;
   --ab-track: #2a2e39;
   --ab-bar: #8f80ff;
   --ab-seen: #34c463;
   --ab-seen-ink: #0f1115;
   --ab-open: #262a33;
-  /* The band of the About page, dark. */
-  --ab-band-from: #24509e;   /* a deeper launcher blue under the brighter icon tile */
+  --ab-band-from: #24509e;
   --ab-band-to: #173a7c;
-  --ab-band-deep: #0f2a5e;              /* the deep stop of the full-bleed header */
+  --ab-band-deep: #0f2a5e;
   --ab-field-a: #3f7fe0;
   --ab-field-b: #3f5fe0;
   --ab-field-c: #1d5fd0;
@@ -1638,20 +1240,13 @@
   }
 }
 
-
-/* The chat backgrounds that the user can choose; the plain ground (Mist, "flat") is the default. Each needs two selectors: a
-   chat sets data-chat-ground on <html> before the first paint, and the settings preview and its tiles set it on
-   a descendant. The theme stands in each selector on purpose: a bare [data-chat-ground] has the weight of
-   [data-theme="dark"] and comes later, so a light ground would win in a dark chat. Each ground sets its own
-   ink, pattern strength, sent bubble ("Auto") and sent card. */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'],
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] {
-  /* Iris (light) */
   --gradient-chat: linear-gradient(180deg, #CDD0E8 0%, #D0CAE7 50%, #D4C4E6 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #3A3160;
   --chat-pattern-alpha-1: 0.09216;
-  --surface-select-row-gap: #B6B6E0;   /* the selection band made opaque over the middle stop; the jump ring reads 3.58:1 on it */
-  --surface-bubble-sent: #604DC5;   /* the bubble of this ground when the user picks no colour */
+  --surface-select-row-gap: #B6B6E0;
+  --surface-bubble-sent: #604DC5;
   --gradient-bubble-sent: #604DC5;
   --surface-card-sent: #EFEDF9;
   --outline-card-sent: rgba(96, 77, 197, 0.18);
@@ -1660,15 +1255,14 @@
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #5A3FD0 5%, #9A3FC8 55%, #4A58DC 100%);
 }
-/* Meadow (light) */
 :root:not([data-theme='dark'])[data-chat-ground='green'],
 :root:not([data-theme='dark']) [data-chat-ground='green'] {
   --gradient-chat: linear-gradient(160deg, #DAE9CF 0%, #D6EABA 45%, #D4E6C8 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #3A572F;
   --chat-pattern-alpha-1: 0.08192;
-  --surface-select-row-gap: #BBD1BA;   /* the selection band made opaque over the middle stop; the ring reads 4.30:1 on it */
+  --surface-select-row-gap: #BBD1BA;
   --surface-bubble-sent: #277858;
-  --surface-bubble-sent-quote: rgba(0, 0, 0, 0.14);   /* white on the light wash is under 4.5:1 on this colour, so the quote box is dark; the other bubble colours below with this line have the same reason */
+  --surface-bubble-sent-quote: rgba(0, 0, 0, 0.14);
   --gradient-bubble-sent: #277858;
   --surface-card-sent: #EBF1EF;
   --outline-card-sent: rgba(58, 117, 91, 0.18);
@@ -1677,13 +1271,12 @@
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #1F7A4A 5%, #2F8A4A 55%, #168A80 100%);
 }
-/* Spixi (light) */
 :root:not([data-theme='dark'])[data-chat-ground='blue'],
 :root:not([data-theme='dark']) [data-chat-ground='blue'] {
   --gradient-chat: linear-gradient(180deg, #CCDDEE 0%, #C7D6ED 50%, #C4CFE9 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #233B60;
   --chat-pattern-alpha-1: 0.09216;
-  --surface-select-row-gap: #AFC1E5;   /* the selection band made opaque over the middle stop; the ring reads 3.85:1 on it */
+  --surface-select-row-gap: #AFC1E5;
   --surface-bubble-sent: #4455C2;
   --gradient-bubble-sent: #4455C2;
   --surface-card-sent: #ECEEF9;
@@ -1693,12 +1286,9 @@
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #2458C8 5%, #5A48D0 55%, #1F86B8 100%);
 }
-/* The plain tile must say its values explicitly. Custom properties inherit: with another ground on <html>, that
-   ground reaches every descendant, and the tile that previews the plain ground would show it too. Only a
-   descendant can be in this position. */
 :root:not([data-theme='dark']) [data-chat-ground='flat'] {
   --gradient-chat: var(--chat-canvas-base);
-  --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* the ink of a ground on <html> must not reach the plain tile */
+  --chat-pattern-ink: var(--chat-pattern-ink-mist);
   --surface-bubble-sent: #2160C2;
   --gradient-bubble-sent: #2160C2;
   --surface-card-sent: #EAF0FC;
@@ -1708,14 +1298,12 @@
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
 }
-/* Iris (dark). The dark grounds carry their colour over the whole chat: a fade to the plain canvas would make
-   them look alike. */
 :root[data-theme='dark'][data-chat-ground='gradient'],
 :root[data-theme='dark'] [data-chat-ground='gradient'] {
-  --gradient-chat: linear-gradient(160deg, #090817 0%, #04040E 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(160deg, #090817 0%, #04040E 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #C8D0F7;
   --chat-pattern-alpha-1: 0.0909;
-  --surface-select-row-gap: #1F2747;   /* the 22 % band opaque over the middle of the ground */
+  --surface-select-row-gap: #1F2747;
   --surface-bubble-sent: #4A38AB;
   --gradient-bubble-sent: #4A38AB;
   --surface-card-sent: #252140;
@@ -1723,18 +1311,17 @@
   --outline-card-sent-selected: rgba(155, 147, 207, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #7B7797 5%, #957E9A 55%, #7A819B 100%);
   --chat-glow-a: 23, 9, 54; --chat-glow-b: 43, 9, 46; --chat-dunes-k: 1.7;
 }
-/* Meadow (dark) */
 :root[data-theme='dark'][data-chat-ground='green'],
 :root[data-theme='dark'] [data-chat-ground='green'] {
-  --gradient-chat: linear-gradient(160deg, #09100D 0%, #040706 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(160deg, #09100D 0%, #040706 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #C8E4D0;
-  --chat-pattern-alpha-1: 0.0864;   /* tuned for this calm ground */
-  --surface-select-row-gap: #1F2C40;   /* the 22 % band opaque over the middle of the ground */
+  --chat-pattern-alpha-1: 0.0864;
+  --surface-select-row-gap: #1F2C40;
   --surface-bubble-sent: #215E42;
   --gradient-bubble-sent: #215E42;
   --surface-card-sent: #1E2A27;
@@ -1742,32 +1329,29 @@
   --outline-card-sent-selected: rgba(140, 165, 153, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #87A08F 5%, #90ACA1 55%, #7C939B 100%);
   --chat-glow-a: 1, 26, 13; --chat-glow-b: 1, 23, 23; --chat-dunes-k: 1.15;
 }
-/* Spixi (dark) */
 :root[data-theme='dark'][data-chat-ground='blue'],
 :root[data-theme='dark'] [data-chat-ground='blue'] {
-  --gradient-chat: linear-gradient(160deg, #080D17 0%, #04060C 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(160deg, #080D17 0%, #04060C 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #C9DCF1;
-  --chat-pattern-alpha-1: 0.0846;   /* tuned for this calm ground */
-  --surface-select-row-gap: #1F2A46;   /* the 22 % band opaque over the middle of the ground */
+  --chat-pattern-alpha-1: 0.0846;
+  --surface-select-row-gap: #1F2A46;
   --surface-bubble-sent: #3D4DAA;
   --gradient-bubble-sent: #3D4DAA;
-  --surface-card-sent: #222640;   /* follows the sent colour (25 % over #19191D; the edge 45 % toward white) */
+  --surface-card-sent: #222640;
   --outline-card-sent: rgba(148, 157, 208, 0.22);
   --outline-card-sent-selected: rgba(148, 157, 208, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #78839B 5%, #7F7B99 55%, #8098A0 100%);
   --chat-glow-a: 4, 16, 51; --chat-glow-b: 17, 12, 54; --chat-dunes-k: 1.5;
 }
-/* Mist, the plain ground, in dark: for a tile of the settings. Its own rule because the shared dark defaults are read
-   by other surfaces too. The rule for the chat page stands below. */
 :root[data-theme='dark'] [data-chat-ground='flat'] {
   --gradient-chat: #0C0E10;
   --surface-bubble-sent: #244B8D;
@@ -1778,38 +1362,28 @@
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
-/* Every dark ground sets one received bubble, about 1.16:1 or more off its ground, with a quiet fill for a part
-   on it that is about 1.25:1 darker than the bubble. This rule holds the plain ground, for the chat page
-   (data-chat-ground="flat" on <html>) and for the tiles. Outside a canvas the dark block's ink-750 stays. The
-   composer pill stays neutral on every ground. scripts/pins-s19/r-dark-bubbles.mjs guards the numbers. */
 :root[data-theme='dark'][data-chat-ground='flat'],
 :root[data-theme='dark'] [data-chat-ground='flat'] {
   --gradient-chat: #0C0E10;
-  --chat-pattern-ink: #C9D0F0;   /* its own ink; the dark default stays for other surfaces */
+  --chat-pattern-ink: #C9D0F0;
   --chat-pattern-alpha-1: 0.0808;
   --surface-bubble-sent: #244B8D;
   --gradient-bubble-sent: #244B8D;
   --surface-card-sent: #1E2636;
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #737E99 5%, #7B7697 55%, #7A909D 100%);
   --chat-glow-a: 7, 14, 43; --chat-glow-b: 17, 9, 43; --chat-dunes-k: 1.6;
 }
 
-/* ─── More grounds, and the bubble colours ───
-   Aurora, Dusk and Ocean follow the pattern above: ground, pattern ink, selection band, own sent bubble and card.
-   The bubble colours ([data-chat-sent]) stand after the grounds on purpose: the weight is the same and the later rule
-   wins, so a chosen colour beats the "Auto" colour of a ground. In light the text reads 4.6:1 or more on each colour; dark
-   takes a deeper step. The sent card follows the colour: a pale tint with an edge at 18 % (45 % while selected), in
-   dark a tint over the card grey with an edge at 22 % (55 %). */
 :root:not([data-theme='dark'])[data-chat-ground='aurora'],
 :root:not([data-theme='dark']) [data-chat-ground='aurora'] {
   --gradient-chat: linear-gradient(150deg, #99DAC6 0%, #7AB2DA 48%, #8F88D7 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #FFFFFF;
-  --chat-pattern-alpha-1: 0.1536;  /* white lines on a vivid ground need more strength */
-  --chat-pattern-tile-max: 0.8;   /* the lines are strong on this ground, so the boost of a tile stops at 0.8 (0.64 on desktop) */
+  --chat-pattern-alpha-1: 0.1536;
+  --chat-pattern-tile-max: 0.8;
   --surface-select-row-gap: #6EA2D5;
-  --outline-select-ring: #2B47A9;   /* the ring of a jumped-to message: a deeper blue, 3.02:1 on the band; #3050BD would give 2.59 */
+  --outline-select-ring: #2B47A9;
   --surface-bubble-sent: #7844BB;
   --gradient-bubble-sent: #7844BB;
   --surface-card-sent: #F2ECF8;
@@ -1821,23 +1395,22 @@
 }
 :root[data-theme='dark'][data-chat-ground='aurora'],
 :root[data-theme='dark'] [data-chat-ground='aurora'] {
-  --gradient-chat: linear-gradient(150deg, #0A110F 0%, #080E1B 52%, #0B0A1B 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(150deg, #0A110F 0%, #080E1B 52%, #0B0A1B 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #FFFFFF;
-  --chat-pattern-alpha-1: 0.0808;   /* tuned for this calm ground */
-  --surface-select-row-gap: #202D4D;   /* the 22 % band opaque over the middle of the ground */
+  --chat-pattern-alpha-1: 0.0808;
+  --surface-select-row-gap: #202D4D;
   --surface-bubble-sent: #6639A2;
   --gradient-bubble-sent: #6639A2;
-  --surface-card-sent: #2C213E;   /* follows the sent colour (25 % over #19191D; the edge 45 % toward white) */
+  --surface-card-sent: #2C213E;
   --outline-card-sent: rgba(171, 146, 204, 0.22);
   --outline-card-sent-selected: rgba(171, 146, 204, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #96B6AA 5%, #7C8CA0 55%, #8E839F 100%);
   --chat-glow-a: 1, 35, 26; --chat-glow-b: 21, 7, 51; --chat-dunes-k: 1.05;
 }
-/* Dusk (light) */
 :root:not([data-theme='dark'])[data-chat-ground='dusk'],
 :root:not([data-theme='dark']) [data-chat-ground='dusk'] {
   --gradient-chat: linear-gradient(160deg, #F7DCCD 0%, #E4CEF3 100%), var(--chat-canvas-base);
@@ -1850,16 +1423,16 @@
   --surface-card-sent: #F8EDF2;
   --outline-card-sent: rgba(183, 76, 122, 0.18);
   --outline-card-sent-selected: rgba(183, 76, 122, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.10:1 on this colour; this ink reads 4.64:1 */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #D0567A 5%, #C03F78 55%, #8A48C0 100%);
 }
 :root[data-theme='dark'][data-chat-ground='dusk'],
 :root[data-theme='dark'] [data-chat-ground='dusk'] {
-  --gradient-chat: linear-gradient(160deg, #110A11 0%, #06050A 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(160deg, #110A11 0%, #06050A 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #F5CFE1;
-  --chat-pattern-alpha-1: 0.0858;   /* tuned for this calm ground */
-  --surface-select-row-gap: #232843;   /* the 22 % band opaque over the middle of the ground */
+  --chat-pattern-alpha-1: 0.0858;
+  --surface-select-row-gap: #232843;
   --surface-bubble-sent: #9E3164;
   --gradient-bubble-sent: #9E3164;
   --surface-card-sent: #38222F;
@@ -1867,12 +1440,11 @@
   --outline-card-sent-selected: rgba(196, 149, 169, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #A68993 5%, #A2828A 55%, #8E839F 100%);
   --chat-glow-a: 46, 7, 23; --chat-glow-b: 26, 7, 46; --chat-dunes-k: 1.5;
 }
-/* Ocean (light) */
 :root:not([data-theme='dark'])[data-chat-ground='ocean'],
 :root:not([data-theme='dark']) [data-chat-ground='ocean'] {
   --gradient-chat: linear-gradient(160deg, #CAECF7 0%, #CDD7F3 100%), var(--chat-canvas-base);
@@ -1885,16 +1457,16 @@
   --surface-card-sent: #ECF2F5;
   --outline-card-sent: rgba(62, 120, 151, 0.18);
   --outline-card-sent-selected: rgba(62, 120, 151, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.09:1 on this colour; this ink reads 4.63:1 */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --chat-paint: linear-gradient(165deg, #1476A8 5%, #2F58C8 55%, #0F8F8A 100%);
 }
 :root[data-theme='dark'][data-chat-ground='ocean'],
 :root[data-theme='dark'] [data-chat-ground='ocean'] {
-  --gradient-chat: linear-gradient(160deg, #0B1216 0%, #04080E 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
+  --gradient-chat: linear-gradient(160deg, #0B1216 0%, #04080E 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #B9E8F5;
-  --chat-pattern-alpha-1: 0.0818;   /* tuned for this calm ground */
-  --surface-select-row-gap: #202D46;   /* the 22 % band opaque over the middle of the ground */
+  --chat-pattern-alpha-1: 0.0818;
+  --surface-select-row-gap: #202D46;
   --surface-bubble-sent: #2A7194;
   --surface-bubble-sent-quote: rgba(0, 0, 0, 0.14);
   --gradient-bubble-sent: #2A7194;
@@ -1903,25 +1475,17 @@
   --outline-card-sent-selected: rgba(147, 176, 192, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
   --chat-paint: linear-gradient(165deg, #879EA9 5%, #7D859D 55%, #8CA9A3 100%);
   --chat-glow-a: 1, 26, 43; --chat-glow-b: 7, 15, 51; --chat-dunes-k: 1.2;
 }
-/* A preview tile must not inherit from the ground of the page: where its own rule is silent, it takes the value
-   of <html>. Of the grounds only light Aurora lowers the cap, so every other tile resets it here. Desktop has
-   its own caps and its own reset below. */
 :root:not([data-theme='dark']) [data-chat-ground]:not([data-chat-ground='aurora']) {
   --chat-pattern-tile-max: 1;
 }
-/* Mist is the one light ground with no strength of its own, so its tile resets the strength to the
-   default. The other grounds set theirs in their own rules, for the page and for a tile. */
 :root:not([data-theme='dark']) [data-chat-ground='flat'] {
   --chat-pattern-alpha-1: 0.1024;
 }
-/* On desktop the pattern has 0.8 times the strength of a phone, on every ground and in both themes, and so has
-   the cap of the tiles. The key is the platform flag, never a width. scripts/pins-s18/e-pattern-desktop.mjs
-   checks the factor. */
 :root[data-desktop] {
   --chat-pattern-alpha-1: 0.08192;
   --chat-pattern-tile-max: 0.8;
@@ -1929,9 +1493,6 @@
 :root[data-desktop][data-theme='dark'] {
   --chat-pattern-alpha-1: 0.0808;
 }
-/* A ground with a strength of its own needs a desktop line of its own, 0.8 times its phone value. These
-   selectors have one part more than the phone rule and the general desktop rule; a plainer one would lose to
-   the phone rule. */
 :root[data-desktop]:not([data-theme='dark'])[data-chat-ground='gradient'],
 :root[data-desktop]:not([data-theme='dark']) [data-chat-ground='gradient'],
 :root[data-desktop]:not([data-theme='dark'])[data-chat-ground='blue'],
@@ -1973,7 +1534,7 @@
   --chat-pattern-tile-max: 0.8;
 }
 :root[data-desktop]:not([data-theme='dark']) [data-chat-ground='flat'] {
-  --chat-pattern-alpha-1: 0.08192;   /* the Mist tile; every other ground has its own line above */
+  --chat-pattern-alpha-1: 0.08192;
 }
 :root:not([data-theme='dark'])[data-chat-sent='blue'],
 :root:not([data-theme='dark']) [data-chat-sent='blue'] {
@@ -1982,7 +1543,7 @@
   --surface-card-sent: #EAF0FC;
   --outline-card-sent: rgba(33, 96, 194, 0.18);
   --outline-card-sent-selected: rgba(33, 96, 194, 0.45);
-  --text-bubble-sent-meta: var(--primary-50);   /* resets an ink that a ground on <html> may have set */
+  --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='blue'],
@@ -2001,7 +1562,7 @@
   --surface-card-sent: #F0EDFE;
   --outline-card-sent: rgba(108, 76, 242, 0.18);
   --outline-card-sent-selected: rgba(108, 76, 242, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.49:1 on this colour */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='violet'],
@@ -2020,7 +1581,7 @@
   --surface-card-sent: #E7F2F1;
   --outline-card-sent: rgba(12, 127, 115, 0.18);
   --outline-card-sent-selected: rgba(12, 127, 115, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.13:1 on this colour */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='teal'],
@@ -2039,7 +1600,7 @@
   --surface-card-sent: #FAEAF2;
   --outline-card-sent: rgba(208, 43, 125, 0.18);
   --outline-card-sent-selected: rgba(208, 43, 125, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.11:1 on this colour */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='pink'],
@@ -2058,7 +1619,7 @@
   --surface-card-sent: #F8EEE8;
   --outline-card-sent: rgba(184, 84, 20, 0.18);
   --outline-card-sent-selected: rgba(184, 84, 20, 0.45);
-  --text-bubble-sent-meta: var(--neutral-10);   /* not --primary-50, which reads 4.11:1 on this colour */
+  --text-bubble-sent-meta: var(--neutral-10);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='orange'],
@@ -2076,7 +1637,7 @@
   --surface-card-sent: #ECECEE;
   --outline-card-sent: rgba(60, 67, 82, 0.18);
   --outline-card-sent-selected: rgba(60, 67, 82, 0.45);
-  --text-bubble-sent-meta: var(--primary-50);   /* resets an ink that a ground on <html> may have set */
+  --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
 :root[data-theme='dark'][data-chat-sent='graphite'],
@@ -2088,59 +1649,54 @@
   --outline-card-sent-selected: rgba(148, 152, 160, 0.55);
 }
 
-/* The accent of the user's own side of a chat (send and mic disc, attach, selection, play disc, recording) follows the
-   sent bubble. The source is --surface-bubble-sent, set by the ground or by the chosen bubble colour on the same
-   elements. The :root values are the action tokens, so an engine without color-mix() keeps the action blue and no token
-   is ever undefined; the @supports block then points them at the chat colour. The read ticks and the wallet do not
-   follow. */
 :root {
-  --chat-accent: var(--surface-action-default);   /* the fill; white reads 4.5:1 or more on it */
-  --chat-accent-ink: var(--icon-action-default);   /* an icon on the pill, the tray or a bubble */
-  --chat-accent-tonal: var(--surface-action-tonal-default);   /* a quiet disc */
+  --chat-accent: var(--surface-action-default);
+  --chat-accent-ink: var(--icon-action-default);
+  --chat-accent-tonal: var(--surface-action-tonal-default);
   --chat-accent-tonal-hover: var(--surface-action-tonal-hover);
-  --chat-accent-band: var(--surface-select-row);   /* the wash of a selected row */
+  --chat-accent-band: var(--surface-select-row);
   --chat-accent-hover: var(--surface-action-hover);
   --chat-accent-pressed: var(--surface-action-pressed);
-  --chat-accent-on: var(--text-neutral-on-action);   /* the ink on the fill */
-  --chat-accent-ink-sent: var(--icon-action-default);   /* an icon or label on a sent card */
-  --chat-accent-ink-recv: var(--icon-action-default);   /* the same on a received bubble */
-  --chat-accent-ink-strong: var(--text-action-hover);   /* the ink under the pointer or pressed */
-  --chat-accent-ink-deep: var(--text-action-pressed);   /* one step more, for a pressed Cancel on the canvas */
-  --chat-accent-fill: var(--surface-action-default);   /* the fill inside a bubble; three dark colours are lifted, else a filled button is lost on the card */
+  --chat-accent-on: var(--text-neutral-on-action);
+  --chat-accent-ink-sent: var(--icon-action-default);
+  --chat-accent-ink-recv: var(--icon-action-default);
+  --chat-accent-ink-strong: var(--text-action-hover);
+  --chat-accent-ink-deep: var(--text-action-pressed);
+  --chat-accent-fill: var(--surface-action-default);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   :root, [data-chat-ground], [data-chat-sent] {
     --chat-accent: var(--surface-bubble-sent);
     --chat-accent-ink: var(--surface-bubble-sent);
-    --chat-accent-tonal: color-mix(in srgb, var(--surface-bubble-sent) 16%, #FFFFFF);   /* sanctioned: a mix over the light tray / pill white */
-    --chat-accent-tonal-hover: color-mix(in srgb, var(--surface-bubble-sent) 26%, #FFFFFF);   /* sanctioned */
+    --chat-accent-tonal: color-mix(in srgb, var(--surface-bubble-sent) 16%, #FFFFFF);
+    --chat-accent-tonal-hover: color-mix(in srgb, var(--surface-bubble-sent) 26%, #FFFFFF);
     --chat-accent-band: color-mix(in srgb, var(--surface-bubble-sent) 16%, transparent);
     --chat-accent-fill: var(--chat-accent);
-    --chat-accent-hover: color-mix(in srgb, var(--chat-accent-fill), #000000 10%);   /* sanctioned: black is the mix target */
-    --chat-accent-pressed: color-mix(in srgb, var(--chat-accent-fill), #000000 18%);   /* sanctioned */
-    --chat-accent-on: #FFFFFF;   /* sanctioned: white on the chat accent */
-    --chat-accent-ink-sent: color-mix(in srgb, var(--surface-bubble-sent), #000000 22%);   /* sanctioned */
+    --chat-accent-hover: color-mix(in srgb, var(--chat-accent-fill), #000000 10%);
+    --chat-accent-pressed: color-mix(in srgb, var(--chat-accent-fill), #000000 18%);
+    --chat-accent-on: #FFFFFF;
+    --chat-accent-ink-sent: color-mix(in srgb, var(--surface-bubble-sent), #000000 22%);
     --chat-accent-ink-recv: var(--chat-accent-ink);
-    --chat-accent-ink-strong: color-mix(in srgb, var(--surface-bubble-sent), #000000 22%);   /* sanctioned */
-    --chat-accent-ink-deep: color-mix(in srgb, var(--surface-bubble-sent), #000000 40%);   /* sanctioned */
+    --chat-accent-ink-strong: color-mix(in srgb, var(--surface-bubble-sent), #000000 22%);
+    --chat-accent-ink-deep: color-mix(in srgb, var(--surface-bubble-sent), #000000 40%);
   }
   [data-theme='dark'], [data-theme='dark'] [data-chat-ground], [data-theme='dark'] [data-chat-sent] {
-    --chat-accent-ink: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 50%);   /* sanctioned: the lift toward white */
-    --chat-accent-tonal: color-mix(in srgb, var(--surface-bubble-sent) 38%, #1A1C1F);   /* sanctioned: over the dark sheet grey */
-    --chat-accent-tonal-hover: color-mix(in srgb, var(--surface-bubble-sent) 50%, #1A1C1F);   /* sanctioned */
+    --chat-accent-ink: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 50%);
+    --chat-accent-tonal: color-mix(in srgb, var(--surface-bubble-sent) 38%, #1A1C1F);
+    --chat-accent-tonal-hover: color-mix(in srgb, var(--surface-bubble-sent) 50%, #1A1C1F);
     --chat-accent-band: color-mix(in srgb, var(--surface-bubble-sent) 30%, transparent);
-    --chat-accent-ink-sent: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 50%);   /* sanctioned: = the dark ink */
+    --chat-accent-ink-sent: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 50%);
     --chat-accent-ink-strong: var(--chat-accent-ink-recv);
     --chat-accent-ink-deep: var(--chat-accent-ink-recv);
   }
   [data-theme='dark'][data-chat-sent='graphite'], [data-theme='dark'] [data-chat-sent='graphite'] {
-    --chat-accent-ink-recv: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 60%);   /* sanctioned: the dark graphite needs a stronger lift than the other colours */
-    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 25%);   /* sanctioned: a filled button must stand off the card; white reads 6.31:1 on it */
+    --chat-accent-ink-recv: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 60%);
+    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 25%);
   }
   [data-theme='dark'][data-chat-sent='teal'], [data-theme='dark'] [data-chat-sent='teal'] {
-    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 20%);   /* sanctioned: as above; white reads 5.60:1 */
+    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 20%);
   }
   [data-theme='dark'][data-chat-sent='blue'], [data-theme='dark'] [data-chat-sent='blue'] {
-    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 15%);   /* sanctioned: as above; white reads 5.82:1 */
+    --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 15%);
   }
 }

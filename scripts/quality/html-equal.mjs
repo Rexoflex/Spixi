@@ -7,7 +7,7 @@
  * with parse5 (it comes with the pinned jsdom), a page of src/shells and its built page alike:
  *   · the trees are compared with the comments left out: each element, its attributes in order, each text. A text with
  *     words counts letter by letter; the white space at its two ends, and a text of white space only, count as one space:
- *     it may be longer or shorter, but it may not appear or vanish;
+ *     it may be longer or shorter, but it may not appear or vanish. In <pre> and <textarea> every character counts;
  *   · the source outside the comments, the scripts and the styles is compared too, white space as one space, so that a tag
  *     that the parser mends or drops cannot hide;
  *   · each script by js-equal.mjs, each style by css-equal.mjs, a script of another type byte for byte;
@@ -30,10 +30,10 @@ const SCRIPT_TYPE = /^(|module|text\/javascript|application\/javascript)$/i;
 /** { parts, scripts, styles, rest }: the page as a flat list without comments, its two languages apart. */
 export function readPage(html) {
   const parts = [], scripts = [], styles = [], cuts = [];
-  let text = '';
+  let text = '', exact = 0;
   const flush = () => {
     if (!text) return;
-    parts.push(['text', /\S/.test(text) ? text.replace(/^\s+/, ' ').replace(/\s+$/, ' ') : ' ', 0]);
+    parts.push(['text', exact ? text : /[^ \t\r\n\f]/.test(text) ? text.replace(/^[ \t\r\n\f]+/, ' ').replace(/[ \t\r\n\f]+$/, ' ') : ' ', 0]);
     text = '';
   };
   const walk = (node) => {
@@ -52,15 +52,18 @@ export function readPage(html) {
       else parts.push(['data', body, line]);
       if (at && at.startTag && at.endTag) cuts.push([at.startTag.endOffset, at.endTag.startOffset]);
     } else {
+      const keeps = /^(pre|textarea)$/.test(node.nodeName) ? 1 : 0;
+      exact += keeps;
       for (const c of (node.content ? node.content.childNodes : node.childNodes) || []) walk(c);
       flush();
+      exact -= keeps;
     }
     if (node.tagName) parts.push(['end', node.tagName, 0]);
   };
   walk(parse(html, { sourceCodeLocationInfo: true }));
   let rest = '', from = 0;
   for (const [a, b] of cuts.sort((p, q) => p[0] - q[0])) { rest += html.slice(from, a); from = b; }
-  return { parts, scripts, styles, rest: (rest + html.slice(from)).replace(/\s+/g, ' ') };
+  return { parts, scripts, styles, rest: (rest + html.slice(from)).replace(/[ \t\r\n\f]+/g, ' ') };
 }
 
 /** null when the two pages are equal, else { base, head } = the first place that differs on each side. */
@@ -92,7 +95,7 @@ function selfTest() {
   const base = [
     '<!DOCTYPE html>', '<html lang="en"><head>', '<!-- why -->', '<style>', '/* a */ .a { color: red; }', '</style>',
     '<script>var n = "*SL{Name}"; /* b */ return_(n);</script>', '<script type="application/json">{"a":"/* c */"}</script>', '</head><body>',
-    '<p class="x">two  words <!-- c --></p>', '<b>one</b> <i>two</i>', '<template><u>t</u><!-- d --></template>', '</body></html>', '',
+    '<p class="x">two  words <!-- c --></p>', '<b>one</b> <i>two</i>', '<template><u>t</u><!-- d --></template>', '<pre>a <i>b  </i></pre>', '</body></html>', '',
   ].join('\n');
   const rows = [
     ['a page comment with other words', null, (t) => t.replace('<!-- why -->', '<!-- another\n  reason -->')],
@@ -103,6 +106,8 @@ function selfTest() {
     ['a changed word', 'differs', (t) => t.replace('two  words', 'two  word')],
     ['white space inside a text', 'differs', (t) => t.replace('two  words', 'two words')],
     ['a space gone between two elements', 'differs', (t) => t.replace('</b> <i>', '</b><i>')],
+    ['a no-break space that became a space', 'differs', (t) => t.replace('</b> <i>', '</b>\u00a0<i>')],
+    ['a space gone at the end of a text in pre', 'differs', (t) => t.replace('b  </i>', 'b </i>')],
     ['a tag that went into a comment', 'differs', (t) => t.replace('<b>one</b>', '<!-- <b>one</b> -->')],
     ['a second end tag that the parser drops', 'differs', (t) => t.replace('</i>', '</i></i>')],
     ['a changed element of a template', 'differs', (t) => t.replace('<u>t', '<s>t')],

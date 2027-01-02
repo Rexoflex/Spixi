@@ -2,49 +2,26 @@
 <html lang="en" data-bleed-top data-device-bg="own">
 <head>
 <meta charset="utf-8">
-<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
-     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
-     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
-     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
-     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
-     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Call</title>
-<style>
-  /* A call is dark in both themes. The value is that of --call-ground and of the ground in C# (CallPage.callGround). */
-  html, html[data-theme="dark"] { background: #14161c; }
-  /* On desktop the page is see-through: the ring darkens the app behind it, and the card draws its own corners. The
-     flag is set above, before this rule is read. */
+<style>  html, html[data-theme="dark"] { background: #14161c; }
   html[data-desktop], html[data-desktop][data-theme="dark"] { background: transparent; }
-  /* data-device-bg="own" on <html>: the build puts no ground of its own into this page (scripts/lib/inline.mjs),
-     because that one would win over both rules above. */
 </style>
 
 <link rel="stylesheet" href="spixi.tokens.css">
 <link rel="stylesheet" href="spixi.base.css">
-<style data-src="../styles/components/button.css">
-/* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
-   destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
-
-.c-button {
-  /* intent-switched private palette (default = action) */
+<style data-src="../styles/components/button.css">.c-button {
   --_fill: var(--surface-action-default);
   --_fill-hover: var(--surface-action-hover);
   --_fill-pressed: var(--surface-action-pressed);
   --_tonal: var(--surface-action-tonal-default);
   --_tonal-hover: var(--surface-action-tonal-hover);
   --_tonal-pressed: var(--surface-action-tonal-pressed);
-  /* The tonal button has a fill and an ink of its own; --_tonal above is also what outline and text buttons
-     show while pressed. The destructive intent maps these to a pair that is not readable enough on hover and
-     press: give it its own pair before the first destructive tonal button. */
   --_tb: var(--surface-button-tonal-default);
   --_tb-hover: var(--surface-button-tonal-hover);
   --_tb-pressed: var(--surface-button-tonal-pressed);
@@ -53,8 +30,6 @@
   --_ink-hover: var(--text-action-hover);
   --_ink-pressed: var(--text-action-pressed);
   --_outline: var(--outline-action-default);
-  /* The ink on --_fill. It changes with the intent, because the white of the action blue does not fit every
-     fill. */
   --_on-fill: var(--text-neutral-on-action);
 
   display: inline-flex;
@@ -71,16 +46,12 @@
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   white-space: nowrap;
-  /* `transform` is the end of a press (base.css). It stands here, because a rule in base.css that wins would
-     replace this whole shorthand. */
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
 }
 
-/* width animates only during the success morph (JS sets data-morphing) —
-   keeps resize from layout-animating full-width buttons */
 .c-button[data-morphing] {
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
@@ -90,7 +61,6 @@
 }
 
 .c-button[data-intent="destructive"] {
-  /* White on red: 6.36:1 in light, 7.26:1 in dark. */
   --_on-fill: var(--text-neutral-on-destructive);
   --_fill: var(--surface-destructive-default);
   --_fill-hover: var(--surface-destructive-hover);
@@ -108,15 +78,12 @@
   --_outline: var(--outline-error);
 }
 
-/* sizes (heights match Figma set names) */
 .c-button[data-size="56"] { height: 56px; padding-inline: var(--spacing-24); font-size: var(--font-size-label-md); }
 .c-button[data-size="44"] { height: 44px; padding-inline: var(--spacing-20); font-size: var(--font-size-label-sm); }
 .c-button[data-size="32"] { height: 32px; padding-inline: var(--spacing-12); font-size: var(--font-size-label-sm); }
 
-/* The width is a choice of the place and not a variant. */
 .c-button[data-width="full"] { display: flex; width: 100%; }
 
-/* types */
 .c-button[data-type="fill"] { background: var(--_fill); color: var(--_on-fill); }
 
 .c-button[data-type="tonal"] { background: var(--_tb); color: var(--_tb-ink); }
@@ -129,7 +96,6 @@
 
 .c-button[data-type="text"] { background: transparent; color: var(--_ink); }
 
-/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-button[data-type="fill"]:hover { background: var(--_fill-hover); }
   .c-button[data-type="tonal"]:hover { background: var(--_tb-hover); }
@@ -137,22 +103,19 @@
   .c-button[data-type="text"]:hover { color: var(--_ink-hover); background: var(--surface-interactive-hover); }
 }
 
-/* :active AFTER the hover block so pressed wins while both match (source order at equal specificity) */
 .c-button[data-type="fill"]:active { background: var(--_fill-pressed); }
 .c-button[data-type="tonal"]:active { background: var(--_tb-pressed); }
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
-/* A loading button is disabled too, so that a key cannot send twice, but it keeps its colours. */
 .c-button:disabled { cursor: not-allowed; }
 .c-button:disabled:not([data-loading])[data-type="fill"],
 .c-button:disabled:not([data-loading])[data-type="tonal"] { background: var(--surface-action-disabled); color: var(--text-neutral-on-disabled); }
 .c-button:disabled:not([data-loading])[data-type="outline"] { color: var(--text-action-disabled); border-color: var(--outline-action-disabled); background: transparent; }
 .c-button:disabled:not([data-loading])[data-type="text"] { color: var(--text-action-disabled); background: transparent; }
 
-/* loading */
 .c-button[data-loading] { pointer-events: none; }
-.c-button[data-loading] .c-button__icon { display: none; }   /* the spinner replaces the content icon (e.g. Accept's check while "Accepting…") */
+.c-button[data-loading] .c-button__icon { display: none; }
 .c-button__spinner {
   width: 1em;
   height: 1em;
@@ -163,25 +126,20 @@
 }
 @keyframes c-button-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .c-button__spinner { animation-duration: 1600ms; } /* keep visible motion, slower */
+  .c-button__spinner { animation-duration: 1600ms; }
 }
 
-/* The change to "done" covers every type while it is shown. */
 .c-button[data-success] {
   background: var(--surface-success) !important;
-  /* The ink for the green: 5.98:1 in light, 9.45:1 in dark; the white of the action fill is not readable on the
-     pale green of the dark theme. */
   color: var(--text-neutral-on-success) !important;
   border-color: transparent !important;
   pointer-events: none;
 }
 .c-button[data-success]:disabled { cursor: default; }
 
-/* icon slot */
 .c-button__icon { width: var(--size-icon-20); height: var(--size-icon-20); flex: none; }
 .c-button[data-size="32"] .c-button__icon { width: var(--size-icon-16); height: var(--size-icon-16); }
 
-/* icon-only: square, no inline padding (a11y: requires aria-label) */
 .c-button[data-icon-only] { padding-inline: 0; }
 .c-button[data-icon-only][data-size="56"] { width: 56px; }
 .c-button[data-icon-only][data-size="44"] { width: 44px; }
@@ -190,28 +148,18 @@
 .c-button[data-icon-only][data-size="32"] .c-button__icon { width: var(--size-icon-20); height: var(--size-icon-20); }
 
 </style>
-<style data-src="../styles/components/avatar.css">
-/* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
-   11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
-   that is accepted here because the name stands beside the avatar, and a soft shadow helps the small sizes.
-   `.c-idhue` gives the same colours to other elements, so that one person has one colour everywhere. */
-
-/* sanctioned-block: the colours of a person are data and not a role of the theme: the index comes from the
-   address (identityIndex), and these twelve pairs are the palette. */
-/* The first colour is the top, the second the bottom. Do not change the order: the index of each contact would
-   then give another colour. */
-.c-avatar[data-hue="0"], .c-idhue[data-hue="0"]  { --av-c1: #FC797D; --av-c2: #D95029; } /* red */
-.c-avatar[data-hue="1"], .c-idhue[data-hue="1"]  { --av-c1: #F78445; --av-c2: #CB6300; } /* orange */
-.c-avatar[data-hue="2"], .c-idhue[data-hue="2"]  { --av-c1: #E6B816; --av-c2: #DC8400; } /* sunflower */
-.c-avatar[data-hue="3"], .c-idhue[data-hue="3"]  { --av-c1: #97B72F; --av-c2: #439A15; } /* lime */
-.c-avatar[data-hue="4"], .c-idhue[data-hue="4"]  { --av-c1: #67C05E; --av-c2: #00A157; } /* green */
-.c-avatar[data-hue="5"], .c-idhue[data-hue="5"]  { --av-c1: #00C79C; --av-c2: #00A297; } /* teal */
-.c-avatar[data-hue="6"], .c-idhue[data-hue="6"]  { --av-c1: #00C2DA; --av-c2: #0096D0; } /* cyan */
-.c-avatar[data-hue="7"], .c-idhue[data-hue="7"]  { --av-c1: #2CB1FF; --av-c2: #3480EC; } /* blue */
-.c-avatar[data-hue="8"], .c-idhue[data-hue="8"]  { --av-c1: #909CFF; --av-c2: #8A68E3; } /* violet */
-.c-avatar[data-hue="9"], .c-idhue[data-hue="9"]  { --av-c1: #BB8DFA; --av-c2: #AE59C8; } /* purple */
-.c-avatar[data-hue="10"], .c-idhue[data-hue="10"] { --av-c1: #E57DCC; --av-c2: #CF4A8C; } /* pink */
-.c-avatar[data-hue="11"], .c-idhue[data-hue="11"] { --av-c1: #F778A0; --av-c2: #DA4959; } /* rose */
+<style data-src="../styles/components/avatar.css">.c-avatar[data-hue="0"], .c-idhue[data-hue="0"]  { --av-c1: #FC797D; --av-c2: #D95029; }
+.c-avatar[data-hue="1"], .c-idhue[data-hue="1"]  { --av-c1: #F78445; --av-c2: #CB6300; }
+.c-avatar[data-hue="2"], .c-idhue[data-hue="2"]  { --av-c1: #E6B816; --av-c2: #DC8400; }
+.c-avatar[data-hue="3"], .c-idhue[data-hue="3"]  { --av-c1: #97B72F; --av-c2: #439A15; }
+.c-avatar[data-hue="4"], .c-idhue[data-hue="4"]  { --av-c1: #67C05E; --av-c2: #00A157; }
+.c-avatar[data-hue="5"], .c-idhue[data-hue="5"]  { --av-c1: #00C79C; --av-c2: #00A297; }
+.c-avatar[data-hue="6"], .c-idhue[data-hue="6"]  { --av-c1: #00C2DA; --av-c2: #0096D0; }
+.c-avatar[data-hue="7"], .c-idhue[data-hue="7"]  { --av-c1: #2CB1FF; --av-c2: #3480EC; }
+.c-avatar[data-hue="8"], .c-idhue[data-hue="8"]  { --av-c1: #909CFF; --av-c2: #8A68E3; }
+.c-avatar[data-hue="9"], .c-idhue[data-hue="9"]  { --av-c1: #BB8DFA; --av-c2: #AE59C8; }
+.c-avatar[data-hue="10"], .c-idhue[data-hue="10"] { --av-c1: #E57DCC; --av-c2: #CF4A8C; }
+.c-avatar[data-hue="11"], .c-idhue[data-hue="11"] { --av-c1: #F778A0; --av-c2: #DA4959; }
 
 .c-avatar {
   position: relative;
@@ -220,20 +168,12 @@
   justify-content: center;
   flex: none;
   border-radius: var(--radius-full);
-  /* A gradient has no border. The hairline is only on the photo (below), so that a light photo stands off a
-     light surface. The outer size is the same for both. */
-  /* White in both themes: the gradient does not change with the theme, so the ink must not either. A literal on
-     purpose. */
-  color: #fff; /* sanctioned: white initials on a gradient that is the same in both themes */
+  color: #fff;
   overflow: visible;
 }
 
-/* Known sizes from size tokens (unknown sizes: inline fallback in avatar.js).
-   Initials scale ≈ 0.38 × avatar size. */
 .c-avatar[data-size="24"] { width: var(--size-avatar-24); height: var(--size-avatar-24); }
 .c-avatar[data-size="24"] .c-avatar__initials { font-size: 9px; }
-/* The initials at the sizes of the avatar beside a group message: 0.375 of the disc, as at every size. 28 and
-   36 have no size token; createAvatar sizes them inline. */
 .c-avatar[data-size="28"] .c-avatar__initials { font-size: 11px; }
 .c-avatar[data-size="32"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 .c-avatar[data-size="32"] .c-avatar__initials { font-size: 12px; }
@@ -242,25 +182,16 @@
 .c-avatar[data-size="40"] .c-avatar__initials { font-size: 15px; }
 .c-avatar[data-size="48"] { width: var(--size-avatar-48); height: var(--size-avatar-48); }
 .c-avatar[data-size="48"] .c-avatar__initials { font-size: 18px; }
-/* 64 has no size token (createAvatar sizes it inline); its initials and its dot are set here. */
 .c-avatar[data-size="64"] .c-avatar__initials { font-size: 24px; }
 .c-avatar[data-size="64"] .c-avatar__dot { width: 16px; height: 16px; }
-/* The large avatars at the head of a page (80) and in the launch (96): the initials at 0.375 of the disc. */
 .c-avatar[data-size="80"] .c-avatar__initials { font-size: 30px; }
 .c-avatar[data-size="80"] .c-avatar__dot { width: 18px; height: 18px; }
 .c-avatar[data-size="96"] .c-avatar__initials { font-size: 36px; }
 .c-avatar[data-size="96"] .c-avatar__dot { width: 20px; height: 20px; }
 
 .c-avatar[data-placeholder] {
-  /* A plain gradient from top to bottom. The fallback is the blue pair, so that an avatar without data-hue is
-     never transparent. */
-  /* sanctioned-block: the two hex fallbacks are hue 7's anchors for a row that carries no
-     data-hue — the palette's own value, never a theme role. */
   background-image: linear-gradient(180deg, var(--av-c1, #2CB1FF), var(--av-c2, #3480EC));
 }
-/* The shadow that helps the white initials: at the three small sizes, and at every size on the lightest pair
-   (2, sunflower). */
-/* sanctioned-block: a black-alpha text shadow is a legibility aid over DATA colours, mode-agnostic. */
 .c-avatar[data-size="24"] .c-avatar__initials,
 .c-avatar[data-size="28"] .c-avatar__initials,
 .c-avatar[data-size="32"] .c-avatar__initials { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
@@ -270,7 +201,7 @@
   width: 100%;
   height: 100%;
   border-radius: var(--radius-full);
-  border: var(--outline-width-1) solid var(--outline-neutral-02); /* the hairline is for photos only */
+  border: var(--outline-width-1) solid var(--outline-neutral-02);
   object-fit: cover;
 }
 
@@ -279,45 +210,34 @@
   font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
-  -webkit-user-select: none; /* WebKit honors only the prefixed form */
+  -webkit-user-select: none;
 }
 
 .c-avatar__dot {
   position: absolute;
-  inset-inline-end: 0; /* logical, so it is right in both text directions */
+  inset-inline-end: 0;
   inset-block-end: 0;
-  width: 12px;  /* sanctioned: dot scale is avatar-relative, not a size token */
+  width: 12px;
   height: 12px;
   border-radius: var(--radius-full);
   background: var(--surface-presence-online);
-  /* The ring has the colour of the screen, so on a hovered or selected row it shows as a pale halo. Known and
-     accepted. */
   border: var(--outline-width-2) solid var(--surface-screen);
 }
 
-/* sanctioned-block: a group whose name starts or ends with an emoji wears it on the disc in place of the group
-   glyph (renderPlaceholder in avatar.js). It is about 0.52 of the disc, read from --c-avatar-px. The list of
-   sizes equals AV_EMOJI_SIZES in avatar.js; a literal here is the size that createAvatar writes inline, and any
-   other size is written on the span. The colour emoji fonts come first, so that no text font draws a plain
-   glyph. */
 .c-avatar[data-size="24"] { --c-avatar-px: var(--size-avatar-24); }
-.c-avatar[data-size="28"] { --c-avatar-px: 28px; }   /* sanctioned: no token — the disc's own px (see above) */
+.c-avatar[data-size="28"] { --c-avatar-px: 28px; }
 .c-avatar[data-size="32"] { --c-avatar-px: var(--size-avatar-32); }
-.c-avatar[data-size="36"] { --c-avatar-px: 36px; }   /* sanctioned: no token — the disc's own px */
+.c-avatar[data-size="36"] { --c-avatar-px: 36px; }
 .c-avatar[data-size="40"] { --c-avatar-px: var(--size-avatar-40); }
-.c-avatar[data-size="44"] { --c-avatar-px: 44px; }   /* sanctioned: no token — the disc's own px */
+.c-avatar[data-size="44"] { --c-avatar-px: 44px; }
 .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-48); }
 .c-avatar[data-size="56"] { --c-avatar-px: var(--size-avatar-56); }
-.c-avatar[data-size="64"] { --c-avatar-px: 64px; }   /* sanctioned: no token — the disc's own px */
-.c-avatar[data-size="80"] { --c-avatar-px: 80px; }   /* sanctioned: no token — the disc's own px */
+.c-avatar[data-size="64"] { --c-avatar-px: 64px; }
+.c-avatar[data-size="80"] { --c-avatar-px: 80px; }
 .c-avatar[data-size="96"] { --c-avatar-px: var(--size-avatar-96); }
-/* the desktop list densities shrink the 48 row disc in chatlist-item.css (40 / 32) — the emoji follows */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-32); }
 
-/* The emoji never leaves its disc. The name comes from another person, and an emoji that the font does not know
-   is drawn as several glyphs side by side, while the disc itself does not clip (its dot stands out). So the
-   span clips. The line height of 1.25 leaves room for the full height of a colour emoji. */
 .c-avatar__emoji {
   display: block;
   max-width: 100%;
@@ -331,15 +251,12 @@
   line-height: 1.25;
   letter-spacing: 0;
   user-select: none;
-  -webkit-user-select: none; /* WebKit honors only the prefixed form */
+  -webkit-user-select: none;
 }
-/* Windows (#flag font, tokens.css :root[data-flag-font]): Segoe UI Emoji draws a flag as two letters —
-   the bundled flag face (unicode-range = the regional indicators only) goes first there. */
 :root[data-flag-font] .c-avatar__emoji {
   font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-ui);
 }
 
-/* a face with the small circle on its corner (markFace): the ring is cut out of the ground that the host names */
 .c-marked { position: relative; flex: none; display: block; }
 .c-marked__dot {
   position: absolute;
@@ -356,39 +273,29 @@
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
 </style>
-<style data-src="../styles/components/overlay.css">
-/* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
-   host, not the viewport. */
-
-[data-overlay-open] { overflow: hidden; } /* host scroll lock while an overlay is up */
+<style data-src="../styles/components/overlay.css">[data-overlay-open] { overflow: hidden; }
 
 .c-scrim {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   z-index: var(--z-40);
-  /* The backdrop has its own token: --surface-scrim carries white ink on media and calls. */
   background: var(--surface-scrim-overlay);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-scrim[data-open] { opacity: 1; }
-/* On phones the scrim is a step darker, so that a raised message or row reads better above it. */
 :root:not([data-desktop]) .c-scrim { background: var(--surface-scrim-deep); }
 
-/* The bottom sheet, z-44: above the scrim (z-40) and above a raised message (z-42), so that the menu always
-   covers the message it acts on. Below dialogs (z-50), the call bar (z-60) and toasts (z-70). */
 .c-sheet {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-44);
   max-width: var(--layout-content-max);
   margin-inline: auto;
-  background: var(--surface-sheet);   /* the ground of sheets, in dark one step below the menu surface */
+  background: var(--surface-sheet);
   border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--elevation-3);
   padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  /* 24px above the safe area, the same as in the desktop dialog; the rule for the open keyboard below repeats
-     it. */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
   transform: translateY(100%);
   transition: transform var(--duration-200) var(--easing-accelerate);
@@ -399,19 +306,13 @@
   transition-timing-function: var(--easing-decelerate);
 }
 
-/* The sheet rises for the keyboard. On iOS the host does not shrink, so a sheet at the bottom would stand
-   behind it. It stands on --kb-inset, gives back the inset of the home bar that the keyboard covers, and is
-   limited in height and scrolls, so that all of it can be reached. With --kb-inset at 0 nothing changes. Phones
-   only: a desktop dialog is centred. */
 :root:not([data-desktop]) .c-sheet {
   bottom: var(--kb-inset, 0px);
-  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* 24, as in the resting sheet */
-  /* The limit leaves the status bar free, too. */
+  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* A long picker opens just below the top bar on a phone, and its list scrolls. */
 :root:not([data-desktop]) .c-sheet[data-tall] {
   top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
   display: flex;
@@ -424,21 +325,16 @@
   display: flex;
   flex-direction: column;
 }
-/* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
-   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
-   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
-   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
-html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would run its action again */
+html:root .c-modal:not([data-open]) * {
   pointer-events: none;
 }
 
 .c-sheet__handle {
   display: block;
-  width: 32px;  /* grab-handle: fixed affordance size, no token (spec ①) */
+  width: 32px;
   height: 4px;
   margin: 0 auto var(--spacing-8);
   border-radius: var(--radius-full);
@@ -448,19 +344,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-sheet__title { margin-bottom: var(--spacing-12); color: var(--text-neutral-01); }
 .c-sheet__content { color: var(--text-neutral-01); }
 
-/* —— modal (z-50) —— */
-/* A card inside a sheet or dialog takes the card tone of a sheet, which lifts off it; in dark the tones of the
-   screen would look sunk. Set here, so that no component needs a theme selector. */
 .c-sheet,
 .c-modal {
   --surface-neutral-02: var(--surface-sheet-card);
   --surface-card: var(--surface-sheet-card);
-  /* The hover and press colours of a card must follow, or a row in a card would hover to the card's own colour. */
   --surface-card-hover: var(--surface-sheet-card-hover);
   --surface-card-pressed: var(--surface-sheet-card-pressed);
-  /* The other tones that equal the dark sheet and would vanish on it: lines, fields, hover and press, the
-     settings card. In light the values are the same as outside. A token whose dark value equals the sheet must
-     be mapped here. */
   --outline-neutral-01: var(--outline-sheet-01);
   --surface-input: var(--surface-input-sheet);
   --surface-interactive-hover: var(--surface-interactive-hover-sheet);
@@ -473,12 +362,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   top: 50%;
   z-index: var(--z-50);
   width: calc(100% - 2 * var(--spacing-24));
-  max-width: 360px; /* dialog max — token candidate at next Figma sync */
-  background: var(--surface-sheet);   /* a dialog has the ground of a sheet */
+  max-width: 360px;
+  background: var(--surface-sheet);
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
-  /* taller than the screen (large text, a small or a turned phone): the text scrolls, the buttons stay (__actions) */
   max-height: calc(100% - 2 * (var(--spacing-16) + max(var(--safe-top, 0px), var(--safe-bottom, 0px))));
   overflow-y: auto;
   transform: translate(-50%, -50%) scale(0.95);
@@ -500,43 +388,32 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-02);
-  /* a long token (a URL, an address, a file name) breaks inside the dialog. `anywhere`, not `break-word`, which still refuses to
-     split a single long token in several engines; ordinary words are untouched (E1d). */
   overflow-wrap: anywhere;
 }
 
 .c-modal__actions {
   display: flex;
-  /* WRAP: a long localized confirm label gets a full row of its own; short pairs stand side by side */
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
-  /* The content slot has no margin at its end (only __body has), so without this its last line would touch the
-     buttons. It collapses with the margin of __body. */
   margin-block-start: var(--spacing-24);
-  /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
   position: sticky;
   bottom: calc(-1 * var(--spacing-24));
   margin-block-end: calc(-1 * var(--spacing-24));
   padding-block-end: var(--spacing-24);
   background: inherit;
-  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
+  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);
 }
-.c-modal__actions .c-button { flex: 1 1 0; } /* two equal buttons. No min-width: 0 here: with a flex-basis of 0 the row would never wrap, and a long label would run out of its button; with `auto` it gets a row of its own */
+.c-modal__actions .c-button { flex: 1 1 0; }
 
-/* Desktop: a sheet is shown as a centred dialog. Two kinds stay at their place: the right-click menus
-   ([data-dt-anchor="menu"], placed by desktop-anchors.js) and the attach popover above the composer
-   ([data-dt-anchor="up"]). Only the look changes; the stack, the ways to close and the focus rules are the
-   same. */
 :root[data-desktop] .c-sheet {
   left: 50%; right: auto; top: 50%; bottom: auto;
   width: min(480px, 92%);
   max-height: 76%;
   overflow-y: auto;
   border-radius: var(--radius-24);
-  /* no handle here, so the title needs the space */
   padding: var(--spacing-24);
-  padding-bottom: var(--spacing-24);   /* drop the mobile safe-area pad */
+  padding-bottom: var(--spacing-24);
   transform: translate(-50%, calc(-50% + var(--spacing-16)));
   opacity: 0;
   transition: transform var(--duration-200) var(--easing-accelerate),
@@ -547,64 +424,41 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   opacity: 1;
   transition-timing-function: var(--easing-decelerate);
 }
-/* In a short window a centred sheet may grow to 24px from the edges, up to 608px (sanctioned: 76 % of a window
-   of 800px, so taller windows are not affected). */
 :root[data-desktop] .c-sheet:not([data-dt-anchor]) {
   max-height: max(76%, min(calc(100% - 2 * var(--spacing-24)), 608px));
 }
 :root[data-desktop] .c-sheet .c-sheet__handle { display: none; }
-/* anchored variants: dropdowns FADE IN PLACE — no transform at any point, so
-   nothing can visually "arrive from" anywhere (06d). Inline left/top/bottom/
-   width are set by desktop-anchors.js (or a shell) at open. */
 :root[data-desktop] .c-sheet[data-dt-anchor] {
   right: auto; bottom: auto; margin: 0;
   min-width: 320px;
   border-radius: 0 0 var(--radius-16) var(--radius-16);
-  padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);  /* dropdowns stay tighter than dialogs */
+  padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);
   transform: none;
   transition: opacity var(--duration-200) var(--easing-decelerate);
-  /* The border is the edge of a dropdown: it has no backdrop, and in light its colour equals the screen, in
-     dark it is only 1.11:1 off. */
   border: 1px solid var(--outline-neutral-03);
 }
 :root[data-desktop] .c-sheet[data-dt-anchor][data-open] { transform: none; }
-/* right-click context menu: rounded on all corners, source row highlighted */
 :root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }
-/* The row that a right-click menu belongs to takes the press wash, which reads as "held"; the selected tint
-   would read as "chosen". :not([aria-current]) is needed: without it this rule would beat the paint of the open
-   chat's row, and the chat would look deselected under its own menu. */
 :root[data-desktop] [data-dt-ctx-source]:not([aria-current]) { background: var(--surface-press-row-hover); border-radius: var(--radius-12); }
-/* attach/share grid: popover RISING above the composer ⊕ (bottom-anchored) */
 :root[data-desktop] .c-sheet[data-dt-anchor="up"] {
   right: auto; top: auto; margin: 0;
   border-radius: var(--radius-16);
   transform: none;
 }
 :root[data-desktop] .c-sheet[data-dt-anchor="up"][data-open] { transform: none; }
-/* A menu at a row or at the composer has no dim: the menu and the marked row say enough. desktop-anchors.js
-   marks the scrim with data-dt-clear; the element stays, because a click on it closes the menu. Dialogs keep
-   their dim. */
-/* Phones use it too, for the menu of an app row. */
 .c-scrim[data-dt-clear],
-:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector beats the darker scrim of phones */
+:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }
 
-/* Phones: the menus of a message and of a chat row are dropdowns at the pressed row (anchorSheetToRow in
-   desktop-anchors.js sets the mark and the place), above the row when there is room, so that the menu does not
-   cover its message. The layer, the scrim, the focus and the ways to close are those of a sheet. */
 :root:not([data-desktop]) .c-sheet[data-m-anchor] {
   left: auto; right: auto; bottom: auto;
   margin: 0;
   max-width: none;
   border-radius: var(--radius-16);
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
-  /* The menu stays inside the safe area and never gets taller than the screen: it scrolls. The page behind is
-     locked, so a part outside could not be reached. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 2 * var(--spacing-8));
   overflow-y: auto;
-  /* grows out of the pressed row (the origin is set in desktop-anchors.js); only properties of the compositor */
   transform: scale(0.92);
   opacity: 0;
-  /* the curve of closing: the opening, mirrored */
   transition: opacity var(--duration-200) var(--easing-standard-mirror),
               transform var(--duration-200) var(--easing-standard-mirror);
 }
@@ -613,30 +467,20 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   transition-timing-function: var(--easing-standard);
 }
 :root:not([data-desktop]) .c-sheet[data-m-anchor] .c-sheet__handle { display: none; }
-/* its scrim moves with it */
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim] { transition-timing-function: var(--easing-standard-mirror); }
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim][data-open] { transition-timing-function: var(--easing-standard); }
 
-/* An overlay takes the focus itself when it opens by touch or mouse, so that its first row shows no ring. The
-   container shows none either: it is not a stop of the Tab key. (0,2,0) beats the ring of base.css. */
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- for the ring -->
-<style data-src="../styles/components/call-screen.css">
-/* The ground of every call page with the chip for encryption, and c-callscreen, the large view of a call. Dark
-   in both themes (--call-* in tokens.css). On a phone the whole screen, on desktop a card in the centre over a
-   dimmed page. */
-
-/* ——— the caller's colour behind the ring and the call screen ——— */
-.c-callbg {
+</style>
+<style data-src="../styles/components/call-screen.css">.c-callbg {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--call-ground);
   pointer-events: none;
 }
-/* the colour of the person (.c-idhue in avatar.css) */
 .c-callbg::before {
   content: '';
   position: absolute;
@@ -646,7 +490,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     radial-gradient(circle at 20% 92%, color-mix(in srgb, var(--av-c2) 30%, transparent), transparent 55%);
   filter: blur(40px);
 }
-/* With a photo: the photo itself, strongly blurred and dimmed. */
 .c-callbg__img {
   position: absolute;
   inset: -10%;
@@ -654,9 +497,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   height: 120%;
   object-fit: cover;
   filter: blur(48px) saturate(1.1) brightness(0.6);
-  opacity: 0.35;    /* a bright photo must not take the contrast from the white ink */
+  opacity: 0.35;
 }
-/* a scrim at the foot keeps the controls on a steady ground whatever the colour */
 .c-callbg::after {
   content: '';
   position: absolute;
@@ -676,7 +518,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   line-height: var(--line-height-body-sm);
 }
 
-/* ——— c-callscreen ——— */
 .c-callscreen {
   position: absolute;
   inset: 0;
@@ -693,10 +534,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   flex-direction: column;
   padding: calc(var(--safe-top, 0px) + var(--spacing-12)) calc(var(--safe-right, 0px) + var(--spacing-20)) calc(var(--safe-bottom, 0px) + var(--spacing-32)) calc(var(--safe-left, 0px) + var(--spacing-20));
 }
-.c-callscreen__card > :not(.c-callbg) { position: relative; }   /* content above the backdrop */
-/* The change from the small call card to this page fades in with a slight growth; the way back is the entrance
-   of the small card (callbar.css). data-open is set two frames after the mount (call-screen.js). The size of
-   the native stage belongs to C# and changes at once. Under reduced motion the page is there at once. */
+.c-callscreen__card > :not(.c-callbg) { position: relative; }
 .c-callscreen__card {
   opacity: 0;
   transform: scale(0.96);
@@ -736,7 +574,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   letter-spacing: var(--tracking-heading-md);
   font-weight: var(--font-weight-medium);
 }
-/* the name of the other person comes with no limit (Core): two lines, here and on the incoming call */
 .c-callscreen__name, .c-callin__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -745,7 +582,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   overflow-wrap: anywhere;
 }
 @media (min-height: 600px) { .c-callin__name { -webkit-line-clamp: 3; } }
-@media (max-height: 480px) and (min-width: 560px) { :root:not([data-desktop]) .c-callscreen__name { -webkit-line-clamp: 1; } }   /* a phone held sideways: the End button keeps its place */
+@media (max-height: 480px) and (min-width: 560px) { :root:not([data-desktop]) .c-callscreen__name { -webkit-line-clamp: 1; } }
 .c-callscreen__state {
   margin: 0;
   font-size: var(--font-size-body-md);
@@ -792,7 +629,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-callscreen__end:active { transform: scale(0.96); }
 
-/* desktop: the same content as a centered card over a dim (the stage is full-window) */
 :root[data-desktop] .c-callscreen {
   align-items: center;
   justify-content: center;
@@ -812,9 +648,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 :root[data-desktop] .c-callscreen__controls .c-callctl { width: 52px; height: 52px; }
 :root[data-desktop] .c-callscreen__end { width: 120px; height: 52px; }
 
-/* On desktop the ground clips itself. The card has overflow: hidden and round corners, but WebKit on the Mac
-   does not clip a layer with a blur by them, and its square corners would show. A clip-path does it, on the
-   ground and not on the card, where it would cut the shadow of the card. */
 :root[data-desktop] .c-callin__card > .c-callbg,
 :root[data-desktop] .c-callscreen__card > .c-callbg {
   border-radius: inherit;
@@ -822,12 +655,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 
 </style>
-<style data-src="../styles/components/call-overlay.css">
-/* c-callin: the page of an incoming call: the colour of the caller as the ground (call-screen.css), the chip
-   for encryption, a large avatar with a pulse, Silence and Message, then Decline and Accept. Dark in both
-   themes (--call-* in tokens.css). It lies above every modal. On a phone the whole screen, on desktop a card. */
-
-.c-callin {
+<style data-src="../styles/components/call-overlay.css">.c-callin {
   position: absolute;
   inset: 0;
   z-index: var(--z-60);
@@ -835,7 +663,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   flex-direction: column;
   color: var(--call-ink);
   background: var(--call-ground);
-  overflow: hidden auto;   /* the last way to the buttons, when a text or a screen is taller or shorter than any rule below */
+  overflow: hidden auto;
 }
 .c-callin__card {
   position: relative;
@@ -843,11 +671,9 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* iOS/Android edge-to-edge: the full-window ring bleeds under the status bar + home
-     indicator — keep identity/actions clear of both. */
   padding: calc(var(--safe-top, 0px) + var(--spacing-16)) calc(var(--safe-right, 0px) + var(--spacing-24)) calc(var(--safe-bottom, 0px) + var(--spacing-40)) calc(var(--safe-left, 0px) + var(--spacing-24));
 }
-.c-callin__card > :not(.c-callbg) { position: relative; }   /* content above the backdrop */
+.c-callin__card > :not(.c-callbg) { position: relative; }
 
 .c-callin__top { display: flex; justify-content: center; }
 
@@ -860,7 +686,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   gap: var(--spacing-8);
   text-align: center;
 }
-/* ringing pulse — two soft rings; decorative, reduced-motion safe */
 .c-callin__avatar {
   position: relative;
   display: flex;
@@ -901,7 +726,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--call-ink-2);
 }
 
-/* the quiet row: Silence · Message */
 .c-callin__quick {
   display: flex;
   justify-content: center;
@@ -976,7 +800,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--call-ink);
 }
 
-/* ═════ A PHONE HELD SIDEWAYS: who calls at the start, the quiet row over Decline / Accept at the end. The rings stay clear of the chip. */
 @media (max-height: 480px) and (min-width: 560px) {
   :root:not([data-desktop]) .c-callin__card {
     display: grid;
@@ -992,8 +815,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   :root:not([data-desktop]) .c-callin__name { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); }
 }
 
-/* ═════ Desktop: a card in the centre over a dimmed page, because the phone layout would be stretched in a wide
-   window. */
 :root[data-desktop] .c-callin {
   align-items: center;
   justify-content: center;
@@ -1012,14 +833,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 :root[data-desktop] .c-callin__name { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); }
 :root[data-desktop] .c-callin__actions { margin-bottom: var(--spacing-24); }
 :root[data-desktop] .c-callin__circle { width: 60px; height: 60px; }
-/* desktop order: the actions first, the quiet row under them (render E) */
 :root[data-desktop] .c-callin__quick { order: 3; margin-bottom: 0; }
 
-/* ——— decline with a message (a c-sheet above the ring) ———
-   The ring is z-60, above the overlay scrim; the sheet rides above the ring and the
-   ring dims itself while it is open (call-overlay.js sets [data-sheet]). */
-/* One class, and this sheet comes after overlay.css, so it wins by order; `.c-sheet` keeps one z-index
-   everywhere. */
 .c-declinemsg-sheet { z-index: calc(var(--z-60) + 2); }
 .c-callin[data-sheet] .c-callin__card::after {
   content: '';
@@ -1094,12 +909,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 
 </style>
-<style data-src="../styles/components/callbar.css">
-/* c-callbar: the small card of a running call, dark in both themes. In the app the native stage is the card
-   (applyStageLayout in CallPage), and call.html lets this element fill it. In a demo it floats below the top
-   bar. It lies above every modal, because a running call must never be hidden. */
-
-.c-callbar {
+<style data-src="../styles/components/callbar.css">.c-callbar {
   position: absolute;
   top: calc(var(--layout-bar-top) + var(--spacing-8));
   left: var(--spacing-12);
@@ -1130,7 +940,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   width: min(380px, calc(100% - 2 * var(--spacing-16)));
 }
 
-/* The person and the state. A button only where a tap opens the call page (onReturn). */
 .c-callbar__main {
   flex: 1;
   min-width: 0;
@@ -1181,10 +990,9 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   gap: var(--spacing-8);
 }
 
-/* the round call controls (shared with c-callscreen) */
 .c-callctl {
   flex: none;
-  width: 44px;    /* a touch target of 44px */
+  width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
@@ -1231,20 +1039,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-callbar__hangup:active { transform: scale(0.95); }
 
 </style>
-<style>
-  /* The one page for calls; only CallPage loads it, and C# shows it over all panes. Name and photo come from C#. ⚠ This
-     page only sends wishes, and C# has the call. */
-  html, body { margin: 0; height: 100%; background: var(--call-ground); }
-  :root[data-desktop], :root[data-desktop] body { background: transparent; }   /* see-through, as above */
+<style>  html, body { margin: 0; height: 100%; background: var(--call-ground); }
+  :root[data-desktop], :root[data-desktop] body { background: transparent; }
   body { overflow: hidden; }
-  /* Three forms in one page (CallPage.setMode): ring = an incoming call in the whole window; full = the call in the
-     whole window; bar = the small card below the top bar of the app, --call-card-h high. There C# cuts the corners and
-     draws the shadow on a phone, so the card fills the page, without an inset at the top. */
   :root { --call-card-h: 64px; }
-  /* the card only in its own form: while it fades out it must not lie over the next one or take its taps */
   body:not([data-mode="bar"]) .c-callbar { display: none; }
-  /* The card stands at the top with a height of its own and not with that of the page: C# has the small size at once,
-     the page gets it a moment later, and the card is right in both. --call-card-h is CallPage.cardHeightDip. */
   body[data-mode="bar"] .c-callbar,
   :root[data-desktop] body[data-mode="bar"] .c-callbar {
     top: 0; left: 0; right: 0; bottom: auto;
@@ -1254,31 +1053,22 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     box-shadow: none;
     transform: none;
   }
-  /* The shadow of the card stands inside the page. On the Mac C# leaves --call-card-pad free on every side for it
-     (CallPage.cardShadowPadDip). ⚠ Keep the two equal. On Windows both are 0, see below. */
-  :root[data-desktop] { --call-card-pad: 8px; }   /* small, because nothing can be clicked in it */
+  :root[data-desktop] { --call-card-pad: 8px; }
   :root[data-desktop] body[data-mode="bar"] .c-callbar {
     top: var(--call-card-pad); left: var(--call-card-pad); right: var(--call-card-pad); bottom: auto;
-    height: var(--call-card-h);   /* from the top, as above */
+    height: var(--call-card-h);
     border-radius: var(--radius-16, 16px);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);    /* sanctioned: the shadow of the card, small enough for the space around it */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
   }
-  /* In the dark theme the card has a thin line and a light upper edge, so that it can be told from the page. Drawn
-     inside the card, where no corner cuts it off. */
   :root[data-theme="dark"] body[data-mode="bar"] .c-callbar {
     border-radius: var(--radius-16, 16px);
     box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight);
   }
-  :root[data-theme="dark"] body[data-mode="bar"] .c-callbar__main { margin-block: 1px; }   /* the colour under the pointer stays inside that line */
+  :root[data-theme="dark"] body[data-mode="bar"] .c-callbar__main { margin-block: 1px; }
   :root[data-theme="dark"][data-desktop] body[data-mode="bar"] .c-callbar {
-    box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight), 0 2px 6px rgba(0, 0, 0, 0.28);   /* sanctioned: the shadow of the card on desktop, as above */
+    box-shadow: inset 0 0 0 1px var(--call-card-edge), inset 0 1px 0 var(--call-card-highlight), 0 2px 6px rgba(0, 0, 0, 0.28);
   }
-  /* After a click the next view gets the focus, for the keyboard and for a screen reader, and the browser would draw a
-     ring there. data-noring takes it away until the first key (renderCall). */
   [data-noring]:focus-visible { outline: none; }
-  /* On Windows the WebView cannot be see-through. So it is only as large as the card: C# darkens the app itself and
-     takes the height from ixian:callCardH. Here that means: nothing darkened, the card over the whole width and at the
-     top, no shadow and no space around it. The Mac has the see-through page. */
   :root[data-platform="windows"][data-desktop] { --call-card-pad: 0px; }
   :root[data-platform="windows"][data-desktop] body[data-mode="bar"] .c-callbar { box-shadow: none; }
   :root[data-platform="windows"][data-theme="dark"][data-desktop] body[data-mode="bar"] .c-callbar {
@@ -1289,19 +1079,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     background: transparent;
     justify-content: flex-start;
     align-items: stretch;
-    overflow-y: auto;   /* in a low window the card is cut, so it scrolls: the buttons must be reachable */
+    overflow-y: auto;
   }
-  /* no second darkening over that of C#, which would show in the corners */
   :root[data-platform="windows"][data-desktop] .c-scrim { background: transparent; }
-  /* On Windows the corners cannot show what is behind them, so they are small. */
   :root[data-platform="windows"][data-desktop] .c-callin__card,
   :root[data-platform="windows"][data-desktop] .c-callscreen__card,
   :root[data-platform="windows"][data-desktop] body[data-mode="bar"] .c-callbar { border-radius: 4px; }
-  /* a thin scroll bar in the colours of the card */
   :root[data-platform="windows"][data-desktop] .c-callin,
   :root[data-platform="windows"][data-desktop] .c-callscreen { scrollbar-width: thin; scrollbar-color: var(--call-btn-pressed) transparent; }
-  /* A low window on Windows (C#: setCallCompact): a wide and low ring, with the name on the left, the buttons on the
-     right, and the quiet row below. No scrolling and no moving rings. */
   :root[data-call-compact] .c-callin__card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1326,7 +1111,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   :root[data-call-compact] .c-callin__avatar { grid-area: av; margin: 0; }
   :root[data-call-compact] .c-callin__avatar::before,
   :root[data-call-compact] .c-callin__avatar::after { display: none; }
-  :root[data-call-compact] .c-callin__avatar .c-avatar { width: 48px !important; height: 48px !important; }   /* sanctioned: createAvatar writes its size on the element */
+  :root[data-call-compact] .c-callin__avatar .c-avatar { width: 48px !important; height: 48px !important; }
   :root[data-call-compact] .c-callin__avatar .c-avatar__initials { font-size: 18px; }
   :root[data-call-compact] .c-callin__name {
     grid-area: name;
@@ -1344,9 +1129,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   :root[data-call-compact] .c-callin__circle svg { width: 22px; height: 22px; }
   :root[data-call-compact] .c-callin__label { display: none; }
   :root[data-call-compact] .c-callin__quick { grid-area: quick; order: 0; margin: 0; }
-  /* While the sheet to decline with a message is open, the card fills the page, so that no ground shows below it. */
   :root[data-platform="windows"][data-desktop] .c-callin[data-sheet] .c-callin__card { min-height: 100%; }
-  /* the page has room for that sheet, so it must not scroll */
   :root[data-platform="windows"][data-desktop] .c-declinemsg-sheet { max-height: calc(100% - 48px); }
   :root[data-platform="windows"][data-desktop] .c-callin__card,
   :root[data-platform="windows"][data-desktop] .c-callscreen__card {
@@ -1360,19 +1143,10 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
-     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
 <script src="spixi.bundle.js"></script>
-<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
-<script>
-  /* C# pushes setCallCaps (what this platform can do), setCallAudio (how the buttons stand) and setCallUi(kind, name,
-     photo, text, start in seconds, session, address) with kind = 'ring', 'dialing' or 'incall'; after each change, and
-     all again after ixian:onload.
-     The page answers with ixian:appAccept, appReject and hangUp, and with ixian:callExpand, callMinimise, callMute,
-     callSpeaker, callSilence and callDeclineMsg, which C# takes from CallPage only.
-     ⚠ The page never closes by itself: only C# ends it, otherwise a call could ring or run without being seen. */
-  const {
+<script> window.Spixi.installFlagFontLater();</script>
+<script>  const {
     showIncomingCall, hideIncomingCall, updateIncomingCall,
     showCallBar, hideCallBar,
     showCallScreen, hideCallScreen,
@@ -1385,55 +1159,46 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   const bridge = createNativeBridge();
   installExecuteUiCommand();
 
-  // ⚠ A photo is only a picture inside the push (data:image…). With an address on the internet its server would learn
-  // that this call rings. Everything else gives the coloured circle.
   const resolveAvatar = (v) => safeImageSrc(v) || null;
 
-  /* What this platform can do, and how C# says the buttons stand. Everything is off until C# has said otherwise, so
-     there is never a button that does nothing. */
   const caps = { mute: false, speaker: false, silence: false, declineMsg: false };
   const audio = { muted: false, speaker: false, silenced: false, expanded: false, ringGen: 0 };
-  let last = null;          // the last setCallUi, to draw again after one of the two others
+  let last = null;
 
-  let ringEl = null;        // the ring on the screen, one at most
+  let ringEl = null;
   let ringSession = '';
-  let barSession = '';      // the call that "End" ends
-  const hungUp = new Set(); // the calls that were ended here: once for each
-  /* The calls that the user has answered here, with the number of the ring at that time. C# can say "ring" once more
-     before it follows. ⚠ Such a ring is never drawn again: over the running call its "Decline" would end it. Only a
-     higher number brings it back, which C# gives when it could not accept (no permission for the microphone). */
+  let barSession = '';
+  const hungUp = new Set();
   const actedRings = new Map();
-  let userSwapAt = 0;       // the user has changed the view himself: on iOS a tapped button never has the focus
-  /* after a click the focus moves without a ring */
+  let userSwapAt = 0;
   let lastInput = '';
   document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
   document.addEventListener('keydown', (e) => {
-    /* these keys alone are not the use of a keyboard */
     if (e.isComposing || e.keyCode === 229 || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
     lastInput = 'keyboard';
     for (const n of document.querySelectorAll('[data-noring]')) n.removeAttribute('data-noring');
   }, true);
-  let lastCallMode = '';   // 'full' or 'bar': the view on the screen, for the focus
+  let lastCallMode = '';
 
   function dropRing() {
     if (!ringEl) return;
     const el = ringEl;
     ringEl = null;
     ringSession = '';
-    hideIncomingCall(el);   // also right for a ring that is going already
+    hideIncomingCall(el);
   }
 
   function renderRing(name, avatar, text, sid, addr) {
     if (actedRings.has(sid)) {
-      if (audio.ringGen <= actedRings.get(sid)) {   // answered here: C# will follow, so never draw it again
+      if (audio.ringGen <= actedRings.get(sid)) {
         if (ringEl && ringSession === sid && !ringEl.isConnected) { ringEl = null; ringSession = ''; }
         return;
       }
-      actedRings.delete(sid);                        // C# lets it ring again
+      actedRings.delete(sid);
       if (ringEl && ringSession === sid) dropRing();
     }
     if (ringEl && ringSession === sid && ringEl.isConnected) {
-      updateIncomingCall(ringEl, { silenced: audio.silenced, strings });   // the same ring: only its state changes
+      updateIncomingCall(ringEl, { silenced: audio.silenced, strings });
       return;
     }
     dropRing();
@@ -1441,13 +1206,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     const acted = (fn) => (...a) => { actedRings.set(sid, audio.ringGen); fn(...a); };
     ringEl = showIncomingCall({
       host: document.body,
-      ignore: false,       // only Accept and Decline: there is no way to close the ring here alone
+      ignore: false,
       caller: { name: name || '', address: addr || '', avatar: resolveAvatar(avatar) },
-      sub: text || '',     // the line "Incoming call" from C#
-      // the ring takes the focus with it, so the next view gets it
+      sub: text || '',
       onAccept: acted(() => { userSwapAt = Date.now(); bridge.send('ixian:appAccept:' + addr + ':' + sid); }),
       onDecline: acted(() => bridge.send('ixian:appReject:' + addr + ':' + sid)),
-      // a button only when C# can do it here
       onSilence: caps.silence ? () => bridge.send('ixian:callSilence:' + sid) : undefined,
       onDeclineMessage: caps.declineMsg
         ? acted((text) => bridge.send('ixian:callDeclineMsg:' + sid + ':' + utf8ToB64Url(text)))
@@ -1459,33 +1222,28 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
   function hangUpOnce() {
     const target = barSession;
-    if (!target) return;                     // ended already
+    if (!target) return;
     barSession = '';
     hungUp.add(target);
-    bridge.send('ixian:hangUp:' + target);   // C# closes the page
+    bridge.send('ixian:hangUp:' + target);
   }
 
   function renderCall(name, avatar, addr, startedSecs, sid, text, prevFocus) {
     dropRing();
-    // a repeated push must not bring back a call that was ended here
     barSession = hungUp.has(sid) ? '' : sid;
     const t = Number(startedSecs) || 0;
-    const startedAt = t > 0 ? t * 1000 : null;   // 0 = no answer yet, so no time runs
+    const startedAt = t > 0 ? t * 1000 : null;
     const common = {
       host: document.body,
       name: name || '', address: addr || '', avatar: resolveAvatar(avatar),
       startedAt,
       caps: { mute: caps.mute, speaker: caps.speaker },
       audio: { muted: audio.muted, speaker: audio.speaker },
-      /* The value here changes with the tap, so that a drawing before C#'s answer does not show the old one. Without a
-         call false: the button stays. */
       onMute: (on) => { if (!barSession) return false; audio.muted = !!on; bridge.send('ixian:callMute:' + (on ? '1' : '0') + ':' + barSession); return true; },
       onSpeaker: (on) => { if (!barSession) return false; audio.speaker = !!on; bridge.send('ixian:callSpeaker:' + (on ? '1' : '0') + ':' + barSession); return true; },
       onHangUp: hangUpOnce,
       strings,
     };
-    /* The next view gets the focus when this page has it and either the change took the element with the focus away, or
-       the user changed the view. ⚠ Never otherwise: this page would take the focus and the keyboard from another pane. */
     const hadFocus = document.hasFocus() && !!prevFocus && prevFocus !== document.body;
     const userSwap = userSwapAt > 0 && Date.now() - userSwapAt < 3000;
     let el;
@@ -1494,7 +1252,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       el = showCallScreen({ ...common, onMinimise: () => { userSwapAt = Date.now(); bridge.send('ixian:callMinimise'); } });
     } else {
       hideCallScreen(document.body);
-      // a tap on the name opens the large view
       el = showCallBar({ ...common, text: String(text || ''), onReturn: () => { userSwapAt = Date.now(); bridge.send('ixian:callExpand'); } });
     }
     const lostFocus = hadFocus && (!prevFocus.isConnected || (!el.contains(prevFocus) && !!prevFocus.closest('.c-callbar:not([data-open])')));
@@ -1505,7 +1262,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     if (el && swapped && document.hasFocus() && (lostFocus || userSwap)) {
       const target = el.querySelector(audio.expanded ? '.c-callscreen__min' : '.c-callbar__main');
       if (target && typeof target.focus === 'function') {
-        if (lastInput === 'pointer') target.setAttribute('data-noring', '');   // no ring after a click
+        if (lastInput === 'pointer') target.setAttribute('data-noring', '');
         target.focus({ preventScroll: true });
       }
     }
@@ -1522,17 +1279,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
       barSession = '';
       renderRing(name, avatar, text, sid, addr);
     } else if (kind === 'dialing' || kind === 'incall') {
-      const prevFocus = document.activeElement;   // before the form changes, because that hides the card
+      const prevFocus = document.activeElement;
       document.body.dataset.mode = audio.expanded ? 'full' : 'bar';
       renderCall(name, avatar, addr, startedSecs, sid, text, prevFocus);
     }
-    // any other kind changes nothing
   }
 
   const flag = (v) => String(v) === '1';
 
-  /* Windows only: tells C# how high the card is, and C# makes the WebView that high. The sheet to decline with a
-     message counts too. The small card has a fixed height in C#. */
   const winCards = document.documentElement.getAttribute('data-platform') === 'windows'
     && document.documentElement.hasAttribute('data-desktop');
   let lastCardH = 0;
@@ -1541,18 +1295,15 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     const sel = mode === 'ring' ? '.c-callin__card' : (mode === 'full' ? '.c-callscreen__card' : '');
     const card = sel ? document.querySelector(sel) : null;
     if (!card) return 0;
-    /* The height from the style and not getBoundingClientRect: that one includes the movement at the start, which no
-       observer reports. With its decimals, because a height that was rounded down gives a scroll bar. */
     const layoutH = (n) => parseFloat(getComputedStyle(n).height) || n.offsetHeight;
     let h = layoutH(card);
     const sheet = document.querySelector('.c-declinemsg-sheet');
-    /* the whole height of the sheet and not its visible one, otherwise the page would grow in steps */
     if (sheet) h = Math.max(h, Math.max(layoutH(sheet), sheet.scrollHeight) + 48);
     return Math.ceil(h);
   }
   function reportCardH() {
     if (!winCards) return;
-    const h = Math.min(measureCardH(), 1600);   // C# takes no more than this, and would wait for a larger one for ever
+    const h = Math.min(measureCardH(), 1600);
     if (h >= 120 && Math.abs(h - lastCardH) >= 1) {
       lastCardH = h;
       bridge.send('ixian:callCardH:' + h);
@@ -1576,19 +1327,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     new MutationObserver(scheduleCardH).observe(document.body, { childList: true, attributes: true, attributeFilter: ['data-mode'] });
   }
 
-  /* C# hides the page for a change of the form and shows it again when this page has painted the new size
-     (ixian:callPainted): two frames after the window has the shape of the new form, and after 450 ms at the latest. */
   function awaitPaint(token, mode, maxH) {
     const t = String(token || '');
     if (!/^\d{1,18}$/.test(t)) return;
     const m = String(mode || '');
     if (winCards) reportCardH();
-    /* Windows: C# can cut the height (maxH, 0 = not), so wait for exactly that one: the first change of size can still
-       be the old card. */
     const capN = /^\d{1,5}$/.test(String(maxH || '')) ? Number(maxH) : 0;
     const fits = () => {
       const h = window.innerHeight;
-      /* the card stands at the top with its own height, so there is nothing to wait for */
       if (m === 'bar') return h > 0;
       if (winCards) {
         if (lastCardH <= 0) return true;
@@ -1599,8 +1345,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     };
     let done = false;
     let timer = 0;
-    /* For the log, one line with numbers only: the height at the question, when it was right and after how many
-       changes, and the two frames. */
     const p0 = performance.now();
     const pr = { h0: Math.round(window.innerHeight), resizes: 0, fit: -1, via: 'now', r1: -1, r2: -1 };
     const ms = () => Math.round(performance.now() - p0);
@@ -1627,19 +1371,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   }
 
   const handlers = {
-    /* C# sends the theme; the calls stay dark, the sheet to decline with a message follows it. */
     setTheme(name) { applyPushedTheme(name); },
-    /* the whole state in one push; it can be sent again at any time */
     setCallUi(kind, name, avatar, text, startedSecs, sessionId, address) {
-      // without a real name the views show the short form of the address
       last = {
         kind: String(kind || ''), name: realNick(name, address), avatar, text, startedSecs,
         sid: String(sessionId || ''), addr: String(address || ''),
       };
       render();
     },
-    /* What this platform can do. It rarely changes after the first push. When it does, the views are made anew, but not
-       a ring that was answered. */
     setCallCaps(mute, speaker, silence, declineMsg) {
       const next = { mute: flag(mute), speaker: flag(speaker), silence: flag(silence), declineMsg: flag(declineMsg) };
       const changed = Object.keys(next).some((k) => next[k] !== caps[k]);
@@ -1651,33 +1390,27 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
         render();
       }
     },
-    /* How the buttons stand in C#. ⚠ It never makes a ring, only setCallUi does. In a call it draws the view again and
-       can exchange the card and the large view. */
     setCallAudio(muted, speaker, silenced, expanded, ringGen) {
       audio.muted = flag(muted);
       audio.speaker = flag(speaker);
       audio.silenced = flag(silenced);
       audio.expanded = flag(expanded);
       const g = Number(ringGen);
-      audio.ringGen = Number.isFinite(g) && g >= 0 ? Math.floor(g) : 0;   // an older app sends no fifth one
+      audio.ringGen = Number.isFinite(g) && g >= 0 ? Math.floor(g) : 0;
       if (!last) return;
       if (last.kind === 'ring') {
         if (ringEl && ringEl.isConnected && ringSession === last.sid) updateIncomingCall(ringEl, { silenced: audio.silenced, strings });
       } else {
-        render();   // changes the card or the large view in place, or exchanges them
+        render();
       }
     },
-    /* Back on Android while it rings: closes only a sheet over the ring, and the ring stays. */
     callBack() { dismissTopOverlay(); },
-    /* a low window on Windows: "1" or "0" */
     setCallCompact(v) {
       if (!winCards) return;
       if (String(v) === '1') document.documentElement.setAttribute('data-call-compact', '');
       else document.documentElement.removeAttribute('data-call-compact');
     },
-    /* see awaitPaint; the token has digits only */
     callAwaitPaint(token, mode, maxH) { awaitPaint(token, mode, maxH); },
-    /* The height of the iOS keyboard from C#, for the sheet to decline with a message (overlay.css); a number only. */
     __setKbInset(h) {
       const px = Math.max(0, Math.round(Number(h) || 0));
       document.documentElement.style.setProperty('--kb-inset', (px > 60 ? px : 0) + 'px');
@@ -1685,7 +1418,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   };
   bridge.exposeAll(handlers);
 
-  /* ixian:onload goes out after the load event; then C# sends the state and shows the page. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

@@ -14,8 +14,8 @@
  * WHAT IT READS
  *   · the bundle's source list (the FILES array of scripts/build-demo-bundle.mjs) and the shell map (the SHELLS table of
  *     scripts/build-shells.mjs: src/shells/<x>.html → the built name C# loads);
- *   · the JS of every bundle file and the inline <script> of every src/shells/*.html, lexed by scripts/lib/lean-strip.mjs
- *     (scanJs / walkHtml): a string or template TOKEN (never a comment) that starts with `ixian:<name>` is an emit of the verb
+ *   · the JS of every bundle file and the inline <script> of every src/shells/*.html, read by scripts/quality/lib-pages.mjs
+ *     (acorn, parse5): a string or template TOKEN (never a comment) that starts with `ixian:<name>` is an emit of the verb
  *     <name> (the longest run of [A-Za-z0-9_] after `ixian:`);
  *   · Spixi/**.cs through scripts/quality/lib-csharp.mjs (tree-sitter-c-sharp).
  *
@@ -60,7 +60,7 @@ import { writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanJs, walkHtml } from '../lib/lean-strip.mjs';
+import { jsTokens, readPage } from './lib-pages.mjs';
 import { ReadError, read, listFiles, buildModel, STRING_TYPES, strValue, memberOf, memberName, typeName, callee, ancestor,
   branchOf, inLogCall, reach, taintIn, params, loadParser, desc, perTree, AMBIGUOUS_MAX } from './lib-csharp.mjs';
 
@@ -138,7 +138,7 @@ const LEX = new Map();
 export const lexJs = (code, file) => {
   const k = createHash('sha1').update(code).digest('hex');
   if (LEX.has(k)) return LEX.get(k);
-  try { const t = scanJs(code, { file }).tokens; LEX.set(k, t); return t; } catch (e) { throw new ReadError(file + ': the JS lexer refused: ' + String(e.message || e).split('\n')[0]); }
+  try { const t = jsTokens(code); LEX.set(k, t); return t; } catch (e) { throw new ReadError(file + ': the script does not parse: ' + String(e.message || e).split('\n')[0]); }
 };
 const tplShape = (v) => {
   let out = '', i = 1, n = v.length - 1;
@@ -259,14 +259,14 @@ export function inlineFacts(html, file) {
 }
 function inlineFactsRaw(html, file) {
   let parts;
-  try { parts = walkHtml(html, { file }).parts; } catch (e) { throw new ReadError(file + ': the HTML walker refused: ' + String(e.message || e).split('\n')[0]); }
+  try { parts = readPage(html).parts; } catch (e) { throw new ReadError(file + ': the page does not parse: ' + String(e.message || e).split('\n')[0]); }
   const emits = [], names = new Set();
   const markup = [];
   let at = 0;
   for (const p of parts) {
     if (p.kind === 'script') {
       if (p.text.trim()) {
-        if (!p.classicJs) throw new ReadError(file + ': an inline <script> that is not a classic script (line ' + p.line + ') — the lexer reads classic scripts only');
+        if (!p.classicJs) throw new ReadError(file + ': an inline <script> that is not a classic script (line ' + p.line + ') — only classic scripts are read');
         const f = jsFacts(p.text, file);
         for (const e of f.emits) emits.push({ ...e, at: at + e.at });
         for (const n of f.names) names.add(n);

@@ -56,8 +56,7 @@
  *   ISO-13  a name of the REJECTED hosted-pane design (`executeUiCommandInPane`, `ixian:pane:`) in C#, JS or a shell
  *   ISO-14  a shell composes another document into its own (iframe / frame / object / embed / portal / webview / srcdoc),
  *           in markup or in a JS string (a tag, or the argument of createElement), over src/shells, the built shells, the
- *           bundle sources and the built bundle. A shell that the HTML walker refuses for such an element is ISO-14 at
- *           once, and the other rules do not run
+ *           bundle sources and the built bundle
  *   ISO-15  a built shell (Spixi/Resources/Raw/html) or the built bundle emits a verb its source does not, or the other way
  *           round — the contract is made from src, so what ships must be what was read
  *
@@ -80,7 +79,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ReadError, read, listFiles, STRING_TYPES, strValue, memberOf, memberName, typeName, callee, argNodes, norm, desc, perTree, params, idents } from './lib-csharp.mjs';
 import { analyze, inlineFacts, lexJs, jsFacts, shellMap, BASE_PAGE, bundleFiles, CONTRACT_FILE } from './bridge-contract.mjs';
-import { walkHtml } from '../lib/lean-strip.mjs';
+import { readPage } from './lib-pages.mjs';
 import { createHash } from 'node:crypto';
 
 export const CHAT_PAGE = 'SingleChatPage';
@@ -391,9 +390,9 @@ function shellDocs(root) {
 function walkCached(html, file) {
   const k = sha(html);
   if (WALKS.has(k)) return WALKS.get(k);
-  let parts;
-  try { parts = walkHtml(html, { file }).parts; } catch (e) { throw new ReadError(file + ': the HTML walker refused: ' + String(e.message || e).split('\n')[0]); }
-  const res = { markupHits: [], scripts: [] };
+  let parts, embeds;
+  try { ({ parts, embeds } = readPage(html)); } catch (e) { throw new ReadError(file + ': the page does not parse: ' + String(e.message || e).split('\n')[0]); }
+  const res = { markupHits: [], scripts: [], embeds };
   let at = 0;
   for (const p of parts) {
     if (p.kind === 'markup') {
@@ -428,18 +427,14 @@ function jsHits(code, file) {
   HITS.set(k, out);
   return out;
 }
-/** the shells the HTML walker refuses because they hold an embedding element */
-function embedRefusals(root) {
+/** the elements of the shells that hold another document */
+function embedsOf(root) {
   const out = [];
   const { map } = shellMap(root);
   for (const [src, built] of [...map].sort()) {
     for (const rel of ['src/shells/' + src, BUILT_DIR + '/' + built]) {
       if (!existsSync(join(root, rel))) continue;
-      try { walkCached(read(root, rel), rel); } catch (e) {
-        const m = /:(\d+) — a <(iframe|frame|frameset|object|embed|portal|webview|fencedframe)\b/i.exec(e.message);
-        if (!m) throw e;
-        out.push({ file: rel, line: Number(m[1]), text: 'the shell embeds a document: `<' + m[2] + '>` (the HTML walker refuses it)' });
-      }
+      for (const { name, line } of walkCached(read(root, rel), rel).embeds) out.push({ file: rel, line, text: 'the shell embeds a document: `<' + name + '>`' });
     }
   }
   return out;
@@ -463,10 +458,7 @@ export async function check(root) {
   const F = (rule, file, line, text) => findings.push({ rule, file, line, text });
   try {
     const census = readCensus(root);
-    /* ISO-14 first: the HTML walker refuses a shell that embeds a document (it does not model one), and everything
-     * below reads the shells through it — so such a shell is reported as ISO-14 here and the rest does not run */
-    const refused = embedRefusals(root);
-    if (refused.length) { for (const r of refused) F('ISO-14', r.file, r.line, r.text); return { ok: false, findings, seen: { refusedShells: refused.length } }; }
+    for (const e of embedsOf(root)) F('ISO-14', e.file, e.line, e.text);
     const an = await analyze(root, { guardTokens: [...SETTING_PROPS, ...SETTING_CALLS, ...SCRIPT_CALLS, ...LOAD_CALLS, ...REJECTED_NAMES, 'loadPage', 'generatePage', 'WebViewSource', 'HybridWebView', 'ClassId'] });
     const { model, verbs, js } = an;
     for (const c of [BASE_PAGE, CHAT_PAGE, MINIAPP_PAGE]) if (!model.classes.has(c)) throw new ReadError('class ' + c + ' not found in Spixi/**.cs');

@@ -293,45 +293,10 @@ const load = (file, opts = {}) => new Promise((resolve) => {
  * first, parses @media / @supports / @layer nesting, and returns EVERY rule whose selector
  * SUBJECT (the last compound in the selector) carries the wanted simple selector.
  * A "must not" pin uses .every(). A "must exist" pin uses .some(). */
-/* ★★ AND IT IS THE SAME DEFECT CLASS AS stripCode, so it is not a second regex (#798).
- *
- * The body that stood here was `css.replace(/\/\*[\s\S]*?\*\//g, '')` — one naive block
- * regex, blind to literals. CSS has no `//` comment, so the r6 ORDERING half of the class
- * cannot apply here and no ordering fix is needed; the LITERAL half applies exactly as it
- * does in C#, because `/*` is ordinary content inside a quoted value and inside an
- * unquoted `url(…)` token:
- *
- *     .a { content: "/*"; }        the regex opens a comment INSIDE the string and runs to
- *     .b { color: red; }           the next real close — `.b` disappears from every pin
- *     /* a real comment *\/
- *
- * That is the `"image/*"` mechanism in CSS clothing, and about seventy pins read this
- * function. ⚠ MEASURED over the 65 stylesheets under src/styles: the naive regex loses
- * ZERO live declarations TODAY. The defect is a CAPABILITY, not a live loss — the same
- * standing this had in `ThemeManager.cs` before a reviewer used it to park an OS-open
- * primitive behind two ordinary comments with the whole suite green.
- *
- * ★ SO IT DELEGATES rather than growing a fourth scanner: `scripts/strip-release.mjs`
- * already exports the repaired CSS tokenizer (strings copied verbatim, quoted and
- * unquoted `url(…)` handled separately after a break-my-verdict reviewer found
- * `url( "i)m/*g.png" )` destroyed by the naive url branch), the suite already imports it
- * to prove `packaged ≡ strip(committed)`, and it already carries a BEHAVIOURAL pin over a
- * poisoned input (Session O ⑯). One CSS reader, one place to be wrong.
- *
- * ⚠ TWO DIFFERENCES FROM THE OLD BODY, both deliberate and both measured:
- *   · it THROWS on an unterminated comment instead of silently keeping the tail. The suite
- *     must not die on a malformed stylesheet, so the throw is caught — and the fallback is
- *     the RAW text, never the naive regex. Keeping comment prose can only make a negative
- *     pin go RED; falling back to the naive strip would restore the defect silently. No
- *     stylesheet in this tree throws.
- *   · it collapses runs of blank lines and trims trailing whitespace. Measured over the 65
- *     stylesheets: all 65 differ from the naive output, and in every one the difference is
- *     WHITESPACE ONLY — no declaration text changes. */
-const { stripCssComments: stripCssCommentsScanner } = await import(new URL('./strip-release.mjs', import.meta.url));
-const stripCssComments = (css) => {
-  try { return stripCssCommentsScanner(css); }
-  catch { return css; }                              // fail toward RED: raw text keeps the comments
-};
+/* A style sheet without its comments, read by the reader of the page build (lib/strip-comments.mjs): a comment sign inside a
+ * string or a url() is content. Text that it cannot read comes back as it is, comments and all, so that a row goes red. */
+const { stripCss } = await import(new URL('./lib/strip-comments.mjs', import.meta.url));
+const stripCssComments = (css) => { try { return stripCss(css); } catch { return css; } };
 
 /* ★ Session AE: THE OPEN TRAY'S HEIGHT DECLARATION, READ — not spelled. Two Session J/B2 pins
  * asserted the declaration as ONE string (`{ height: var(--kb-slot-h, 268px); }`) and both went
@@ -5538,15 +5503,14 @@ console.log('native call surface (Q4-③/#270) — call.html contract + the call
   ok(/ignore: false/.test(callShell),
     'call.html ring is Accept/Decline-only (no local-dismiss verb exists)');
   const buildShellsSrc = readFileSync(join(root, 'scripts/build-shells.mjs'), 'utf8');
-  ok(/call: \{ in: 'src\/shells\/call\.html', out: 'call\.html', page: 'CallPage' \}/.test(buildShellsSrc)
-    && /'wallet_sent', 'call',/.test(buildShellsSrc),
-    'build-shells maps call.html → CallPage + includes it in DEFAULT');
+  ok(/call: \{ in: 'src\/shells\/call\.html', out: 'call\.html', page: 'CallPage' \}/.test(buildShellsSrc),
+    'build-shells maps call.html → CallPage');
   // #288 review (MAJOR, SECOND occurrence): the launch drop-ins were NOT in DEFAULT,
   // so every routine build left them inlining a STALE artifact — #285 and #287 both shipped
   // them one dictionary behind (664 keys vs 665 = English copy in the launch language
   // picker for a translated user). ★ N75 collapsed the five outputs to ONE (intro.html);
   // the DEFAULT membership rule is what still protects against that class.
-  ok(/'call', 'launch'\]/.test(buildShellsSrc)
+  ok(/^  launch: /m.test(buildShellsSrc)
     && !/LAUNCH_KEYS/.test(buildShellsSrc)
     && !/bootView:/.test(buildShellsSrc),
     "★ N75 + #288: ONE launch output (intro.html), built by DEFAULT — no bootView fan-out, no LAUNCH_KEYS set");
@@ -5739,9 +5703,8 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
     && /hideBackButton\(\) \{ sentHasBack = false; buildTopbar\(false\); \}/.test(txShell),   // #706 re-based: the swipe's flag turns off with the arrow
     'B3: wallet_sent.html carries the WalletSentPage contract (#270: the #258 §0 attachCallUi spread is RETIRED)');
   // a lone clearEntries keeps the rendered card (executed on the built shell): scripts/pins-freezeprep/b-clear-entries.mjs
-  ok(/wallet_sent: \{ in: 'src\/shells\/wallet_sent\.html'/.test(buildShells)
-    && /'empty_detail', 'wallet_sent'/.test(buildShells),
-    'B3: build-shells maps wallet_sent + includes it in DEFAULT');
+  ok(/wallet_sent: \{ in: 'src\/shells\/wallet_sent\.html'/.test(buildShells),
+    'B3: build-shells maps wallet_sent');
   // splash: boot cover on all four shells, input-transparent, dropped in signalReady
   for (const [name, src] of [['home', home], ['settings', settings], ['launch', launch], ['empty_detail', emptyDetail]]) {
     ok(/id="app-boot"/.test(src) && /pointer-events: none;/.test(src)
@@ -8291,271 +8254,11 @@ console.log('#345 — shared bundle, strings, icons and base CSS are external');
     '★ #345: the shells REFERENCE the shared payload instead of carrying it. No defer, no async, and in document order — the shells destructure window.Spixi in a following inline script, so the bundle must have executed by then');
   ok(!/window\.Spixi = \{ getStrings: getStrings/.test(chatBuilt),
     '★ #345: the 858 KB bundle is no longer INSIDE chat.html. That inlining is what made generatePage cost 172 ms, and the cost is linear in bytes');
-  /* ★ Session I re-base: chat.html grew ~16 KB (the tail/composer/canon CSS + their docblocks) to 623 KB —
-     ~1.3 ms at the measured 0.08 ms/KB; the ceiling moves 600 → 640 with that number, not silently.
-     ★★ #46 r3: and again — the keyboard-slot work of this loop (B2/B3/R2-1/R2-8 and round 3's
-     R3-KB/R3-2/R3-5 docblocks) took it to ~648 KB. The 640 KB ceiling was already close enough
-     that round 3's prose alone crossed it. Ceiling 640 → 660 KB, stated with the number:
-     ~0.7 ms more parse at the measured 0.08 ms/KB. ⚠ AND THE MESSAGE BELOW USED TO SAY "under
-     600 KB" while the code said 640 — a pin whose own sentence disagreed with its own
-     assertion, which is this loop's governing defect class sitting inside the size pin. Both
-     numbers are now written once, from the constants.
-     ★ Session N (#46 auditor B MAJOR-2 — a raise this session shipped for an hour and was
-     NOT needed): the ceiling is compared against `chatBuilt.length`, i.e. CRLF-NORMALIZED
-     CHARS (the #340 rule at the top of this file), NOT the file's raw bytes. Session L's
-     "1 663 B of headroom" was raw bytes (675 840 − 674 177); in the pin's own unit HEAD had
-     9 703 chars of headroom, and Session N's +4.3 KB (the app-noicon sentinel mapping, ~1 KB
-     permanent, + the TEMPORARY [CDPERF] parse/rtt stamps, ~3 KB, retire with the set) leaves
-     5 376. The ceiling STAYS at 660. When a raise is ever needed, state the delta in chars
-     and price THAT delta (0.08 ms/KB), not the size of the raise.
-     ★ Session P (the batch transport, #298 B1+B3, + the #802 loop's shell fixes): chat.html
-     gained the addMessages / messagesDone handlers, the burst flags, the rAF guard, the
-     text-size stamp and the gated first-paint fallback — +8 651 normalized chars over HEAD's
-     670 950, against 4 890 of headroom → 3 761 OVER 660. Permanent transport code (the
-     docblocks were already cut to the mechanism), so the ceiling moves 660 → 670 with the
-     delta stated: +8 651 chars ≈ 8.4 KB ≈ 0.7 ms of parse at the measured 0.08 ms/KB, against
-     the ~50–70 ms the eval-queue collapse buys (#796). Headroom after: 6 479 chars in the
-     pin's unit (re-measured at the loop's END, #802 r8 — the first statement was the pre-loop
-     number); retiring the TEMPORARY [CDPERF] set gives ~3 KB of it back.
-     ★ #46 loop C / the handover-gate fix batch: chat.html took the second copy of
-     forgetPeerStorage (#46 loop B, MAJOR-1), normalizeMediaUrl and the three-way
-     reconciliation note (#46 loop B, MINOR-3), and the docblocks the security fixes
-     carry — +11 804 normalized chars over HEAD's 679 635, against 6 445 of headroom, so
-     5 359 OVER 660… 670. The ceiling moves 670 → 682 with the delta stated: +11 804 chars
-     ≈ 11.5 KB ≈ 0.9 ms of parse at the measured 0.08 ms/KB.
-     ⚠ AND IT IS A REAL COST, not one the packaging strip takes back: strip-release.mjs is
-     CSS-ONLY (its allowlist is `spixi.tokens.css`, and the JS strip is refused there
-     because it moves the line numbers the [WEBVIEW] mirror traces by). Headroom after the
-     raise: 6 929 chars, about what HEAD had. */
-  /* ★ Session T: INDEX_KB_CEIL 500 → 516, with the delta stated as #345's own method
-     requires. home.html gained the ADD-APP screen in-shell (Damir reported that stutter
-     twice) — +14 491 normalized chars over HEAD's 506 498, of which ~8 KB is the two
-     stylesheets the W-h gate correctly demanded (apps-add.css 4.3 · apps-discover.css
-     3.6; without them createAppsAdd renders unstyled) and ~6 KB the takeover itself.
-     ★★ AND THE TRADE IS THE POINT, not the cost: at the measured 0.08 ms/KB that is
-     ~1.1 ms of extra parse, and it BUYS the removal of a 130–230 ms cold WebView boot
-     (#803) on a hot route. A ceiling that refused this would be optimising the wrong
-     number. Headroom after the raise: 7 397 chars. */
-  /* ★ Session V (#863): INDEX_KB_CEIL 516 → 528, with the delta stated. index.html measured
-     538 677 chars on Damir's first run of this batch — 10 293 OVER 516. Of that, 3 276 is
-     #863's stylesheet (the add-contact chooser: contacts-shell.css, inlined here and in
-     contact_new.html), ≈ 0.3 ms of parse at 0.08 ms/KB for the sheet Damir asked for. The
-     other ~7 000 predates this session: home.html grew through Session U and this pin was
-     not run end to end afterwards (handoff-2026-09-16 §1, the #860 constraint), so the
-     first honest number for it is this run's. Headroom after the raise: ~1 900 chars —
-     thinner than Session T left, on purpose: the next thing added to home.html re-bases
-     this pin with ITS delta rather than spending Session T's margin. */
-  /* ★ Session Y (#875): CHAT_KB_CEIL 682 → 684, with the delta stated. chat-info.css grew
-     28 747 → 30 792 chars (+2 045: the grouped-card rules, the ::after/press-layer and
-     focus-ring fixes the #46 loop demanded, and the measurements that justify their tokens)
-     and chat.html INLINES that sheet, so it measured 699 916 — 1 548 chars OVER 682 KB.
-     ≈ 0.16 ms of parse at 0.08 ms/KB. ⚠ THE REAL NUMBER HERE IS NOT THIS ONE:
-     chat.html links chat-info.css for the in-chat info TAKEOVER that #249 retired ("dead
-     code since #249" — the shell's own words at its createChatInfo call), so every chat
-     WebView boot parses ~29.5 KB of CSS (and the takeover's JS) for a surface it never
-     shows. Removing that link + the dead call is the honest #345 saving (≈ 2.4 ms at the
-     measured rate) and it is Damir's call, listed in the Session Y handoff — not folded
-     into a batch about a different screen. Headroom after the raise: 500 chars. */
-  /* ★ AND-45 (Session Y, the #46 loop fixes): 684 → 686, delta stated. The built chat.html
-     measured 700 920 chars — 504 OVER 684 KB: base.css (inlined in every shell) grew by the
-     --safe-bottom docblock, and chat.html by the keyboard-slot correction + its note. ≈ 0.1 ms
-     of parse. The dead #249 takeover above is still the number that matters (Damir's dial).
-     Headroom after this raise: 1 544 chars. */
-  /* ★ Session Z (#882 (c), Damir's dial): 686 → 648, DOWN, delta stated. The dead #249
-     in-chat info takeover is deleted from chat.html together with the two stylesheets only
-     it linked (chat-info.css 30 792 · txlist-item.css) and its own cover rules + JS: the
-     built chat.html measured 700 920 → 661 147 chars (−39 773, ≈ 3.1 ms of parse at the
-     measured 0.08 ms/KB, on EVERY conversation open). ⚠ search-field.css STAYS: the first
-     cut dropped it too and the W-h gate caught it — the W5 in-chat send compose renders a
-     search field (the link's old comment named the wrong consumer). The glass dial + the
-     flag-font line ride in this number. The #46 loop's fixes then moved it to 662 061
-     (+914: the desktop composer foot, the glass @supports fallback and their comments).
-     Headroom after the lowering: 1 491 chars — the next thing added to chat.html re-bases
-     this pin with ITS delta, exactly as before. */
-  /* ★ Session AA (#891, Z.5): 648 → 645, DOWN, delta stated. Damir walked the glass dial and
-     rejected it, so composer.css loses the html[data-chat-glass] rule and its @supports
-     fallback, tokens.css loses --surface-composer-glass in both modes, and chat.html loses
-     the pref in all four of its readers — all three files are inlined here, so the built
-     chat.html measured 662 061 → 659 155 chars (−2 906, ≈ 0.23 ms of parse at the measured
-     0.08 ms/KB, on every conversation open). Headroom after the lowering: 1 325 chars. */
-  /* ★ Session AC (#922, the landscape rail): 645 → 646, delta stated. Every shell head gained
-     the `setInsetSides` push handler + the two side-inset carriers (+288 chars, MEASURED as the
-     head-script delta against the pristine snapshot — the bare-global push must have a handler in
-     EVERY generated document, #258; chat.html consumes neither inset today but must not throw on
-     the push). The session's whole delta on the built chat.html is 659 859 → 660 494 (+635); the
-     other +347 is #917's deferred flag install in the inlined bundle. 14 chars over 645 KB, ≈ 0.02 ms
-     of parse; headroom under 646 is 1 010. The next growth pays its own delta here. */
-  /* ★ Session AC (#922, the landscape rail): INDEX_KB_CEIL 528 → 530, delta stated. index.html
-     grew 534 900 → 542 034 chars (+7 134: the head handler + carriers, the platform script, the
-     landscape-runtime module in the inlined bundle, the #918 rules re-keyed on the device flag,
-     the landscape-rail layout rules incl. the FAB, and the rail CSS inlined from bottomnav.css)
-     and measured 338 chars over 529 KB; headroom under 530 is 686. ≈ 0.6 ms of parse. (The first
-     cut's 529 was set before the reviewer's MAJOR-1 replaced the media query with the runtime.)
-     ★ #924 (walk AC.8): 530 → 531. The landscape apps banner rules (five declarations + a two-line
-     comment, +679 chars) left 7 chars under 530 — a ceiling with no headroom fails the next
-     honest edit, so it moves by one: 542 713 measured, headroom under 531 is 1 031. */
-  /* ★ Session AE (#939 · #940 · #941): CHAT_KB_CEIL 646 → 658, delta stated. The built chat.html
-     grew 659 970 → 672 264 chars (+12 294, MEASURED against the pristine snapshot AFTER the four review
-     rounds): the per-row composer fade (composerFadeStops + composerFadePass + composerFadeNow +
-     composerFadeTrack, the ORDER note and their docblocks — each review round added prose that explains
-     a line, ~6.6 KB), the bot-room delete gate (canDeleteRec + docblock + the wiring sites, ~1.7 KB), and
-     in the inlined bundle the tray's publishTrayContentHeight/watchTrayContent (+ docblocks) and the
-     delete/deletable branches of message-menu.js / chat-select.js (~4 KB). ≈ 1 ms of parse at the measured
-     0.08 ms/KB. Headroom under 658 is 1 528. ⚠ Two earlier values of this comment (653, 655) were written
-     BEFORE a review round grew the file again and the pin went red on the snapshot — the ceiling is
-     re-measured at the very end of a session, never mid-loop. Most of the growth is prose the #933 strip
-     will remove; the ceiling follows the measured file, not the intention. */
-  /* #965 (Session AF, same day): 658 → 660, delta stated — the long-picker scroll indicator (attachScrollIndicator + its CSS, inlined via the bundle and overlay.css) grew chat.html to 674 121 chars (+1 857 over the AE measure). Headroom under 660 is 1 719. */
-  /* ★ #996–#1012 (the #995 card reskin + the premium polish round): CHAT_KB_CEIL 660 → 675, delta
-     stated. The built chat.html grew 672 016 → 689 529 chars (+17 513, MEASURED against this
-     session's pristine snapshot after the r4 loop fixes): the compact-pill grammar in typed-bubbles.js
-     (compactMain · paymentCompact · appCompact · quietStatus · the check-draw) and its CSS, the call
-     card rewritten as one row, fillFileName + .c-fname, the per-hue sender tables (12 × 2 themes),
-     the tick fade, liveCallInLog, and the docblocks each fix added. The contours tile is SMALLER than
-     the matrix it replaced (4.2 KB sheet), which is why the net is not larger. ≈ 1.3 ms of parse at
-     0.08 ms/KB. Headroom under 675 is 1 671. index.html is unchanged in size class (532 407; 531 holds). */
-  /* ★ #1017–#1022 (Damir's second polish list): 675 → 680, delta stated. The built chat.html grew
-     689 529 → 694 953 chars (+5 424): the file document tile (fileKind · fileTile · fileBadge and the
-     family rules), the app monogram + side-by-side action rules, the avatar-palette disc tokens and the
-     sheet remap inlined via the bundle and the stylesheets, and their docblocks. Headroom under 680 is 1 367. */
-  /* ★ #1028: 680 → 688 — the native copy route, the tick crossfade + replay, the sent-file tick and the platform
-     carrier in every head (+~4.4 KB measured on chat.html; index.html has room). Stated, not silent (#345). */
-  /* ★ #1052: 688 → 690 — the tonal button's own palette (4 private props on .c-button, 4 on the destructive intent,
-     3 retargeted tonal rules + their docblock) inlines into every shell via button.css. MEASURED on chat.html:
-     704 335 → 705 055 chars (+720); headroom under 688 had been 177. Headroom under 690 is 1 505. Stated, not silent (#345). */
-  /* ★ #1071: 690 → 691 — the menu close curve + the scrim pair (+2 rules) and --easing-standard-mirror inline
-     into every shell via overlay.css / tokens. MEASURED on chat.html: 706 114 → 706 525 chars (+411); headroom under
-     690 had been 446, under 691 it is 1 059. Stated, not silent (#345). */
-  /* ★ #1080: 691 → 693 — the select-row wash role + the gutter-inset select rule (chat-select.css), the unread-strip
-     roles, the green ground rule, the Account row tokens and the rejected call outcome (tokens / typed-bubbles inline
-     into every shell). MEASURED on chat.html: 706 525 → 708 178 chars (+1 653); headroom under 691 had been 1 059,
-     under 693 it is 1 454. Stated, not silent (#345). */
-  /* ★ #1080 F17 + the #46 r1/r2 fixes (#1081): 693 → 698 — the topbar typing line (paintTopbarSub, its state, the live-region
-     mute and the three call sites + their docblocks), the peer/channel typing resets and the Account/call rules that
-     inline via tokens. MEASURED on chat.html after the #1081 r3 fix: 708 178 → 713 883 chars (+5 705); under 697 it would not
-     fit, so 698 (headroom 869). Stated, not silent (#345). */
-  /* ★ #1082: INDEX 531 → 535 — home.html now links typing-indicator.css (the chat row's typing dots ride the
-     pill's wave + reduced-motion stop) plus the #1080/#1081 Account/token rules. MEASURED on index.html:
-     541 991 (start of #1080) → 546 149 chars (+4 158); 531 would not fit; headroom under 535 is 1 691.
-     Stated, not silent (#345). */
-  /* ★ #1085 (office walk OV.23): 698 → 704 — the app-invite picker: chat.html now links apps-icon.css (the icon
-     tiles) and carries the picker rules, the search/tall-sheet path and the data:-only icon filter. MEASURED on
-     chat.html: 713 883 → 720 041 chars (+6 158); 703 would not fit; headroom under 704 is 855. Stated, not silent (#345). */
-  /* ★ #1086 (the office-walk fix round): INDEX 535 → 537 — home.html carries the B7 hold (state, release, the
-     onSettingsShown handler, the tab-switch/back arms), the B12 typing guards and the #1088 unread-time rule that
-     inlines via chatlist-item.css. MEASURED on index.html: 546 149 → 548 740 chars (+2 591); 536 leaves 124 chars,
-     so 537 (headroom 1 148). chat.html stays under 704 (720 634, headroom 262). Stated, not silent (#345).
-     ★ #1090 (chats-row ticks + badges +2 px, five scoped rules in chatlist-item.css, inlined) plus the #1089 r3/r4
-     hold/focus lines: index.html 548 740 → 550 007 chars (+1 267); 537 leaves −119, so 538 (headroom 905). */
-  /* ★ #1093 (the FAB-picker chat hold): INDEX 538 → 540 — home.html carries the hold (state, release, backstop, the
-     onChatShown handler, the level/back arms) and the holdChatExit wiring. MEASURED on index.html: 550 007 → 551 478
-     chars (+1 471); 538 leaves −554, 539 only 458, so 540 (headroom 1 482). chat.html unchanged (720 634). Stated,
-     not silent (#345). */
-  /* ★ Session 1 (#1101–#1111): CHAT 704 → 710, delta stated. chat.html 720 634 → 725 961 chars (+5 327, MEASURED after the
-     #46 r3 fixes): updateTicks (#1102), the "last seen" sub-line + its minute ticker (#1103), jumpToMessage + the
-     wait-for-onChatScreenLoaded hold + the instant scroll (#1106, r1 B1 / r2 R2-3), and in the inlined bundle formatLastSeen.
-     709 leaves 55 chars of headroom, 710 leaves 1 079. index.html unchanged (551 478). Stated, not silent (#345). ⚠ Re-measured after the LAST
-     fix of the loop, never mid-loop (the AE lesson above). */
-  /* ★ Session 3 (#1126–#1129): CHAT 710 → 712, delta stated. chat.html 726 645 → 728 475 chars (+1 830): the dev-only
-     [P1] head switch (*SL{SpixiP1}, ~105 chars, #1127 — TEMPORARY, it leaves with the set), the A8 stamp rules + their
-     comment in the inlined typed-bubbles.css, and the A12 composer rule + comment (#1129). (A11 is chatlist-item.css —
-     index.html, not chat.html.) 710 leaves −1 435, 711 −411, 712 leaves 613. index.html 551 478 → 552 131 (+653), still
-     under 540 (headroom 829). Stated, not silent (#345). Re-measured after the LAST fix of the #46 loop. */
-  /* ★ Session 4 (#1132 / #1133, measured after the merge): CHAT 712 → 722 · INDEX 540 → 541. chat.html 728 475 → 737 828
-     chars (+9 353): A2 band + 1 px ring CSS and the 3 s jump, the A5 shell state + setPhotoPreviews / setFileThumb, and in the
-     inlined bundle createImageFileBubble + the tile CSS (721 leaves 476, 722 leaves 1 500). index.html 552 131 → 553 586
-     (+1 455): the tab coverpainted answer + the wallet incoming-set commit (540 leaves −626, 541 leaves 398). Stated, not silent (#345). */
-  /* ★ Session 4 #46 r1 (B-4, NAV): INDEX 541 → 542. index.html 553 586 → 554 285 chars (+699): the wallet chips now sync
-     at the commit with a fresh-tap guard (walletChipPick) + its comment. 541 leaves −301, 542 leaves 723. Stated, not silent (#345). */
-  /* ★ #46 r1 fixes (session 4): CHAT 722 → 726 (+3.6 KB: B-1 drop path, B-3 pulse state, B-6 jpegSize, L-1 token) · INDEX 541 → 542 (+699: B-4 chip sync at commit). Stated, not silent (#345). */
-  /* ★ #46 r3 fixes (session 4): CHAT 726 → 727. chat.html 742 634 → 743 457 chars (+823): R3-m1 the shown-picture set +
-     the data-seen rule, R3-M1 the on-scrim ring rules, R3-m2 the one Sending rule (inlined bundle + tile CSS). 726 leaves −33,
-     727 leaves 991. index.html unchanged. Stated, not silent (#345). */
-  /* ★ #1147 fix batch (session 4): CHAT 727 → 728. chat.html 743 529 → 744 794 chars (+1 265): (1) the A2 radius + the
-     restyle comment, (3) the desktop "Click to download" branch (card + tile), (5) the quiet-tile wait (quietSince + the
-     data-quiet CSS) + the shell's quietKey. 727 leaves −346, 728 leaves 678. index.html unchanged. Stated, not silent (#345). */
-  /* ★ #1148 fix batch part 2 (session 4): INDEX 542 → 543. index.html 554 285 → 555 589 chars (+1 304): the reaction heart
-     (addChat's 13th arg + the sticky-excerpt rule, the chatlist-item indicator + its CSS, the heart-filled icon in the
-     inlined bundle) and the chip weight comment. 542 leaves −581, 543 leaves 443. chat.html 744 794 → 745 145 (+351, the
-     #1148 (2) tile edge + the same bundle), still under 728 (headroom 327). Stated, not silent (#345). */
-  /* ★ #46 r1 fixes of the session-4 fix batch: CHAT 728 → 730. chat.html 745 145 → 746 824 chars (+1 679): B-m1/B-m3 the gap
-     ring + --jump-keep and the lifted reduced-motion selectors + their comment, B-M2 the square tile (PHOTO_TILE_PX,
-     setMediaSize) and B-m4 the history-only quiet key (inlined bundle + shell). 728 leaves −1 352, 729 −328, 730 leaves 696.
-     index.html unchanged (555 589). Stated, not silent (#345). */
-  /* ★ #46 r4 fixes (the #1151 / Damir-pick batch): CHAT 730 → 731. chat.html 747 385 → 748 150 chars (+765): M1 the
-     "shown"-at-fade-end record (transitionend / next-frame path, inlined bundle), m5 the GIF remembered at its load, m2 the
-     dark quote fill + five quote-label steps. 730 leaves −630, 731 leaves 394. index.html unchanged. Stated, not silent (#345). */
-  /* ★ #1166 (session 5b, the V-1…V-4 build, MEASURED after the merge of the 5 agent copies): CHAT 731 → 748, INDEX 543 → 550,
-     delta stated (#345). chat.html 746 610 → 764 245 chars (+17 635): B2 lazy history wired + the prepend path + #1151 smooth jump
-     (+7 360), the V-3 chat viewer + P-04 setAvatarFor + R3-N2 hold + R3-N3 live progress + NIT-1 helper (+8 806), the media-viewer
-     loading API (+1 602). 747 leaves 683 chars, 748 leaves 1 707. index.html 555 589 → 562 104 (+6 515): P-03 row patches + the
-     addChats / addContacts batch + setAvatarFor (+6 298) and lever 12 (+225). 549 leaves 72, 550 leaves 1 096. Stated, not silent. */
-  /* ★ session 6 (#1170 · #1171 · #1174 · #1177 · #1180 · #1181 + the #46 r1–r3 fixes, MEASURED after the last fix): CHAT 748 → 757,
-     INDEX 550 → 551, delta stated (#345). chat.html 765 314 → 773 612 chars (+8 298): the #1170 group head on media / file tiles
-     (senderHeadOpts + tileHead + setTileHead), the #1174 document press record, the #1177 paused tile (+ its aria restore), the
-     #1180 viewer motion + click-outside + double-click / decode-error guards, the #1181 dev-only fade probe. 756 leaves 532 chars,
-     757 leaves 1 556. index.html 562 239 → 563 168 (+929):
-     the #1171 hover carry + the #1174 guard; 550 left 32 chars, 551 leaves 1 056. Stated, not silent. */
-  /* ★ session 6a round 2 (#1190 · #1191, MEASURED after the merge): CHAT 757 → 760. chat.html 773 612 → 776 369 chars (+2 757):
-     #1190 the not-available card / deleted bubble + fLocal intake + the live delete re-push, #1191 the in-place member
-     avatar swap. 759 leaves 847 chars, 760 leaves 1 871. index.html unchanged (563 168). Stated, not silent. */
-  /* ★ session 6b (#1198 reply · #1199 edit · #1201 the open hold · #1202, MEASURED after the merge of the 3 agent copies):
-     CHAT 760 → 790, INDEX 551 → 560. chat.html 776 369 → 807 089 chars (+30 720): the reply starts (menu on every row kind,
-     the phone swipe, the desktop hover button + double-click, inlined message-menu.js), the quote fallback + quotejump, the
-     edit mode (composer Save / prefill / draft guard) + the edited marker intake, the #1201 photo hold (inlined
-     media-bubble.js). 789 leaves 847 chars, 790 leaves 1 871. index.html 563 168 → 572 003 (+8 835): the shared bundle
-     (message-menu.js, composer.js, media-bubble.js are bundle modules). 559 leaves 413, 560 leaves 1 437. Stated, not silent.
-     #46 r1 fixes (MEASURED): CHAT 790 → 795. chat.html 807 089 → 812 237 (+5 148): the document-level swipe state + the
-     touch count, the hover button's roving tabindex + its name, the quotejump wait toast, the refused-edit toast, the P2
-     no-jump quote box, the grapheme cut. 794 leaves 819, 795 leaves 1 843. index.html unchanged (572 003). Stated.
-     #46 r2 fixes (MEASURED): CHAT 795 → 804. chat.html 812 237 → 821 769 (+9 532): the log as ONE Tab stop with a roving
-     row (arrow / Home / End, controls of other rows out of the Tab order, focus carried across a rebuild), the pending-edit
-     answer (C#-refused edit → toast + text back), the 25-newer mirror, the touch self-heal, the quotejump wait cancel on the
-     load burst, the failed-row re-render. 803 leaves 503, 804 leaves 1 527. index.html unchanged (572 003). Stated.
-     #46 r3 + r4 fixes: chat.html 821 769 → 823 110 (+1 341: the quote-shaped edit answer + its quote check, the keyboard-only
-     reveal) → CHAT 804 → 805; 804 would leave 186, 805 leaves 1 210. Stated.
-     ★ #1208 (session 7, voice messages): chat.html 813 377 → 830 286 chars as this check reads them (+16 909: the
-     recording bar + the voice bubble in composer.js / message-bubble.js, the V2–V6 wiring, the bounded push parsers, the
-     one-clip-at-a-time state, the voice menu / quote rules, the strings) → CHAT 805 → 812; 811 would leave 178,
-     812 leaves 1 202. index.html unchanged (563 168). Stated.
-     #46 r1 fixes (MEASURED): chat.html 830 286 → 833 579 (+3 293: the loading settle on offer / pause, the re-tap after 2 s,
-     the one voice-quote text, the voice-file transfer looks, the play focus carry, `sendfail`, the Reply / Edit block while
-     recording) → CHAT 812 → 816; 815 would leave 981, 816 leaves 2 005. index.html unchanged. Stated.
-     #46 r2 fixes (MEASURED): chat.html 833 579 → 834 837 (+1 258: the completed-download grace settle, the paused clear on
-     a revived transfer, the re-tap window restart, the sendfail release, the Escape step-aside) → CHAT 816 → 817; 816 would
-     leave 747, 817 leaves 1 771. index.html unchanged. Stated.
-     ★ session 7b (#1214–#1221, MEASURED after the merge of S1 + S2): chat.html 834 867 → 845 104 chars (+10 237: the strip
-     inside the pill + its tile, the reply-target hold, Back closes the strip, the quote tiles + sender rungs + the bridge
-     markers, the FAB layer; −the #1201 hold) → CHAT 817 → 827; 826 would leave 720, 827 leaves 1 744. index.html unchanged.
-     #46 r1 + r2 fixes (MEASURED): chat.html 845 104 → ~846 700 (the iOS-lift visible bottom, the hold through every auto-pin +
-     its end cue, the strip a11y name; comments trimmed to fit) → CHAT 827 → 829 (≈ 2 200 chars left). Stated.
-     ★ session 8 (#1231–#1235, MEASURED after the merge of S1 + S2 + CS): chat.html 847 210 → 852 886 chars (+5 676: the 6-emoji
-     menu + pressed / inert state, the like:<emoji>:<n> parse + the untrusted-emoji check, the appDecline path + Declined state,
-     the id-6 group line chip, the bot-selector blur close, overlay.js blurDismiss in the bundle) → CHAT 829 → 835; 834 would
-     leave 1 130, 835 leaves 2 154. index.html 551 KB, unchanged ceiling. Stated.
-     #46 r1 fixes (MEASURED): chat.html 852 886 → 855 073 (+2 187: the X4 emoji rule (category test + keycaps), the
-     receipts-off detail + setReadReceipts, my-emoji-only menu, the id-07 chip by id) → CHAT 835 → 837; 836 would leave 991,
-     837 leaves 2 015. Stated.
-     #46 r2 fixes (MEASURED): chat.html 855 073 → 856 202 (+1 129: the keycap / letter-like-block / stacked-mark emoji rules)
-     → CHAT 837 → 838; 837 would leave 886, 838 leaves 1 910. Stated.
-     #46 r4 (allow-list) shrank chat.html to 854 539. ★ S8 PICKS (#1237–#1240, MEASURED after the merge of P-V + P-G):
-     854 539 → 866 140 chars (+11 601: the voice-bubble face + mic badge, the S-A ring, the live recording wave + tiers +
-     the seconds-left hint, the strip grow motion, the Blue ground in the pre-paint ladders) → CHAT 838 → 848; 847 would
-     leave 1 188, 848 leaves 2 212. index.html 552 KB, unchanged ceiling. Stated.
-     picks #46 r1 fixes (MEASURED): 866 140 → 871 075 (+4 935: the live-only accent + reflush keep, the still ring after 30 s,
-     the overlaid seconds-left hint track, the 40-bar fit, the reopen-from-on-screen strip) → CHAT 848 → 853; 852 would leave
-     404, 853 leaves 1 428 (after the r2 / r3 lead fixes: 872 044 chars). Stated. */
-  /* artbuild2 (ruling 2606; MEASURED after the last fix): INDEX 700 → 714 · CHAT 1,009 → 1,011. index.html 716 743 → 730 558 chars = 713.4 KB (the picture of the update card, the one
-     size of the sheets, the tonal button); chat.html 1 033 117 → 1 034 650
-     = 1010.4 KB (the sheets and the button). Stated, not silent (#345). */
-  /* artbatch2 (rulings 2607, 2682; MEASURED after the last fix): INDEX 714 → 715 · CHAT 1,011 → 1,015. index.html 730 550 → 731 889 chars = 714.7 KB
-     (the glass of the Send and Receive lists, the closing tip); chat.html 1 034 612 → 1 038 889 = 1014.5 KB (the two tones of the twelve name
-     hues, the format bar's row). Stated, not silent (#345). */
-  /* ag1 (rulings 2864, 2865; MEASURED after the last fix): INDEX 715 → 716. index.html 732 113 → 732 674 chars = 715.5 KB (the hooks of the agent row, the mark, the filter chip and the link of spixi.agent.css).
-     chat.html 1 038 793 → 1 026 154 = 1002.1 KB (hooks +903, the art sheet cut −13 542): CHAT stays 1,015 for the hooks of the next agent batches. Stated, not silent (#345). */
-  const CHAT_KB_CEIL = 1015,   /* ★ artbuild (ruling 2600, the art pack; MEASURED): chat.html 1 021 444 → 1 033 116 chars (+11 672: the glass of the notice, the request bar, the format bar, the code panel and the recording bar, the drawings' tokens) = 1008.9 KB → CHAT 998 → 1009. Stated. */   /* ★ honesttick (MEASURED): chat.html 1 020 790 → 1 021 444 chars (+654: the notice id gate, its chip words, the one-per-run skip) = 997.5 KB → CHAT 997 → 998 (leaves 508 chars). Stated. */   /* ★ imgurl (MEASURED on the integrated tree): chat.html 1 018 412 → 1 019 663 chars (+1 251: the media-origin URL predicate and its sinks, the viewer's failure toast as one function, the keeper's sync calls, the quote / strip URL tiles in the shared bundle) = 995.8 KB → CHAT 995 → 997 (leaves 1.2 KB). Stated. */   /* ★ photo1b #46 r1 fix round (MEASURED): 1 010 722 → 1 016 486 chars (+5 764: the build-time state audit of renderOlderInsert — its key, its refusals and the audit comment, S-1 / R1 / R3) = 992.7 KB → CHAT 989 → 995 (leaves 2.3 KB). Stated. */   /* ★ photo1b (#1755–#1774, MEASURED on the integrated tree): chat.html 986 588 → 1 010 722 chars (+24 134: HV-1 renderOlderInsert + its seam checks, HV-3, HV-4 fadeBandStart, the four dev lines, the PO-4 / PO-6 call sites, and the shared bundle's lite tile / wave; about 10 KB of it comments — they ship, the JS lean strip is parked by #1583 / #1589; at the measured ~0.08 ms/KB ≈ +2 ms of generatePage) = 987.0 KB → CHAT 964 → 989 (leaves 1.9 KB). Stated. */   /* ★ V1A-M Drop 2 (MEASURED on the merge after #46 r2): chat.html 981 290 → 985 607 chars (+4 317: the shared bundle's moment-sheet ixihelp copy, word-tip.js, v1-flags.js + the avatar emoji path, avatar.css + word-tip.css, the 7 new keys, the C-2 bot-channel header avatar swap) = 962.5 KB → CHAT 959 → 964 (leaves 1.5 KB); index.html 665 963 → 683 282 (+17 319: the same bundle + home's M1 wiring (deferred ask, firstixi order, hold) + the M2 word-tip block (placement, observer lifecycle, focus give-back, search hide) with its comments + the 7 keys in 14 dictionaries) = 667.3 KB → INDEX 651 → 670 (leaves 2.7 KB). Stated. */   /* ★ S20G (MEASURED on the merge): chat.html 978 538 → 980 963 chars (+2 425: N-1 dark received bubbles + quotes, F-5 wrap + break-spaces, Q-5 the accent disc / medallion, R-6 the media-send focus rule, N-2 the premium selected chip in the shared chip.css) = 958.0 KB → CHAT 957 → 959 (leaves 1 053); index.html 664 029 → 665 478 (+1 449: R-4 the hero token + windows, N-2 chip.css) = 649.9 KB → INDEX 649 → 651 (leaves 1 146). Stated. */   /* ★ S19 (#1369–#1379, MEASURED on the merge): chat.html 976 631 → 978 233 chars (+1 602: the blind-group notice + its re-render on setChatMode, the accept-echo flags for the offline moment, the pattern default, the per-direction transfer text in the shared bundle, the lifted dark received bubble + quote / voice / name inks in message-bubble.css) = 955.3 KB → CHAT 955 → 957 (1.7 KB headroom); index.html 648 048 → 649 109 (+1 061) = 633.9 KB, INDEX 635 unchanged (1.1 KB). Stated. */   /* ★ #1357 + #1358 (MEASURED): 974 499 → 975 991 chars (+1 492: the shared bundle's address card in wallet-receive + the rocket / bokeh art) = 953.1 KB → 955; index.html 630 807 → 637 974 chars (+7 167 since 052aac6b: the one theme picker + the address card CSS / JS + the rocket / 78 bokeh dots in the art tables) = 623.0 KB → INDEX 618 → 625. Stated. */   /* ★ #1354 + #1355 (MEASURED): 972 145 → 974 499 chars (+2 354: the neutral notice + the guarded chat-accent remaps in composer / attach / voice / select + the accent tokens) = 951.7 KB → 951 → 953; 952 would leave 0.3 KB. Stated. */   /* ★ S17 F #46 r3 (MINOR-3): +11.8 KB = illo.css linked so the moment art moves in the chat (it rendered static) — 949.4 KB measured (a perf-track candidate: only the mo-* rules are needed here) */   /* ★ S17 A + F (#1338 · #1340): +12.4 KB = the shared bundle carries whats-new.js + moment-sheet.js (the card, the seven sheets, the ask / answer client) and the chat's moment wiring (mic · autodl · offline · app · pay · tip) + moment-sheet.css + illo.css (the moment art's motion, #46 r3) — 937.6 KB measured; index.html +20.2 KB = the same bundle + the home wiring + whats-new.css + moment-sheet.css → INDEX 597 → 618 (615.8 KB measured) */   /* ★ S17 (#1334 · #1336): +2.0 KB = the chat-appearance ladders (two new keys, three new grounds, the rings) in the head script and readPatternPrefs, and the S17 tokens (--dl-* / --dc-* / --wn-* / --ch-*) — 924.4 KB measured; index.html +6.1 KB = the S17 motion block of illo.css (What's new scenes, About glass, Moments, the heart) + the same tokens → INDEX 590 → 597 (595.6 KB measured) */   /* ★ S15 (#1301 · #1302 · O-09): +5.3 KB = the send entrance (E) + the pending strip tiles and the composer busy gate (F) + the DOM-built missing-asset panel (O-09) — 918.1 KB measured */   /* ★ S11 r2 (#1263): +11.6 KB = the album mosaic + offer preview + viewer Reply/Save (G, +8.6) and the amount pad for the chat Pay (H, +3) — 912.3 KB measured */   /* ★ S11 (#1262): +6.6 KB = the viewer zoom + paging track (E), the flash paintAck answer, touch-menu blur, paste toast, created-line title/subtitle (C) — 900.7 KB measured */   /* ★ S10 (#1254): +9.5 KB = the media strip, Download all, group reply, toast rules (C report; the S9 sheet removed) — 894 KB measured */   /* ★ S9 (#1244–#1247): +31 KB = the photo grid, preview sheet, paste, viewer paging, played flag, Joined card, a11y (B1 report) */   /* ★ S18 (#1359 – #1361 + the S17 walk fixes, MEASURED on the final merge): index.html 637 974 → 648 048 chars (+10 074: the Add app tiles + field card, the Add contact card / in-field states / known row, the coloured sheet medallions, the group identity card + members card + chip faces in contacts-shell.css / apps-add.css / chip.css, the round-1 fixes, the Tips row moved into Notifications in the shared bundle) = 632.9 KB → INDEX 625 → 635 (2.1 KB headroom); chat.html 975 991 → 976 631 (+640: the identity-band tokens + offline 5 s) = 953.7 KB, CHAT 955 unchanged (1.3 KB). Stated. */ /* ★ DT-1 P1 (#1385 · #1386, MEASURED on the build): index.html 649 109 → 657 088 chars (+7 979: the shared bundle's chats-shell section plan / section heads / hover-action bar + chatlist-item.css + chats-shell.css desktop rules + the pinnedSection key in the 14 dictionaries) = 641.7 KB → INDEX 635 → 644 (2.3 KB headroom); chat.html unchanged (979 327 = 956.4 KB, the S19 base, CHAT 957). Stated. */ INDEX_KB_CEIL = 716;   /* ★ artbuild (ruling 2600; MEASURED): index.html 687 998 → 716 743 chars (+28 745: the update card with its peek, the hint cards, the Explore banner, the app tiles, the glass of the forms) = 699.9 KB → INDEX 672 → 700. Stated; two points for Damir. */   /* macfixa (MEASURED on the integrated tree): index.html 685 092 → 686 746 chars (+1 654: the desktop address-card CSS 1 037, the rail's boot clear in home.html 525, the swipeTouchLock getter 92; with their comments — the swipe lock itself is in spixi.bundle.js, not here) = 670.7 KB → INDEX 670 → 672 (leaves 1.4 KB); chat.html unchanged. Stated. */   /* ★ DT-1 round 2 (#1390–#1393, MEASURED after the #46 fixes): index.html 657 261 → 662 563 chars (+5 302: the List density ladder in the head, the density + pinned-hover CSS, the 4 new keys in every locale) = 647.0 KB → INDEX 644 → 649 (2.0 KB headroom). Stated. */   /* ★ S11 r2 (#1263): +4.9 KB = the 2-step send/receive (H, +3.2) and the hint timing + held entrances (A2, +1.7) — 585.6 KB measured */   /* ★ S11 (#1262): +21.4 KB = seasonal bar + glass update/hint cards + hints wiring (A, ~16 KB) and the illo.css link + inline art hosts (B, ~5 KB) — 580.7 KB measured */
+  /* The largest two pages without their comments: chat.html 468 KB, index.html 332 KB. Each opening reads, translates and encodes the whole
+     page, about 0.08 ms for a KB on a Galaxy A52. A change that needs a higher limit says by how much and why. */
+  const CHAT_KB_CEIL = 480, INDEX_KB_CEIL = 342;
   ok(chatBuilt.length < CHAT_KB_CEIL * 1024 && indexBuilt.length < INDEX_KB_CEIL * 1024,
-    '★ #345 THE POINT: chat.html is under ' + CHAT_KB_CEIL + ' KB (was 2019 KB; it is ' + Math.round(chatBuilt.length / 1024) + ' KB today) and index.html under ' + INDEX_KB_CEIL + ' KB (was 1625 KB; ' + Math.round(indexBuilt.length / 1024) + ' KB today). At the measured ~0.08 ms/KB, chat.html\'s generatePage leg should fall from ~172 ms to ~' + Math.round(chatBuilt.length / 1024 * 0.08) + ' ms');
+    '★ #345 THE POINT: chat.html is under ' + CHAT_KB_CEIL + ' KB (' + Math.round(chatBuilt.length / 1024) + ' KB today) and index.html under ' + INDEX_KB_CEIL + ' KB (' + Math.round(indexBuilt.length / 1024) + ' KB today)');
   /* ★ #346 review r2 MINOR-1: empty_detail.html DOES get a guard now — just no bundle
      probe. #345 gated the whole block on the bundle, which meant the one shell that
      never carries it could render completely unstyled with no message: the desktop
@@ -8585,18 +8288,12 @@ console.log('#345 — shared bundle, strings, icons and base CSS are external');
   {
     const bs = readFileSync(join(root, 'scripts/build-shells.mjs'), 'utf8');
     ok(/:root \{ --spixi-base-css: 1; \}/.test(readFileSync(join(root, 'src/styles/base.css'), 'utf8'))
-      && /boot-guard probe preflight OK/.test(bs),
+      && /does not define ' \+ token \+ ', which the boot guard reads/.test(bs),
       '★ #346 review MINOR-1: base.css carries a load sentinel, and the BUILD fails if either probe token is renamed. Without the sentinel 59 KB of reset and layout could vanish with no message; without the build check, renaming the token would paint a red error panel over a healthy app in every shell');
-    /* ★ r2 MINOR-2/3: the probe check must run BEFORE any file is written, strip
-       comments, and tolerate whitespace before the colon. As first written it sat
-       inside the EXTERNALS loop — so it printed "Nothing was written." after writing
-       three files, leaving a NEW bundle beside 22 OLD shells — and it was a raw
-       substring test, so a commented-out declaration PASSED and legal
-       `--spacing-16 : 16px` FAILED. */
-    ok(bs.indexOf('boot-guard probe preflight OK') < bs.indexOf('mkdirSync(OUT_DIR')
-      && /replace\(\/\\\/\\\*\[\\s\\S\]\*\?\\\*\\\/\/g, ' '\)/.test(bs)
-      && /token\.replace\(\/-\/g, '\\\\-'\) \+ '\\\\s\*:'/.test(bs),
-      '★ #346 review r2 MINOR-2/3: the probe preflight runs before ANY write (so "Nothing was written." is true and no bundle/shell version skew can result), strips comments, and allows whitespace before the colon');
+    /* The check runs before anything is written, and it reads the sheets without their comments. */
+    ok(bs.indexOf('which the boot guard reads') > 0 && bs.indexOf('which the boot guard reads') < bs.indexOf('writeFileSync(path')
+      && /stripCss\(readFileSync\(join\(root, rel\), 'utf8'\)\)/.test(bs),
+      '★ #346 review r2 MINOR-2/3: the check of the two properties runs before ANY write and reads the sheets without their comments, so a declaration in a comment does not pass');
   }
   ok(chatBuilt.indexOf('spixi.icons.js"].filter') < 0
     && /\[!window\.SpixiIcons[\s\S]{0,200}!window\.Spixi&&"spixi\.bundle\.js"/.test(chatBuilt),
@@ -8612,8 +8309,6 @@ console.log('#345 — shared bundle, strings, icons and base CSS are external');
   ok(/const problems = \[\];[\s\S]{0,1200}?for \(const key of Object\.keys\(SHELLS\)\) \{/.test(shellsScript)
     && /for \(const key of keys\) \{[\s\S]{0,400}?inlineHtml\(/.test(shellsScript),
     '★ #346: the bundle preflight walks EVERY shell, not the subset being built. Since #345 there is ONE spixi.bundle.js behind all 21 consumers and it is rewritten unconditionally — so `build-shells.mjs chat` republished it for everybody while checking only chat.html. Reproduced: drop an export, build `chat`, and settings.html gets createSettingsHub === undefined with the boot guard silent, because window.Spixi DOES exist');
-  ok(/\\ssrc=\["'\]/.test(inlineLib) && !/\\bsrc=\["'\]/.test(inlineLib),
-    '★ #346 review MAJOR-3: the gate requires WHITESPACE before src. `\\b` matches inside `data-src=`, which is the attribute step 3 writes onto every script it successfully inlines — so the gate rejected the inliner\'s OWN output and `build-shells.mjs apps` and `payments`, both named in this script\'s usage block, died blaming an attribute that was not there');
   /* ★ #346 review r2 NIT-3: a BEHAVIOURAL check, because a source regex cannot tell a
      working gate from a broken one. Running the inliner with an EMPTY external map is
      exactly what `build-shells.mjs apps` and `payments` do — every script gets inlined
@@ -8626,8 +8321,19 @@ console.log('#345 — shared bundle, strings, icons and base CSS are external');
   } catch (e) {
     ok(false, '★ #346 review r2: the inliner accepts its OWN `data-src` output — it threw: ' + e.message);
   }
-  ok(/<script src> not inlined/.test(inlineLib) && /tagsOnly/.test(inlineLib),
-    '★ #346: a <script src> carrying defer/async/type/nonce is now a BUILD FAILURE. The inliner matched only the bare tag, and the leftover scan strips every script block before it looks — so such a tag was neither inlined nor flagged, and the shell shipped pointing at a file that is not beside it: a blank screen, no build error. The scan strips script BODIES first, so scan.html\'s runtime-injected html5-qrcode tag cannot false-positive');
+  {
+    const { inlineHtml } = await import('../scripts/lib/inline.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'inline-')), left = (page, external) => {
+      writeFileSync(join(dir, 'p.html'), page);
+      try { inlineHtml(join(dir, 'p.html'), { external }); return 'built'; } catch (e) { return e.message; }
+    };
+    writeFileSync(join(dir, 'a.js'), 'f("<script src=\\"js/late.js\\">");');
+    const ext = new Map([['a.js', 'b.js']]);
+    const got = [left('<script src="a.js"></script>', ext), left('<script src="a.js"></script>'), left('<script defer src="a.js"></script>'), left('<script src="a.js" async></script>', ext), left('<img src="x.png">'), left('<link rel="icon" href="x.png">')];
+    rmSync(dir, { recursive: true, force: true });
+    ok(got.slice(0, 2).every((x) => x === 'built') && got.slice(2).every((x) => /unresolved relative refs remain/.test(x)),
+      '★ #346: a <script src> with one more attribute, a picture and a link that the inliner did not put in are BUILD FAILURES, or the page would ship pointing at a file that is not beside it; a declared external and a tag inside the text of a script are fine — ' + got.map((x) => x.slice(0, 30)).join(' | '));
+  }
 }
 
 console.log('#343 — instant chrome, first-commit fade, message window');
@@ -21315,7 +21021,6 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   {
     const RAW = 'Spixi/Resources/Raw/html';
     const rawDir = join(root, RAW);
-    const stripMod2 = await import(new URL('../scripts/strip-release.mjs', import.meta.url));
     const listFiles = (dir) => {
       const out = [];
       const walk = (d) => { for (const n of readdirSync(d)) { const q = join(d, n); if (statSync(q).isDirectory()) walk(q); else out.push(q); } };
@@ -21466,36 +21171,21 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     /* H · the csproj still includes Raw/** wholesale — which is WHY this block prunes */
     ok(/<MauiAsset Include="Resources\\Raw\\\*\*"/.test(rdf('Spixi/Spixi.csproj')),
       '★ Session N premise: Resources/Raw/** is included wholesale (no per-file MauiAsset list) — every file under Raw/html ships, so the reachability gate above is the only pruner');
-    /* J · the Release packaging strip target (#46 auditor A MINOR-4: it had no pin). Pinned:
-       Release-only default, the target's condition, the two properties evaluated INSIDE the
-       target (auditor A MAJOR-1: in the body $(IntermediateOutputPath) is still empty), the
-       Remove+Include pair with the wholesale include's LogicalName shape, and BeforeTargets. */
+    /* J · what is packed is what is committed: no target of the project touches the packed files or runs a program. By hand, with
+       MSBuild, for the four targets: scripts/pins-final2/package.mjs. */
     {
-      const cs = stripCode(rdf('Spixi/Spixi.csproj'));
-      const tgt = (() => { const a = cs.indexOf('<Target Name="SpixiStripReleaseHtml"'); const b = a < 0 ? -1 : cs.indexOf('</Target>', a); return (a < 0 || b < 0) ? '' : cs.slice(a, b); })();
-      ok(/<SpixiStripHtml Condition="'\$\(SpixiStripHtml\)' == '' and '\$\(Configuration\)' == 'Release'">true<\/SpixiStripHtml>/.test(cs)
-        && /<Target Name="SpixiStripReleaseHtml" BeforeTargets="PrepareForBuild" Condition="'\$\(SpixiStripHtml\)' == 'true'">/.test(cs),
-        '★ Session N strip target: defaults ON only for Release (Debug never runs node), gated on SpixiStripHtml (opt-out = -p:SpixiStripHtml=false), hooked BeforeTargets=PrepareForBuild');
-      ok(tgt.length > 0 && /<PropertyGroup>\s*<SpixiStripHtmlDir>\$\(\[MSBuild\]::NormalizeDirectory\('\$\(MSBuildProjectDirectory\)', '\$\(IntermediateOutputPath\)', 'spixi-strip', 'html'\)\)<\/SpixiStripHtmlDir>/.test(tgt)
-        && /<SpixiStripScript>\$\(\[MSBuild\]::NormalizePath\('\$\(MSBuildProjectDirectory\)', '\.\.', 'scripts', 'strip-release\.mjs'\)\)<\/SpixiStripScript>/.test(tgt)
-        && !/<SpixiStripHtmlDir>/.test(cs.slice(0, cs.indexOf('<Target Name="SpixiStripReleaseHtml"'))),
-        '★★ Session N strip target: SpixiStripHtmlDir/SpixiStripScript are evaluated INSIDE the target (target time — the TFM-suffixed obj dir), never in the project body where IntermediateOutputPath is still empty and the strip would land in the working tree, one dir for four TFMs');
-      ok(/<Exec Command="node &quot;\$\(SpixiStripScript\)&quot; --out &quot;\$\(SpixiStripHtmlDir\)\.&quot;" \/>/.test(tgt)   // the trailing "." — a dir ending in "\" before the closing quote is an ESCAPED quote to CommandLineToArgvW (reviewer MAJOR-1)
-        && /<MauiAsset Remove="Resources\\Raw\\html\\spixi\.tokens\.css" \/>/.test(tgt)
-        && /<MauiAsset Include="\$\(SpixiStripHtmlDir\)spixi\.tokens\.css" LogicalName="html\$\(\[System\.IO\.Path\]::DirectorySeparatorChar\)spixi\.tokens\.css" \/>/.test(tgt)
-        && /<MauiAsset Include="Resources\\Raw\\\*\*" LogicalName="%\(RecursiveDir\)%\(Filename\)%\(Extension\)" \/>/.test(cs),
-        '★ Session N strip target: Exec runs the allowlist script into the obj dir; the ONE asset is Removed then re-Included from there with the LogicalName the wholesale include would have produced (html + native separator + file) — no duplicate LogicalName, no second copy');
-      const swapped = [...tgt.matchAll(/<MauiAsset (Remove|Include)="[^"]*?([a-z.-]+\.css)"/g)].map((m) => m[1] + ':' + m[2]).sort().join(',');
-      ok(stripMod2.STRIP_ALLOWLIST.length === 1 && swapped === stripMod2.STRIP_ALLOWLIST.map((f) => 'Include:' + f + ',Remove:' + f).join(','),
-        '★ Session N: the csproj Remove+Include pairs are EXACTLY the allowlist — an allowlist entry without its csproj pair would strip nothing that ships, and a csproj swap off the list would ship a file gate 1 never checks. Got: ' + swapped);
+      const projects = ['Spixi/Spixi.csproj', 'Spixi/SpixiNext.targets'].map((f) => stripCode(rdf(f)));
+      const inTargets = projects.flatMap((t) => [...t.matchAll(/<Target\b[\s\S]*?<\/Target>/g)].map((m) => m[0]));
+      const assets = (projects[0].match(/<MauiAsset\b[^>]*>/g) || []).map((x) => x.replace(/\s+/g, ' '));
+      ok(inTargets.length >= 5 && inTargets.every((t) => !/MauiAsset|<Exec\b|<Copy\b/.test(t)) && assets.length === 3 && !/MauiAsset/.test(projects[1]) && !projects.some((t) => /<(?:AndroidAsset|BundleResource)\b/.test(t)),
+        'the package holds the files of the repository: none of the ' + inTargets.length + ' targets of Spixi.csproj and SpixiNext.targets touches a MauiAsset, runs a program or copies a file, and there is no AndroidAsset and no BundleResource — MauiAsset lines: ' + assets.length);
     }
     /* I · build-shells: every key builds by default (the #288 stale-artifact class) */
     {
       const bs = stripCode(rdf('scripts/build-shells.mjs'));
       const keys = [...bs.matchAll(/^  ([a-z_]+):\s*\{ in:/gm)].map((m) => m[1]).sort();
-      const def = (bs.match(/const DEFAULT = \[([\s\S]*?)\];/) || ['', ''])[1].match(/'([a-z_]+)'/g).map((x) => x.replace(/'/g, '')).sort();
-      ok(keys.length === 18 && keys.join(',') === def.join(','),
-        '★★ Session N: build-shells SHELLS ≡ DEFAULT (18 keys) — no excluded/legacy target left, so `all`, the default and the --check gate all cover exactly what ships. SHELLS: ' + keys.length + ' DEFAULT: ' + def.length);
+      ok(keys.length === 18 && /const keys = \[\.\.\.new Set\(process\.argv\.slice\(2\)/.test(bs) && /if \(!keys\.length \|\| keys\.includes\('all'\)\) keys\.splice\(0, keys\.length, \.\.\.Object\.keys\(SHELLS\)\);/.test(bs),
+        '★★ build-shells: a run with no page named, `all` and --check build every key of SHELLS, so no page can be left out of a build. SHELLS: ' + keys.length);
     }
   }
 
@@ -24457,19 +24147,12 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ['src/demo/spixi.iife.js',             'Spixi/Resources/Raw/html/spixi.bundle.js'],
     ['src/demo/strings.iife.js',           'Spixi/Resources/Raw/html/spixi.strings.js'],
   ];
-  /* ★ Session N — the comment-strip fork's GATE 2 reaches this pin. Over a PACKAGED tree
-     (scripts/smoke-packaged.mjs, SPIXI_PACKAGED_FROM set) an allowlisted stylesheet is
-     strip(src) by design, so the honest identity there is built ≡ stripCssComments(src)
-     — the same transform, imported from the script that ships it, not re-implemented.
-     Every non-allowlisted copy stays byte-identical in BOTH runs, which is the point. */
-  const stripMod = await import(new URL('../scripts/strip-release.mjs', import.meta.url));
-  const packagedRunF = !!process.env.SPIXI_PACKAGED_FROM;
+  /* A built copy is its source without the comments. The comparison is the one of scripts/quality, not the reader that took them out. */
+  const { codeDiff } = await import(new URL('./lib/strip-comments.mjs', import.meta.url));
   for (const [src, built] of COPIES) {
-    let same = false;
-    const onList = stripMod.STRIP_ALLOWLIST.includes(built.split('/').pop());
-    try { same = (packagedRunF && onList) ? stripMod.stripCssComments(rdF(src)) === rdF(built) : rdF(src) === rdF(built); } catch (_) { same = false; }
-    ok(same, '★★ SESSION F: the BUILT ' + built.split('/').pop() + ' is ' + ((packagedRunF && onList) ? 'strip(' + src.split('/').pop() + ') — the packaged form (Session N gate 2)' : 'byte-identical to ' + src.split('/').pop())
-      + ' — the app loads the built copy, so a value pinned only in src/ proves nothing about what ships (mutations M10/M11/M12/M13 each survived on exactly this gap)');
+    const diff = codeDiff(built, rdF(src), rdF(built));
+    ok(diff === null, '★★ SESSION F: the BUILT ' + built.split('/').pop() + ' holds the code of ' + src.split('/').pop()
+      + ' — the app loads the built copy, so a value pinned only in src/ proves nothing about what ships' + (diff ? ' — ' + JSON.stringify(diff) : ''));
   }
 
   /* ★★ THE DICTIONARY THE WEBVIEW LOADS MUST BE THE DICTIONARY WE WROTE.
@@ -24940,7 +24623,7 @@ console.log('#711 / #712: floating composer + the notifications sub-labels');
       '★★ #711 [' + label + ']: #chat-composer lives INSIDE .c-chat-canvas (after #messages) — the composer floats over the pattern, still in the flex flow (keyboard margin, tray, request pane unchanged)');
     ok(/new ResizeObserver\(publish\)\.observe\(slot\);/.test(t) && /setProperty\('--composer-h', h \+ 'px'\)/.test(t) && /const h = slot\.offsetHeight;/.test(t)   /* ★ Session K re-base: the height is read once into `h` (the tray re-pin reads it too) */
        /* ★ #976 (N1) re-base: each slot adds the keyboard lift after --composer-h (the office-fix block derives it for EVERY reader) */
-       && /inset-block-end: calc\(var\(--composer-h, 0px\) \+ var\(--composer-lift, 0px\) \+ var\(--spacing-16\)\);\s*\/\* primary bottom slot/.test(t)
+       && /\.chat-mention-fab \{[^}]*inset-block-end: calc\(var\(--composer-h, 0px\) \+ var\(--composer-lift, 0px\) \+ var\(--spacing-16\)\);/.test(t)
        && /inset-block-end: calc\(var\(--composer-h, 0px\) \+ var\(--composer-lift, 0px\) \+ var\(--spacing-16\) \+ var\(--size-target-min\) \+ var\(--spacing-8\)\);/.test(t),
       '★ #711 [' + label + ']: the composer publishes its height (--composer-h, ResizeObserver) and the @ FAB\'s two slots read it — the FABs float ABOVE the composer, never under it');
   }
@@ -25623,28 +25306,11 @@ console.log('Session H ⑥: the artifact gates');
      gate to all 18 shells. */
   {
     let ok1 = true, tail = '';
-    /* ★ Session N — GATE 2 of the comment-strip fork (strip-release.mjs). When this suite
-       runs over a PACKAGED tree (scripts/smoke-packaged.mjs sets SPIXI_PACKAGED_FROM to the
-       committed Raw/html the package was derived from), the allowlisted stylesheet is
-       stripped by design and can no longer equal a fresh build — so the artifact gate is
-       GATE 1 instead: packaged ≡ strip(committed), run by the COMMITTED tree's own
-       strip-release.mjs against THIS tree. Both gates ask the same question of a different
-       stage: "is what is here a faithful transform of what was reviewed?" The normal run
-       (no env) is unchanged. */
-    const packagedFrom = process.env.SPIXI_PACKAGED_FROM;
-    if (packagedFrom) {
-      try {
-        tail = execFileSync(process.execPath, [join(packagedFrom, '..', '..', '..', '..', 'scripts/strip-release.mjs'), '--check', join(root, 'Spixi/Resources/Raw/html')], { encoding: 'utf8' }).trim().split('\n').pop();
-      } catch (e) { ok1 = false; tail = String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-4).join(' · '); }
-      ok(ok1 && /GATE 1 OK/.test(tail),
-        '★★ Session N GATE 1 (packaged run): strip-release --check — the packaged tree ≡ strip(committed) and nothing else moved — ' + tail);
-    } else {
-      try {
-        tail = execFileSync(process.execPath, [join(root, 'scripts/build-shells.mjs'), '--check'], { encoding: 'utf8' }).trim().split('\n').pop();
-      } catch (e) { ok1 = false; tail = String(e.stdout || e.message).trim().split('\n').slice(-4).join(' · '); }
-      ok(ok1 && /every generated artifact matches a fresh build/.test(tail),
-        '★★ C MAJOR-1 GATE: build-shells --check — every SHIPPED shell matches a fresh in-memory build (a stale Raw/html can no longer pass the suite) — ' + tail);
-    }
+    try {
+      tail = execFileSync(process.execPath, [join(root, 'scripts/build-shells.mjs'), '--check'], { encoding: 'utf8' }).trim().split('\n').pop();
+    } catch (e) { ok1 = false; tail = (String(e.stdout || '') + String(e.stderr || e.message)).trim().split('\n').slice(-4).join(' · '); }
+    ok(ok1 && /every generated artifact matches a fresh build/.test(tail),
+      '★★ C MAJOR-1 GATE: build-shells --check — every SHIPPED shell matches a fresh in-memory build (a stale Raw/html can no longer pass the suite) — ' + tail);
   }
   /* ★★ C MAJOR-2: the icons REGISTRY EQUALITY gate. generate-icons writes icons.js and
      icons.iife.js from one string; Session G shipped them out of sync (external-link in
@@ -25672,19 +25338,15 @@ console.log('Session H ⑥: the artifact gates');
       '★ C MINOR-3: the check compares BOTH directions (missing + stale + orphan)');
   }
   /* ★ C MINOR-4: the shell writes carry the bundle\'s integrity gate */
-  ok(/generated output contains a NUL byte/.test(rdF('scripts/build-shells.mjs')) && /SHORT WRITE/.test(rdF('scripts/build-shells.mjs')) && /firstLoneSurrogateSh/.test(rdF('scripts/build-shells.mjs')),
+  ok(/generated output contains a NUL byte/.test(rdF('scripts/build-shells.mjs')) && /SHORT WRITE/.test(rdF('scripts/build-shells.mjs')) && /firstLoneSurrogate\(text\)/.test(rdF('scripts/build-shells.mjs')),
     '★ C MINOR-4: build-shells checks every write for NUL / lone surrogate / short write, in memory AND read back (#255/#262 both shipped NUL debris into Raw/html before this)');
   /* ★ C MINOR-6: DEFAULT membership DERIVED from the two literals, not enumerated */
   {
     const bs = rdF('scripts/build-shells.mjs');
     const shellsBlock = bs.slice(bs.indexOf('const SHELLS = {'), bs.indexOf('};', bs.indexOf('const SHELLS = {')));
     const shellKeys = [...shellsBlock.matchAll(/^\s{2}(?:'([a-z_0-9]+)'|([a-z_0-9]+)):\s*\{/gm)].map((m) => m[1] || m[2]);
-    const defBlock = bs.slice(bs.indexOf('const DEFAULT = ['), bs.indexOf('];', bs.indexOf('const DEFAULT = [')));
-    const defKeys = [...defBlock.matchAll(/'([a-z_0-9]+)'/g)].map((m) => m[1]);
-    const legacyOnly = shellKeys.filter((k) => !defKeys.includes(k));
-    ok(shellKeys.length >= 18 && defKeys.length >= 18 && new Set(defKeys).size === defKeys.length
-       && defKeys.every((k) => shellKeys.includes(k)) && legacyOnly.length <= 1,
-      '★ C MINOR-6 (derived): every SHELLS key is in DEFAULT except at most the one legacy-demo key — a shell added to SHELLS but not DEFAULT (the #288 class, hit twice) now fails structurally. SHELLS=' + shellKeys.length + ' DEFAULT=' + defKeys.length + ' legacyOnly=' + JSON.stringify(legacyOnly));
+    ok(shellKeys.length >= 18 && !/const DEFAULT\b/.test(bs),
+      '★ C MINOR-6: there is no second list of pages beside SHELLS that a new page could be missing from. SHELLS=' + shellKeys.length);
   }
 }
 
@@ -28360,25 +28022,6 @@ console.log('★★ Session O — the #46 loop over Sessions M + N');
       '★★ Session O ⑫ (+ Session P): all three preload stages (the page path, the modal path and the pre-warm spare) open with `Opacity = 0` and NOTHING sets IsVisible on a stage — an invisible view is skipped by layout, so the staged WebView would boot against a zero-sized viewport and re-lay-out in front of the user at present. Got ' + inits.length + ' stage initializer(s)');
   }
 
-  /* ═══ ⑭ the packaging strip FAILS THE BUILD instead of shipping an empty stylesheet ═══
-     The ItemGroup REMOVES the committed spixi.tokens.css and includes the stripped one. If
-     the strip produced nothing, that swap packages a build with no tokens at all — every
-     shell unstyled, and no gate between there and the store. The Error must sit BETWEEN the
-     Exec and the swap: after it, the file is already gone from the item list.
-     ⚠ stripCode strips XML comments too, so the comment above the Error cannot satisfy it. */
-  {
-    const csproj = stripCode(rdO('Spixi/Spixi.csproj'));
-    const t0 = csproj.indexOf('<Target Name="SpixiStripReleaseHtml"');
-    const t1 = csproj.indexOf('</Target>', t0 + 1);
-    ok(t0 >= 0 && t1 > t0, '★ Session O: the SpixiStripReleaseHtml target resolves as a slice in Spixi.csproj');
-    const target = t0 >= 0 && t1 > t0 ? csproj.slice(t0, t1) : '';
-    const iExec = target.indexOf('<Exec Command=');
-    const iErr = target.indexOf('<Error Condition="!Exists(\'$(SpixiStripHtmlDir)spixi.tokens.css\')"');
-    const iItems = target.indexOf('<ItemGroup>');
-    ok(iExec > 0 && iErr > iExec && iItems > iErr,
-      '★★ Session O ⑭: inside SpixiStripReleaseHtml the existence Error stands AFTER the strip Exec and BEFORE the ItemGroup that swaps the asset — the swap removes the committed spixi.tokens.css, so a strip that produced nothing would package every shell unstyled with no gate left between there and the store');
-  }
-
   /* ═══ ⑮ the #797 row is FINDABLE BY KEY ═══
      It shipped with the id and date collapsed into one cell (`| 797 | **THE …`), so the row
      had four columns where every other row has five, and no `#797` to search for. A decision
@@ -28389,47 +28032,12 @@ console.log('★★ Session O — the #46 loop over Sessions M + N');
       '★★ Session O ⑮: the #797 DECISIONS row carries its key and date in their own columns — it shipped as `| 797 | **THE …`, a four-column row with no `#797` anywhere to grep for');
   }
 
-  /* ═══ ⑯ the strip's POST-CONDITION VIEW does not throw on an unquoted url() that holds a comment opener ═══
-     #46 r1 MINOR-1. `stripped()` cross-checks src against out through `view`, an independent
-     regex masker. It had no url() branch, so an unquoted `url(x/*y)` opened a comment scan
-     in the VIEW: the scanner copies that url verbatim and removes the real comment after it,
-     so `out` no longer holds the comment TERMINATOR the runaway match needed — no comment matched at all,
-     `/*` survived into `vo`, and the "a /* survived the strip" Error fired on CORRECT input.
-     A packaging step that throws on valid CSS fails the Release build.
-     Pinned on BOTH sides, because neither alone is enough:
-       · BEHAVIOURAL — the real exported stripCssComments over the reviewer's exact input,
-         and the properties either side of the comment must survive (#771: the function
-         under test is never stubbed). This proves the transform, not the view.
-       · SOURCE — the view's alternation must NAME a `url(` branch at all. The view is not
-         exported, so no behavioural pin can reach it, and its absence IS the defect this
-         whole item is about.
-         ★ #46 r2 MINOR-5: this clause used to also require `iCom > iUrl` and its message
-         called that ordering "the fix". It was INERT and the mechanism was FALSE. JS
-         alternation is tried left-to-right AT EACH POSITION, and the regex engine advances
-         one position at a time, so the branch that wins is the one whose match STARTS
-         earliest in the input — order in the pattern only breaks a tie at the SAME offset,
-         and `url(` and `/*` cannot both start at one offset. Writing the url branch second
-         would work identically; the clause could never go red for any real edit. Dropped,
-         and the alternation is left in its readable order.
-     ⚠ RAW read of strip-release.mjs, declared: the docblock beside the alternation quotes
-     the defective input, so a stripCode read would delete the very lines the negative needs
-     to be honest about — and every clause here is POSITIVE (#771). */
+  /* ═══ ⑯ a comment sign inside an unquoted url() is content ═══ */
   {
-    const stripModO = await import(new URL('../scripts/strip-release.mjs', import.meta.url));
     const inputO = '.zz { background: url(x/*y); }\n/* real */\n.zz2 { --zz-k4: 1; }\n';
-    let outO = '', threwO = '';
-    try { outO = stripModO.stripCssComments(inputO); } catch (e) { threwO = String(e && e.message); }
-    ok(threwO === '' && outO.includes('url(x/*y)') && outO.includes('--zz-k4: 1')
-      && !outO.includes('/* real */'),
-      '★★ Session O ⑯ (behavioural): stripCssComments keeps an unquoted `url(x/*y)` byte-for-byte, drops the real comment after it, and keeps the declaration on the far side — got ' + JSON.stringify(outO.replace(/\n+/g, ' ')) + (threwO ? ' · threw: ' + threwO : ''));
-
-    const srcO = rdO('scripts/strip-release.mjs');
-    const iView = srcO.indexOf('const view = (t) => t.replace(');
-    const alt = iView >= 0 ? srcO.slice(iView, srcO.indexOf(');', iView)) : '';
-    const iUrl = alt.indexOf('url\\(');
-    const iCom = alt.indexOf('\\/\\*');
-    ok(iView >= 0 && iUrl >= 0 && iCom >= 0,
-      '★★ Session O ⑯ (source): the post-condition view\'s alternation names an unquoted `url\\(` branch (offset ' + iUrl + ') beside its comment branch `\\/\\*` (offset ' + iCom + ') — WHETHER it names one at all is the property, because the view is not exported and no behavioural pin can reach it. Their ORDER is inert: the alternation is tried left-to-right at each position but the engine advances a position at a time, so the branch that STARTS earliest wins regardless of how the pattern is written');
+    const outO = stripCssComments(inputO);
+    ok(outO.includes('url(x/*y)') && outO.includes('--zz-k4: 1') && !outO.includes('/* real */'),
+      '★★ Session O ⑯: stripCssComments keeps an unquoted `url(x/*y)`, drops the real comment after it, and keeps the declaration on the far side — got ' + JSON.stringify(outO.replace(/\n+/g, ' ')));
   }
 }
 
@@ -31112,8 +30720,8 @@ console.log('★★ handover-gate fix batch — the security pins');
            (#258) — so a blanked span there is a false GREEN on exactly its own subject.
          · a naive `stripCssComments` (one block regex, literal-blind) read by ~70 CSS
            pins, plus a second LOCAL copy of it in the Session C block.
-       Both now route through a repaired reader — `stripCode` and the tokenizer exported by
-       `scripts/strip-release.mjs` — so this clause is the sweep that says so.
+       Both now route through a repaired reader — `stripCode` and the reader of
+       `scripts/lib/strip-comments.mjs` — so this clause is the sweep that says so.
 
        ★★ AND IT IS HONEST ABOUT WHAT THE SWEEP CAN SEE. Measured before it was written:
        the old strippers deleted ZERO live lines from the 18 shells and ZERO live
@@ -32714,26 +32322,8 @@ console.log('handover gate — the second fix batch (log reach · frontend NITs)
         offenders.push(p.slice(root.length + 1) + ' → ' + arg.slice(0, 60));
       }
     }
-    /* TWO CARVE-OUTS, and each one is EARNED by a clause below rather than waved past.
-       Both are in the build scripts, both compose a string from values that are literals
-       in the SAME FILE, and no runtime input reaches either. The set is frozen by the
-       replacement's own text: it may shrink, it may never grow. */
-    const BUILD_CARVEOUTS = ["DEVICE_CSS + '\\n</head>'", "'<script>(function(){var m=['"];
-    const realOffenders = offenders.filter((o) => !BUILD_CARVEOUTS.some((c) => o.includes(c)));
-    /* the carve-outs' PREMISE, asserted: DEVICE_CSS is a literal const, and every `guards`
-       entry is a literal push. Change either to take a runtime value and this fails, which
-       is what stops the carve-out becoming a hole. */
-    const inl = stripCode(rdG('scripts/lib/inline.mjs'));
-    const bsh = stripCode(rdG('scripts/build-shells.mjs'));
-    const guardPushes = [...bsh.matchAll(/guards\.push\(\s*([\s\S]*?)\);/g)].map((m) => m[1].trim());
-    /* ⚠ my first version of this looked for an identifier followed by `(` or `.`, and a
-       mutation walked through it with `name + '…'` — a bare identifier is enough to carry
-       a runtime value. After the string literals are removed, NO identifier may remain. */
-    const guardsAllLiteral = guardPushes.length > 0
-      && guardPushes.every((g) => !/[A-Za-z_$][\w$]*/.test(g.replace(/(['"`])(?:[^\\]|\\.)*?\1/g, '')));
-    ok(files34.length > 40 && realOffenders.length === 0
-       && /^const DEVICE_CSS =\s*$/m.test(inl) && guardsAllLiteral,
-      '★★ GATE 34 (O-12): a WALK over every `.replace(` in ' + files34.length + ' files under src/components, src/shells, src/bridge plus the two build scripts finds ' + realOffenders.length + ' whose replacement is a runtime value passed as a STRING. Offenders: [' + realOffenders.join(' | ') + ']. Two build-script sites are carved out and their PREMISE is asserted here — DEVICE_CSS is a literal const and all ' + guardPushes.length + ' `guards.push` arguments are literals, so no runtime value reaches either. A nickname is peer data, and in that argument position "$&" is substitution syntax');
+    ok(files34.length > 40 && offenders.length === 0,
+      '★★ GATE 34 (O-12): a WALK over every `.replace(` in ' + files34.length + ' files under src/components, src/shells, src/bridge plus the two build scripts finds ' + offenders.length + ' whose replacement is a runtime value passed as a STRING. Offenders: [' + offenders.join(' | ') + ']. A nickname is peer data, and in that argument position "$&" is substitution syntax');
   }
 
   /* ══ GATE 35 — C-3 REGRESSION: THE PEER-FORGET HELPER STILL RUNS ON EVERY "GONE" ══
@@ -33757,19 +33347,11 @@ console.log('#907: the history window counts visible messages');
 }
 
 /* ══ GATE 44 — A GATE THAT CANNOT RUN MUST FAIL WHERE THE SUITE CAN SEE IT ════════
-   ★★ THE DEBT THIS PAYS. On 2026-09-07 four gates were found green-by-silence in one
-   afternoon (walk R, W-R6…W-R9): `strip-release`'s main-module guard had disabled GATE 2
-   on EVERY Mac since the fork, `local-nuget` was excluded from the package so gate 22 had
-   been unpassable since Session R, and no pin had ever opened the artwork or an
-   `Info.plist`. The tally in `docs/walk-r-ios-results-2026-09-07.md` names the shape:
-   THE SUITE PINNED WHAT A THING DECLARES AND NEVER THAT IT WORKS.
-
-   `strip-release.mjs` says so in its own docblock — "⚠ OWED: a pin. The property is
-   'the CLI runs when this file is invoked through a SYMLINKED path', and no pin in the
-   suite asserts it — which is exactly why a broken gate went unnoticed."  This is it.
+   A main-module guard that compares `import.meta.url` with the path as it was typed is false when the script is started through a
+   link, and then the command line exits 0 and does nothing. No output looks like a pass.
 
    ★ CLAUSE (a) EXECUTES the script. It does not read it. The invocation carries NO
-   arguments, so the CLI's own last line prints the usage and exits 2 — no file is read,
+   arguments, so the script prints its usage and exits 2 — no file is read,
    nothing is written, and the two outcomes are unmistakable:
        guard WORKS  → status 2, the usage line on stderr
        guard BROKEN → status 0, stdout and stderr both EMPTY   ← the W-R6 failure, exactly
@@ -33787,11 +33369,7 @@ console.log('#907: the history window counts visible messages');
    whose CODE names `process.argv[1]` must compare REALPATHS ON BOTH SIDES. Today that set
    has one member; the day a second script grows a main-module guard of the old shape, this
    goes red before it can hide anything.
-   ⚠ DECLARED: the sweep runs over stripCode'd source, and it has to. strip-release.mjs
-   QUOTES the broken form inside the docblock that explains it, so a raw-text sweep would
-   convict the file that documents the fix (#771). The premise below asserts the strip
-   actually removed that quotation — if it ever stops doing so, this pin says so rather
-   than silently inverting. */
+   The sweep runs over stripCode'd source, so a comment that quotes the broken form is not a finding. */
 {
   const { spawnSync } = await import('node:child_process');
   const { symlinkSync } = await import('node:fs');
@@ -33803,19 +33381,19 @@ console.log('#907: the history window counts visible messages');
     const link = join(tmpG44, 'scripts-link');
     symlinkSync(join(root, 'scripts'), link, 'junction');
     const run = (p) => spawnSync(process.execPath, [p], { encoding: 'utf8' });
-    viaLink = run(join(link, 'strip-release.mjs'));
-    direct = run(join(root, 'scripts', 'strip-release.mjs'));
+    viaLink = run(join(link, 'quality', 'js-equal.mjs'));
+    direct = run(join(root, 'scripts', 'quality', 'js-equal.mjs'));
   } catch (e) {
     linkErr = String(e && e.message ? e.message : e);
   } finally {
     try { rmSync(tmpG44, { recursive: true, force: true }); } catch (_) {}
   }
-  const ran = (r) => !!r && r.status === 2 && /strip-release: one of/.test(String(r.stderr || ''));
+  const ran = (r) => !!r && r.status === 2 && /^usage: node scripts\/quality\/js-equal/.test(String(r.stderr || ''));
   const shape = (r) => !r ? 'NOT RUN' : 'status=' + r.status + ' stdout=' + JSON.stringify(String(r.stdout || '').slice(0, 60)) + ' stderr=' + JSON.stringify(String(r.stderr || '').slice(0, 60));
   ok(ran(viaLink) && ran(direct),
-    '★★ GATE 44 (a) EXECUTED: scripts/strip-release.mjs invoked through a SYMLINKED path runs its CLI — ' + shape(viaLink)
+    '★★ GATE 44 (a) EXECUTED: scripts/quality/js-equal.mjs invoked through a SYMLINKED path runs its CLI — ' + shape(viaLink)
     + '; the direct control — ' + shape(direct)
-    + '. A main-module guard that compares the resolved module URL against the caller\'s unresolved script path exits 0 in SILENCE here, which is how GATE 2 stayed dead on every Mac from the fork until 2026-09-07'
+    + '. A main-module guard that compares the resolved module URL against the caller\'s unresolved script path exits 0 in SILENCE here'
     + (linkErr ? '. The link could not be made: ' + linkErr + ' — an unrunnable gate is a RED one, not a skipped one' : ''));
 
   /* (b) — the walk over every main-module guard in scripts/. */
@@ -33844,13 +33422,11 @@ console.log('#907: the history window counts visible messages');
   const guarded = mjs.filter((f) => GUARD_NEAR.test(codeOf(f)));
   const REALPATH_BOTH = /realpathSync\(fileURLToPath\(import\.meta\.url\)\)\s*===\s*realpathSync\(process\.argv\[1\]\)/;
   const badG44 = guarded.filter((f) => !REALPATH_BOTH.test(codeOf(f)));
-  // the premise: the strip really did remove the docblock's quotation of the broken form
-  const stripWorked = !/pathToFileURL\(process\.argv\[1\]\)/.test(codeOf('strip-release.mjs'))
-    && /pathToFileURL\(process\.argv\[1\]\)/.test(readFileSync(join(root, 'scripts', 'strip-release.mjs'), 'utf8'));
+  const stripWorked = !/realpathSync/.test(stripCode('/* realpathSync */ a();'));
   ok(guarded.length >= 1 && badG44.length === 0 && stripWorked,
     '★★ GATE 44 (b) THE WALK: ' + mjs.length + ' script(s) under scripts/, ' + guarded.length + ' of them carrying a main-module guard in CODE (' + guarded.join(' · ')
     + '), and every one compares realpaths on BOTH sides. Failing: [' + (badG44.join(' | ') || 'none')
-    + ']. Premise — the comment strip removed the docblock quotation of the broken form so this sweep convicts code and not prose: ' + (stripWorked ? 'yes' : 'NO, and the walk above is therefore not trustworthy'));
+    + ']. Premise — stripCode takes a comment out, so this sweep convicts code and not prose: ' + (stripWorked ? 'yes' : 'NO, and the walk above is therefore not trustworthy'));
 }
 
 /* ══ GATE 51 — A KEY NOBODY EVER DRAFTED SHIPS ENGLISH IN TWELVE LANGUAGES ═══════
@@ -42277,7 +41853,6 @@ for (const mod of ['e-select', 'f-addrhelp']) await (await import(new URL('./pin
 for (const mod of ['a-miniapp', 'b-share', 'c-confirm', 'd-lock-win']) await (await import(new URL('./pins-safety/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Safety — a = mini-app paths (S-1 storage table · S-2 app id · S-3 picked name, P33) · b = the Android share folders (S-4, P34, no flag) · c = native confirms on chat + chat info (S-5, P35) + the six dev switches · d = delete-all behind the lock (S-6, P36) + the mini-app marker on Windows (O-02, P37)
 for (const mod of ['a-thumb-type']) await (await import(new URL('./pins-hk1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session HK1 (housekeeping) — a = the iOS / Mac SThumbnail compile fix: `CGImageProperties` is never used bare in a .cs file of Spixi/ or Spixi-PushService/ that has CoreGraphics AND ImageIO in scope, and the SThumbnail read keeps a type that compiles + its guard (a source pin with its own comment mask: the smoke cannot compile for iOS / Mac)
 for (const mod of ['a-warm-idle', 'b-spare-rearm', 'c-spare-keep', 'd-empty-detail', 'e-image-seed', 'f-flags']) await (await import(new URL('./pins-perfb1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed batch 1a (perfb1, #1560–#1567) — C# only, so these are source pins with their own comment mask (the smoke cannot compile the app; the pure rules run in csh PerfB1*Tests): a = P-12 WarmOnIdle (every hidden boot behind the idle gate; the touch stamp is a time only) · b = P-11 switch 1 SpareRearm (the pending re-arm, its two takers, never under a lock) · c = P-11 switch 2 SpareKeepShortSleep (Android, ON by default since fixb1 item 7: kept only through the rule, unproven = never handed out, the timers only drop) · d = P-13 PhoneNoEmptyDetail (no EmptyDetail outside the rule's gate; every reader null-safe) · e = the dev image seed (inside #if SPIXI_DEV_COEXIST, no network, C# names its files, Seed 01–50 untouched) · f = the four switches (all four ON by default since fixb1 item 7; a stored 0 acts only in dev mode; the verb stores only in dev mode)
-for (const mod of ['a-gates', 'b-css', 'c-js', 'd-package']) await (await import(new URL('./pins-perflean/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed lean (perflean) — a = the P-09 lean-build gates (the `*SL{…}` carrier multiset and the line invariant of the three external scripts, in build-shells) · b = P-06 the comment strip of every stylesheet at Release packaging (SpixiLeanCss) and the packaging CLI · c = P-07 the comment strip of the three external scripts (every line kept) and of the inline scripts (SpixiLeanJs) · d = the MSBuild targets of the two switches (off = today's packaging)
 for (const mod of ['a-extra', 'b-walk']) await (await import(new URL('./pins-perfb1toggle/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed 1a toggle (perfb1toggle, #1595) — the adb walk sets the four switches of batch 1a by ONE launch intent extra: a = the app side (C# only, source pins with their own comment mask; the cloud cannot compile the Android arm; the pure rule and the REAL store run in csh PerfB1ExtraTests): the reader and the store inside #if SPIXI_DEV_COEXIST, dev mode first, CANON or nothing, ONE fixed stored line, no echo of the value, the fa path byte-identical · b = the walk side (scripts/device: -Flags, the allowlist shape, the one filter alternative, no extra without -Flags)
 for (const mod of ['a-confirm', 'b-dialog-colors', 'c-unread', 'd-divider', 'e-header', 'f-scrollbar', 'g-sparekeep']) await (await import(new URL('./pins-fixb1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 1 (fixb1, #1603 / #1611, DECISIONS #1645–#1654): a = the Windows safe-default confirm (P50) · b = the Android dialog accent by day and night (P53, resources) · c = the desktop unread strip with the gutter on both edges (the Chromium sweep c-unread-sweep.mjs runs by hand) · d = the divider hover line (P51) · e = the Account header without the address (#1539) · f = the drawn scroll indicator of long option sheets (the outline family, 🟡 dial) · g = sparekeep ON by default (P52)
 for (const mod of ['a-file-seed', 'b-walk-steps']) await (await import(new URL('./pins-filewalk/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch filewalk (File chats and walk steps 3, #1665–#1679) — a = the dev file seed (Seed 54-56: documents, voice, the 100-message photo chat; source checks of SDevSeed.cs / SDevSeedPlan.cs, 16 keys) · b = the five opt-in walk steps of scripts/device (scroll-files, scroll-voice, scroll-photos, viewer, downloads): the allowlist gains only five count polls, the filter is byte-identical, the three local keys, the gaps, a52s.json unchanged, no second input after a failed gate, no screenshot on the Account screen, every PNG deleted, the parser rows of contract § 3.4
@@ -42287,7 +41862,7 @@ for (const mod of ['a-open', 'b-store', 'c-walk']) await (await import(new URL('
 for (const mod of ['a-insert', 'b-anchor', 'c-fade', 'd-lines', 'e-tile', 'f-voice', 'g-tokens']) await (await import(new URL('./pins-photo1b/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Chat shell batch (photo1b, #1641 / #1643 / #1644 / #1742, DECISIONS #1755–#1774): a = HV-1 an older page inserts only its rows, byte-equal to a full render (cap olderInsert) · b = HV-3 the position fix in one task (olderAnchor1) · c = HV-4 the fade pass from the band (fadeBand) · d = the dev-only shell lines of HV-0 / PO-0 · e = PO-4 the lighter photo tile (photoTileLite) · f = the shell half of PO-6, fewer wave writes (voiceWaveLite) · g = the #1644 chat-background tokens + the light Aurora ring (harness-history / harness-photos / render-grounds run by hand)
 for (const mod of ['a-miniapp-guard', 'b-delete-history', 'c-walk']) await (await import(new URL('./pins-fixb3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 3 (fixb3, #1744 (3) / (4), #1739 (3), #1742 (2), DECISIONS #1810–#1824): a = a mini-app action before ixian:onload is refused "not ready" and the two catches log the command NAME only (P84) · b = Delete history: chat info re-scans and pushes the empty list, one scan gate, the Sent sweep through SContacts.removeHistory (P85) · c = the walk: downloads scrolls the Account hub first, -HistorySeed (P86)
 for (const mod of ['a-defaults']) await (await import(new URL('./pins-defaultsb/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch defaultsb (Defaults batch, Damir's ruling 1750) — a = a NEW account (create / restore) starts with App lock On and Confirm payments On (DefaultsRules.writeNewAccount at the two new-account sites, FIXED values, each behind its own switch), the no-auth window is one minute (DefaultsRules.withinGrace; the old 5 s behind the switch), an existing account is not touched (no reader changed, no start path writes a key); a SOURCE pin — its limits are its first lines
-for (const mod of ['a-notices', 'b-refusals', 'c-plain-packaged', 'd-ci']) await (await import(new URL('./pins-leanfollow/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Speed lean follow-up (leanfollow, #1775–#1789) — a = the third-party notices against the BUILT html folder (every file and data: URL has an inventory entry, every third-party component its shipped licence text under Raw/licenses and its notices heading) · b = the two packaging refusals (no --out under Spixi/Resources/Raw but the in-place source folder; SpixiLeanJs refused inside SpixiLeanReleaseHtml; a lean IntermediateOutputPath under Resources/Raw refused) · c = the plain smoke-packaged (the copy is a git work tree, the Ixian-Core sibling is linked, every link is removed by itself) · d = the two new redesign-ci steps (the parser cross-check, the MSBuild harness) and the frozen workflow surface
+for (const mod of ['a-notices', 'd-ci']) await (await import(new URL('./pins-leanfollow/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // a = the third-party notices against the built html folder: every file and data: URL has an inventory entry, every component its licence text · d = the CI workflow, held whole
 for (const mod of ['b-screens', 'c-parser']) await (await import(new URL('./pins-walktools/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Walk tools (walktools, DECISIONS #1875–#1889) — b = the chat / viewer screen probe SETS of the device map (one set per theme; only chrome colours; the map VALUES come from the operator block) · c = the walk parser: "first swipe -> 1st page" of -HistorySeed (rule I-3a) + the per-page rows of the older pages (all optional), the old rows held (by-hand executing twins: b-screens-run.mjs, c-parser-run.mjs — they need pwsh)
 for (const mod of ['a-slide4', 'b-defaults', 'c-keyboard', 'd-devlog', 'e-tile-states']) await (await import(new URL('./pins-fixb4/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 4 (fixb4, rulings #1747 (1), #1748 (3), #1750; WALK #1829; DECISIONS #1845–#1859): a = welcome slide 4 names only Blitz Chess in every locale · b = a NEW or RESTORED account starts with Load pictures Off and the Compact desktop list (one push setNewAccountDefaults from the three new-account sites; switches DefaultMediaTapToLoad / DefaultListCompact; P87, P88) · c = the protect-account field is brought into the body on Android (adjustResize; jsdom stubs — the geometry proof is c-keyboard-render.mjs by hand) · d = the Developer log has a floor (60vh) · e = a picture-named file that is not a picture: the sending / complete / reopen states, cap photoTileLite ON = OFF where it must be
 for (const mod of ['a-path', 'b-lines']) await (await import(new URL('./pins-histcs/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch histcs (History C#: P-28 an older page read and built off the UI thread, HV-5 the first older page holds 50 rows, the HV-0 C# lines) — a = the path (loadMoreIn behind the ixian:loadmore branch, onLoadMore() byte for byte, the order of loadMoreIn, the insertions of loadMessages, the exact name table, the rest of SingleChatPage.xaml.cs and of SpixiFlags.cs = the base by SHA-256, the histcs block, the csh harness), b = the lines (the four HistoryOlderRules bodies only as P1Perf.line arguments under P1Perf.enabled with int / long arguments, no other new log call, the two keys C#-only, no new bridge surface); SOURCE pins — their limits are their first lines; the behaviour runs in csh HistcsTests
@@ -42302,7 +41877,7 @@ for (const mod of ['a-handler', 'b-page', 'c-shell', 'd-life']) await (await imp
 for (const mod of ['a-nogrant']) await (await import(new URL('./pins-imgurlfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ imgurlfix (#2122, #2124): a-nogrant = criterion (d) — n1 one scheme handler in the tree · n2 gate · n3 trust fails closed · n4 the mini-app view plain · n5 own owner · n6 a miss = 404 with no body · n7 the owner's table only · n8 only the chat grants · n9 the harness rows; one in-memory break per key (18 rows)
 for (const mod of ['a-qr-amount', 'b-known-photo', 'c-seed-guard', 'e-leftovers']) await (await import(new URL('./pins-fixb6/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb6: a = a scanned payment QR amount is taken whole or not at all (switch QrAmountStrict, cap qrAmountStrict; the C# step QrAmountRule before Utils.safeScanPayload) · b = the "Already in your contacts" card of contact_new.html shows the contact row's photo (switch KnownContactPhoto) · c = the dev seed runs one request at a time (SDevSeedGuard, dev builds only) · e = a held Enter on the account form does not submit; the iPhone-only reveal guard of the protect step
 for (const mod of ['a-probe', 'b-walk', 'c-parser']) await (await import(new URL('./pins-memtour/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Memory tour (memtour, DECISIONS #2150–#2159) — a = the dev-only line `[P1] mem …` of Spixi/Utils/MemProbe.cs and its one OnNewIntent call (the fence, the fixed tag list, the gated collection; the behaviour runs in csh MemProbeTests) · b = the adb walk step mem-tour (the two new allowlist shapes, the literal memtag tags, HIDDEN only in the background, opt-in, the run.json object; by-hand executing twin: b-walk-run.mjs, needs pwsh) · c = the parser rows, gates, -Compare and -Hand of the tour (by-hand executing twin: c-parser-run.mjs, needs pwsh)
-for (const mod of ['a-receive-cap', 'b-clear-entries', 'c-summary']) await (await import(new URL('./pins-freezeprep/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // freezeprep: a = the receive strip shows 50 rows and the "{n} more" note with 51 contacts (the demo page, jsdom) · b = a lone clearEntries keeps the rendered card, also through a re-render, and resets the buffer (the BUILT wallet_sent shell, real pushes) · c = the summary tail of this file, executed: 0 failures end on `smoke test CLEAN — <n> pass`, judged 'clean' by smoke-packaged's judgeLean
+for (const mod of ['a-receive-cap', 'b-clear-entries', 'c-summary']) await (await import(new URL('./pins-freezeprep/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // freezeprep: a = the receive strip shows 50 rows and the "{n} more" note with 51 contacts (the demo page, jsdom) · b = a lone clearEntries keeps the rendered card, also through a re-render, and resets the buffer (the BUILT wallet_sent shell, real pushes) · c = the summary tail of this file, executed: 0 failures end on `smoke test CLEAN — <n> pass`
 for (const mod of ['a-lexer', 'b-cases']) await (await import(new URL('./pins-s1proof/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // s1proof (the token proof, DECISIONS #2180–#2188): a = the Roslyn lexer of scripts/quality/tokeq (the SDK's own compiler and its byte check, the token list of view 0, the cache) · b = scripts/quality/token-equal.mjs on temp git repos: the passes, every break of the prompt and the symbol views (exit 1), the map's CAPTURE / LEFTOVER rows, the errors (exit 2)
 for (const mod of ['a-pull']) await (await import(new URL('./pins-tourfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Tour fix (tourfix, DECISIONS #2218–#2229) — a = the tour's log pull: the one tour pull command (Get-TourPullCmd, evaluated from its statements), its `p=` allowlist branch, what leaves the phone (LogRe and the old pull byte-identical), the prefilter cover of every LogRe branch (generated lines), the cleanup, the fail table of Save-TourLog, the parts of s1 / s2, the map keys, the parser's parts and Log pulls table, ps51 (10 rows; by-hand executing twins: b-tour-run.mjs, c-parser-run.mjs, need pwsh)
 for (const mod of ['a-stubs', 'b-devonly']) await (await import(new URL('./pins-s1devfiles/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ s1devfiles (#2232, #2234): the two probe files behind the dev fence as stubs; the dev-only list of docs/review-scope-dev-only.md
@@ -42369,21 +41944,19 @@ for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
 await (await import(new URL('./pins-next1/a-edition.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Spixi Next beside Spixi (P188)
+await (await import(new URL('./pins-final2/a-strip.mjs', import.meta.url))).default({ ok, root, readFileSync, readdirSync, join });   // the built pages carry no comment: the reader that takes them out, and what is shipped
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this
  * list!) — keeps the red block + exit 1. With no failure at all the last line is
- * `smoke test CLEAN — <n> pass` + exit 0 (scripts/smoke-packaged.mjs judgeLean parses that
- * line; scripts/pins-freezeprep/c-summary.mjs executes this tail). */
+ * `smoke test CLEAN — <n> pass` + exit 0 (scripts/pins-freezeprep/c-summary.mjs executes this tail). */
 const KNOWN_PREEXISTERS = [
   /* ★ EMPTY: no row is red by accepted fault (H-10, DECISIONS #2192). The last two entries,
    * the receive strip's cap (#136) and the tx-detail buffer reset (B3), were stale
    * assertions of the source text; their properties are executed now in
    * scripts/pins-freezeprep/a-receive-cap.mjs and b-clear-entries.mjs. A row that is red
    * for a known reason cannot absorb a second, real regression, so a new entry here needs
-   * its own DECISIONS row. Write only block comments inside this array: the readers of
-   * the list (smoke-packaged.mjs knownPreexisters, pins-perflean/d-package row 20) drop
-   * them and read every quoted string as an entry. */
+   * its own DECISIONS row. */
 ];
 const unexpected = failures.filter((f) => !KNOWN_PREEXISTERS.some((k) => f.includes(k)));
 const missingKnown = KNOWN_PREEXISTERS.filter((k) => !failures.some((f) => f.includes(k)));

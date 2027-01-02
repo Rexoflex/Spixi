@@ -416,7 +416,7 @@
     {
       "in": "spixi.icons.js",
       "kind": "code",
-      "marker": "(filled Tabler set + logo from Figma)",
+      "marker": "\"adjustments-alt\":{\"v\":\"0 0 24 24\"",
       "component": "tabler-icons"
     },
     {

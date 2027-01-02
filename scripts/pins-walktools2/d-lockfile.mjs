@@ -23,7 +23,8 @@
  *   k8 installed  — node_modules/<name>/package.json of the five reads the same version as the lock entry (absent node_modules = FAIL)
  *   k9 tree       — SHA-256 of the sorted list `path@version@integrity` of every lock package entry (122 rows) = WANT_TREE_SHA256: the transitive tree is held (ruling #1831)
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy of the tree (node scripts/run-pins.mjs --root <copy>). */
-const WANT = { eslint: '10.14.0', globals: '17.14.0', jsdom: '29.1.1', 'tree-sitter': '0.25.1', 'tree-sitter-c-sharp': '0.23.5', 'axe-core': '4.14.1', 'fast-check': '4.11.0' };   // + the two test tools of qtools (#2070)
+const WANT = { eslint: '10.14.0', globals: '17.14.0', jsdom: '29.1.1', 'tree-sitter': '0.25.1', 'tree-sitter-c-sharp': '0.23.5', 'axe-core': '4.14.1', 'fast-check': '4.11.0',
+  acorn: '8.19.0', 'css-tree': '3.2.1', parse5: '8.1.1', '@csstools/css-tokenizer': '4.0.3' };   // the last four are the readers of the page build
 const NAMES = Object.keys(WANT);
 const EXACT = /^\d+\.\d+\.\d+$/;
 const INSTALL_HOOKS = ['preinstall', 'install', 'postinstall', 'prepublish', 'preprepare', 'prepare', 'postprepare', 'prepack', 'postpack'];
@@ -54,7 +55,7 @@ export default async function ({ ok, root, readFileSync, existsSync, join }) {
     for (const n of NAMES) { if (!(n in dd)) g.push(n + ' missing'); else if (!EXACT.test(String(dd[n]))) g.push(n + ' is "' + dd[n] + '" (not an exact version)'); else if (dd[n] !== WANT[n]) g.push(n + ' is ' + dd[n] + ', want ' + WANT[n]); }
     for (const n of Object.keys(dd)) if (!NAMES.includes(n)) g.push('extra devDependency ' + n);
     if (pkg.dependencies && Object.keys(pkg.dependencies).length) g.push('dependencies is not empty');
-    key('k1 devDeps', 'package.json devDependencies = the seven tools (' + NAMES.join(', ') + ') at exact versions, nothing in dependencies', g); }
+    key('k1 devDeps', 'package.json devDependencies = the eleven tools (' + NAMES.join(', ') + ') at exact versions, nothing in dependencies', g); }
 
   /* k2 */
   { const g = []; if (P.err) g.push(P.err);
@@ -129,7 +130,7 @@ export default async function ({ ok, root, readFileSync, existsSync, join }) {
       if (!e) g.push(n + ' not in the lock');
       else if (I.v.version !== e.version) g.push(n + ' installed ' + I.v.version + ' ≠ lock ' + e.version);
     }
-    key('k8 installed', 'node_modules/<name>/package.json of the seven tools reads the version of the lock entry (' + NAMES.map((n) => n + ' ' + WANT[n]).join(', ') + ')', g); }
+    key('k8 installed', 'node_modules/<name>/package.json of the eleven tools reads the version of the lock entry (' + NAMES.map((n) => n + ' ' + WANT[n]).join(', ') + ')', g); }
 
   /* k9 */
   { const g = []; if (L.err) g.push(L.err);

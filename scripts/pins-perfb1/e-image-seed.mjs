@@ -285,8 +285,8 @@ export default async function (h) {
     const lines = cp.split('\n');
     const at = (re) => lines.findIndex((l) => re.test(l)) + 1;
     const target = at(/<Target Name="SpixiStoreReleaseGate" BeforeTargets="PrepareForBuild" Condition="'\$\(SpixiStoreRelease\)' == 'true'">/);
-    const sym = at(/<Error Condition="\$\(DefineConstants\.Contains\('SPIXI_DEV_COEXIST'\)\)" Text="Spixi store-release gate \(O-35\): SPIXI_DEV_COEXIST is in DefineConstants in a store build\. Remove it\." \/>/);
-    const prop = at(/<Error Condition="'\$\(SpixiDevCoexist\)' == 'true'" Text="Spixi store-release gate \(O-35\): SpixiDevCoexist=true in a store build\./);
+    const sym = at(/<Error Condition="\$\(DefineConstants\.Contains\('SPIXI_DEV_COEXIST'\)\)" Text="Spixi store-release gate: SPIXI_DEV_COEXIST is in DefineConstants\. Remove it\." \/>/);
+    const prop = at(/<Error Condition="'\$\(SpixiDevCoexist\)' == 'true'" Text="Spixi store-release gate: SpixiDevCoexist=true adds the developer tools\./);
     const end = lines.findIndex((l, k) => k >= target && /<\/Target>/.test(l)) + 1;
     const r = { target: 'Spixi/Spixi.csproj:' + target, symbolError: 'Spixi/Spixi.csproj:' + sym, propertyError: 'Spixi/Spixi.csproj:' + prop, end: 'Spixi/Spixi.csproj:' + end };
     ok(target > 0 && sym > target && prop > target && end > sym && end > prop,

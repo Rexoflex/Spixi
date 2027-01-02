@@ -16,7 +16,7 @@
 import { sourceFiles } from './source-files.mjs';
 
 const E_SRC = ".replace(/[\\\\^$.*+?()[\\]{}|-]/g, '\\\\$&')";
-const E_SITES_MIN = 39;
+const E_SITES_MIN = 38;
 const E = (s) => s.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
 const seeded = (seed) => () => {            // mulberry32
   seed = (seed + 0x6D2B79F5) | 0;

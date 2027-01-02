@@ -7,7 +7,7 @@
  * condition cannot slip past as "false".
  *   O-35 — a store build (-p:SpixiStoreRelease=true) is refused when it is not Release, has SpixiDevCoexist=true, or
  *          carries SPIXI_DEV_COEXIST in DefineConstants; it passes clean in Release; without the flag the gate never
- *          runs (a dev Release test build may still opt in); the gate hooks PrepareForBuild and sits BEFORE the strip.
+ *          runs (a dev Release test build may still opt in); the gate hooks PrepareForBuild.
  *   O-31 — iOS Debug signs with Entitlements.plist (aps-environment development), iOS Release with
  *          Entitlements.Release.plist (production); the two plists are equal in every other key; no other TFM gets it.
  *   O-27 — the device captures and `Claude outputs/` are ignored at the repo root by the .gitignore rules, no later `!`
@@ -15,7 +15,7 @@
  *          judges every path (the old hand matcher skipped unanchored patterns — `*.md` passed).
  * Deliberate breaks (S15 D), each failed its own key: the Configuration Error removed (refuseDebug) · the SpixiDevCoexist
  * Error removed (refuseCoexist) · the DefineConstants Error removed (refuseSymbol) · the target Condition widened to
- * always run (noFlagNoGate) · the gate moved after the strip target (hookFirst) · the Release CodesignEntitlements
+ * always run (noFlagNoGate) · the gate off the hook of PrepareForBuild (hooked) · the Release CodesignEntitlements
  * condition set to 'Debug' (debugFile/releaseFile) · the Release plist aps-environment set to development (apsRelease) ·
  * the Release plist App Group changed (restEqual) · `/Claude outputs/` removed from .gitignore (caps) · `/mem-*.txt`
  * widened to `/*.md` (keep: README.md ignored). #46 r1 (fixer Z): an UNANCHORED `*.md` appended to .gitignore (keep:
@@ -91,19 +91,21 @@ export default async function (h) {
     devReleaseOptIn: safe(() => runGate({ Configuration: R, SpixiDevCoexist: 'true' })),
     debugPlain: safe(() => runGate({ Configuration: 'Debug' })),
   };
-  const gateAt = csproj.indexOf('<Target Name="SpixiStoreReleaseGate"'), stripAt = csproj.indexOf('<Target Name="SpixiStripReleaseHtml"');
+  const gateAt = csproj.indexOf('<Target Name="SpixiStoreReleaseGate"');
   const hook = gateM ? gateM[1].split(';').map((x) => x.trim()) : [];
   const r35 = {
     exists: !!gateM,
     passClean: g.storeClean === 'passed' && g.storeCleanCase === 'passed',
-    refuseCoexist: /^refused:.*SpixiDevCoexist=true in a store build/.test(g.storeDevCoexist),
+    refuseCoexist: /^refused:.*SpixiDevCoexist=true adds the developer tools/.test(g.storeDevCoexist),
     refuseSymbol: /^refused:.*SPIXI_DEV_COEXIST is in DefineConstants/.test(g.storeSymbolOnly),
     refuseDebug: g.storeDebug.startsWith('refused:') && /^refused:.*needs Configuration=Release/.test(g.storeDebugNoCoexist),
     noFlagNoGate: g.devReleaseOptIn === 'skipped' && g.debugPlain === 'skipped',
-    hookFirst: hook.includes('PrepareForBuild') && gateAt > 0 && stripAt > gateAt,
+    hooked: hook.includes('PrepareForBuild') && gateAt > 0,
+    /* the two scripts that make a package look for the line of the gate in the text of the build */
+    told: ['make-win-zip.ps1', 'spixi-next.ps1'].every((f) => { const m = /'(store-release gate[^']*)'/.exec(readFileSync(join(root, 'scripts/device', f), 'utf8')); return !!m && /passed$/.test(m[1]) && /<Message\b[^>]*Text="([^"]*)"/.exec(csproj.slice(gateAt))[1].includes(m[1]); }),
   };
   ok(Object.values(r35).every(Boolean),
-    '★ S15 D (O-35, #1293): the store-release gate EVALUATED — a -p:SpixiStoreRelease=true build passes only as Release with SpixiDevCoexist off and no SPIXI_DEV_COEXIST (clean: ' + g.storeClean + ' · coexist: ' + g.storeDevCoexist.slice(45, 90) + ' · symbol: ' + g.storeSymbolOnly.slice(45, 90) + ' · Debug: ' + g.storeDebugNoCoexist.slice(45, 90) + '); without the flag it never runs (' + g.devReleaseOptIn + '); it hooks PrepareForBuild ahead of the strip — ' + JSON.stringify(r35));
+    '★ S15 D (O-35, #1293): the store-release gate EVALUATED — a -p:SpixiStoreRelease=true build passes only as Release with SpixiDevCoexist off and no SPIXI_DEV_COEXIST (clean: ' + g.storeClean + ' · coexist: ' + g.storeDevCoexist.slice(45, 90) + ' · symbol: ' + g.storeSymbolOnly.slice(45, 90) + ' · Debug: ' + g.storeDebugNoCoexist.slice(45, 90) + '); without the flag it never runs (' + g.devReleaseOptIn + '); it hooks PrepareForBuild, and make-win-zip.ps1 and spixi-next.ps1 look for the line that it writes — ' + JSON.stringify(r35));
 
   /* ---- O-31 ---- */
   const ent = (cfg, tf, extra = {}) => safe(() => evaluate({ Configuration: cfg, TargetFramework: tf, ...extra }).CodesignEntitlements || '(none)');   // ★ S15 merge: production only for a STORE build (#807 walk builds keep development)

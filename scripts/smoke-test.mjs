@@ -36257,12 +36257,13 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
     '★★ #919 ①: the extension bundle id is the app\'s CHILD — ' + extId + ' = ' + appId + ' + ".Spixi-PushService", and Info.plist agrees (' + extInfoId + ')');
   /* ② ONE App Group string in four homes: both Entitlements.plist arrays and both C# constants */
   const grpApp = plistArray(appEnt, 'com.apple.security.application-groups'), grpExt = plistArray(extEnt, 'com.apple.security.application-groups');
-  const grpGate = (/public const string APP_GROUP = "([^"]+)";/.exec(gate) || [])[1], grpShare = (/public const string APP_GROUP = "([^"]+)";/.exec(share) || [])[1];
+  const grpRead = 'public static string APP_GROUP => NSBundle.MainBundle.ObjectForInfoDictionary("OneSignal_app_groups_key")?.ToString() ?? string.Empty;';
+  const grpGate = gate.includes(grpRead), grpShare = share.includes(grpRead), grpTyped = /group\.com\.ixilabs/.test(gate + share);   // each class reads the key of its own bundle; no group is typed in C#
   const appInfo = rdX('Spixi/Platforms/iOS/Info.plist');
   const osKeyApp = plistString(appInfo, 'OneSignal_app_groups_key'), osKeyExt = plistString(extInfo, 'OneSignal_app_groups_key');
   ok(grpApp && grpApp.length === 1 && grpExt && grpExt.length === 1 && grpApp[0] === 'group.com.ixilabs.spixi'
-     && grpExt[0] === grpApp[0] && grpGate === grpApp[0] && grpShare === grpApp[0] && osKeyApp === grpApp[0] && osKeyExt === grpApp[0],
-    '★★ #919 ②: the App Group is ONE string in SIX homes — app entitlements ' + JSON.stringify(grpApp) + ' · extension entitlements ' + JSON.stringify(grpExt) + ' · SpixiPushGate.APP_GROUP ' + grpGate + ' · SPushPrefsShare.APP_GROUP ' + grpShare + ' · OneSignal_app_groups_key in both Info.plists (' + osKeyApp + ' / ' + osKeyExt + ' — the SDK reads THAT key for its shared suite, and without it the extension reports no delivery)');
+     && grpExt[0] === grpApp[0] && grpGate && grpShare && !grpTyped && osKeyApp === grpApp[0] && osKeyExt === grpApp[0],
+    '★★ #919 ②: the App Group is ONE string in FOUR homes — app entitlements ' + JSON.stringify(grpApp) + ' · extension entitlements ' + JSON.stringify(grpExt) + ' · SpixiPushGate reads the key ' + grpGate + ' · SPushPrefsShare reads the key ' + grpShare + ' · OneSignal_app_groups_key in both Info.plists (' + osKeyApp + ' / ' + osKeyExt + ' — the SDK reads THAT key for its shared suite, and without it the extension reports no delivery)');
   /* ②b the extension is FOUND by name: [Register] must equal NSExtensionPrincipalClass (#510 pinned the
      Android equivalent; a drift here kills the lane silently) — and the versions match the app's */
   const registered = (/\[Register\("([^"]+)"\)\]\s*public class NotificationService/.exec(svc) || [])[1];
@@ -42369,6 +42370,7 @@ for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
 await (await import(new URL('./pins-next1/a-edition.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Spixi Next beside Spixi (P188)
+await (await import(new URL('./pins-next2/a-iphone.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, existsSync, join });   // Spixi Next for the iPhone (P189)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

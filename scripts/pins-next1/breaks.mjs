@@ -11,7 +11,7 @@ const G = (id, why, cond, red) => E(id, T, 'the gate without: ' + why, '<Error C
 const ON = "'$(SpixiNext)' == 'true' and ";
 
 runBreaks('pins-next1/a-edition', 'next1', [
-  P('a1', ED, 'Spixi gets another key', '"SpixiDesktopApp"', '"SpixiDesktop"', { n1: ['android', 'windows'] }),
+  P('a1', ED, 'Spixi gets another key', '"SpixiDesktopApp"', '"SpixiDesktop"', { n1: ['android', 'apple', 'windows'] }),
   P('a2', ED, 'Spixi is not the app of the stores', 'IsStoreSpixi => true;', 'IsStoreSpixi => false;', { n1: ['store'] }),
   P('a3', ED, 'Next takes the key of Spixi', '"SpixiNextDesktopApp"', '"SpixiDesktopApp"', { n2: ['each'] }),
   P('a4', ED, 'Next shows the store page of Spixi', 'id=com.ixilabs.spixi.next"', 'id=com.ixilabs.spixi"', { n2: ['id'] }),
@@ -34,6 +34,7 @@ runBreaks('pins-next1/a-edition', 'next1', [
   P('c4', T, 'the gate changes a value', '\t\t<Message Condition=', '\t\t<PropertyGroup><ApplicationId>x</ApplicationId></PropertyGroup>\n\t\t<Message Condition=', { n5: ['gateOnlyTests'] }),
   P('d1', XML, 'the manifest has the id of Spixi', 'com.ixilabs.spixi.next', 'com.ixilabs.spixi', { n6: ['same'] }),
   P('d2', T, 'the manifest of Spixi for both', '<_MauiAppxManifest Include="Platforms\\Windows\\SpixiNext.package.xml" />', '', { n6: ['taken'] }),
+  P('e0', T, 'the icon of Spixi on the iPhone', 'Include="$(SpixiNextIconDir)appicon_ios.svg"', 'Include="Resources\\AppIcon\\appicon_ios.svg"', { n7: ['names'] }),
   P('e1', T, 'a pick that is not there', '<SpixiNextIcon>orange<', '<SpixiNextIcon>green<', { n7: ['pick'] }),
   P('e2', 'Spixi/Resources/AppIcon/next/orange/appiconfg.svg', 'another mark', 'M13.7227 16.3717', 'M13 16', { n7: ['mark'] }),
   P('f1', PS, 'the password on the command line', "('-p:AndroidSigningKeyPass=env:' + $passVar)", "('-p:AndroidSigningKeyPass=' + $plain)", { n8: ['password'] }),
@@ -42,17 +43,17 @@ runBreaks('pins-next1/a-edition', 'next1', [
   C('s1', 'the folder of Spixi moves', 'DataFolder = "Spixi";', 'DataFolder = "SpixiX";', ['Spixi_NamesAndKeys', 'folder_only_for_an_id', 'root_and_old_store_need_a_rooted_folder', 'wipe_targets_deletes_the_other_store', 'wipe_targets_never_the_one_in_use']),
   C('s2', 'the store page of Spixi moves', '&reviewId=0', '', ['Spixi_PagesOfTheStore']),
   C('s3', 'About of Spixi says more', 'aboutVersion(string version) => version;', 'aboutVersion(string version) => version + "x";', ['Spixi_AboutShowsTheVersionAsItIs']),
-  E('v1', T, 'the id of Spixi in Next', '<ApplicationId>com.ixilabs.spixi.next</ApplicationId>', '', ['Spixi Next, Android', 'Spixi Next, Android, build 7', 'Spixi Next, Windows', 'gate: Android', 'gate: Windows', 'gate: another version code', 'gate: the word lost']),
+  E('v1', T, 'the id of Spixi in Next', '<ApplicationId>$(SpixiNextId)</ApplicationId>', '', ['Spixi Next, Android', 'Spixi Next, Android, build 7', 'Spixi Next, Windows', 'gate: Android', 'gate: Windows', 'gate: another version code', 'gate: the word lost']),
   E('v2', T, 'Next acts for SpixiNext=false too', `<PropertyGroup Condition="'$(SpixiNext)' == 'true'">`, `<PropertyGroup Condition="'$(SpixiNext)' != ''">`, ['Spixi, Android store, SpixiNext=false']),
   G('g1', 'no boolean word', "'$(SpixiNext)' != '' and", ['gate: no boolean word']),
   G('g2', 'the environment', "'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''", ['gate: from the environment']),
   G('g3', 'the word by hand', "'$(SpixiNext)' != 'true' and $(DefineConstants.Contains('SPIXI_NEXT'))", ['gate: the word by hand']),
-  G('g4', 'the two targets', ON + "!$(TargetFramework.Contains('-android'))", ['gate: Mac', 'gate: iPhone']),
+  G('g4', 'the two targets', ON + "!$(TargetFramework.Contains('-android'))", ['gate: Mac']),
   G('g5', 'Release', ON + "'$(Configuration)' != 'Release'", ['gate: Debug']),
   G('g6', 'the store release', ON + "'$(SpixiStoreRelease)' != 'true'", ['gate: no store release']),
   G('g7', 'the developer additions', ON + "('$(SpixiDevCoexist)' == 'true'", ['gate: the developer property', 'gate: the developer word']),
   G('g8', 'the version code', ON + '!$([System.Text', ['gate: version code 0']),
-  G('g9', 'the app id', ON + "'$(ApplicationId)' != 'com.ixilabs.spixi.next'", ['gate: another app id']),
+  G('g9', 'the app id', ON + "'$(IsAppExtension)' != 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'", ['gate: another app id']),
   G('g10', 'the lost word', ON + "!$(DefineConstants.Contains('SPIXI_NEXT'))", ['gate: the word lost']),
   G('g11', 'another version code', ON + "'$(ApplicationVersion)' != '$(SpixiNextBuild)'", ['gate: another version code']),
 ]);

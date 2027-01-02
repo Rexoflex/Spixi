@@ -5,7 +5,7 @@
  *   n4 uses      each place that differs asks AppEdition; no other C# file has the word SPIXI_NEXT or the id of Spixi Next.
  *   n5 project   Spixi.csproj names Spixi Next in one Import with its condition; SpixiNext.targets sets properties and items only with SpixiNext true.
  *   n6 manifest  SpixiNext.package.xml is Package.appxmanifest with the app id and the three names changed, and nothing else.
- *   n7 icon      each pick has its four files, the mark is the one of Spixi, the .ico has the seven sizes, and the pick is one word of SpixiNext.targets.
+ *   n7 icon      each pick has its five files, the mark is the one of Spixi, the .ico has the seven sizes, and the pick is one word of SpixiNext.targets.
  *   n8 script    spixi-next.ps1 is plain ASCII, gives the password to the build by the name of a variable only, never uninstalls and never clears data, and the
  *                developer words that it looks for stand in the developer code of the app.
  * LIMITS (source text): neither MSBuild nor a C# compiler runs here. eval.mjs runs both by hand (it needs dotnet): the values of the four targets, each
@@ -39,7 +39,7 @@ export default async function (h) {
     return {
       each: Object.keys(SPIXI).every((k) => w[k] && w[k] !== SPIXI[k]) && Object.keys(w).length === Object.keys(SPIXI).length,
       name: w.Name === 'Spixi Next' && targets.includes('<ApplicationTitle>' + w.Name + '</ApplicationTitle>') && targets.includes('<AssemblyTitle>' + w.Name + '</AssemblyTitle>'),
-      id: w.AndroidStorePage === 'https://play.google.com/store/apps/details?id=' + NEXT_ID && targets.includes('<ApplicationId>' + NEXT_ID + '</ApplicationId>'),
+      id: w.AndroidStorePage === 'https://play.google.com/store/apps/details?id=' + NEXT_ID && targets.includes('<SpixiNextId>' + NEXT_ID + '</SpixiNextId>') && targets.includes('<ApplicationId>$(SpixiNextId)</ApplicationId>'),
       notStore: /public static bool IsStoreSpixi => false;/.test(t),
       about: /aboutVersion\(string version\) => version\.Replace\("spixi-", "spixi-Spixi-Next-"\);/.test(t),
     };
@@ -76,10 +76,10 @@ export default async function (h) {
     const on = "'$(SpixiNext)' == 'true'", blocks = [...targets.matchAll(/^\t<(PropertyGroup|ItemGroup|Target)\b([^>]*)>/gm)];
     const gate = (/<Target Name="SpixiNextGate"[^>]*>([\s\S]*?)<\/Target>/.exec(targets) || ['', ''])[1];
     return {
-      gateOnlyTests: count(gate, '<Error ') === 11 && count(gate, '<Message ') === 1 && count(gate, /<\w/g) === 12,
+      gateOnlyTests: count(gate, '<Error ') === 16 && count(gate, '<Message ') === 1 && count(gate, /<\w/g) === 17,
       oneImport: count(csproj, imp) === 1 && !/SpixiNext|SPIXI_NEXT/.test(csproj.replace(imp, '')),
       last: norm(csproj).endsWith(norm(imp) + ' </Project>'),
-      blocks: blocks.length === 5 && blocks.every((b) => b[2].includes('Condition="' + on) || b[2].includes('Name="SpixiNextGate"')),
+      blocks: blocks.length === 10 && blocks.every((b) => b[2].includes('Condition="' + on) || b[2].includes('Name="SpixiNextGate"')),
       gateFirst: /<Target Name="SpixiNextGate" BeforeTargets="SpixiStoreReleaseGate;SpixiStripReleaseHtml;PrepareForBuild">/.test(targets),
       folders: targets.includes('<OutputPath>bin\\Next\\$(Configuration)\\</OutputPath>') && targets.includes('<IntermediateOutputPath>obj\\Next\\$(Configuration)\\</IntermediateOutputPath>'),
     };
@@ -96,11 +96,11 @@ export default async function (h) {
     return {
       picks: same(readdirSync(join(root, ICONS + 'next')).sort(), PICKS),
       pick: PICKS.includes((/<SpixiNextIcon>(\w+)<\/SpixiNextIcon>/.exec(targets) || [])[1]),
-      mark: marks(rd(ICONS + 'appiconfg.svg')).length > 500 && PICKS.every((p) => marks(rd(dir(p) + 'appiconfg.svg')) === marks(rd(ICONS + 'appiconfg.svg')) && marks(rd(dir(p) + 'appicon_windows.svg')) === marks(rd(ICONS + 'appicon_windows.svg'))),
+      mark: marks(rd(ICONS + 'appiconfg.svg')).length > 500 && PICKS.every((p) => marks(rd(dir(p) + 'appiconfg.svg')) === marks(rd(ICONS + 'appiconfg.svg')) && marks(rd(dir(p) + 'appicon_ios.svg')) === marks(rd(ICONS + 'appicon_ios.svg')) && marks(rd(dir(p) + 'appicon_windows.svg')) === marks(rd(ICONS + 'appicon_windows.svg'))),
       ground: PICKS.every((p) => /<rect width="1024" height="1024" fill="#/.test(rd(dir(p) + 'appicon.svg')) && !/ d="/.test(stripXmlComments(rd(dir(p) + 'appicon.svg')))),
       differs: PICKS.every((p) => stripXmlComments(rd(dir(p) + 'appicon_windows.svg')) !== stripXmlComments(rd(ICONS + 'appicon_windows.svg'))),
       ico: PICKS.every((p) => same(sizes(dir(p) + 'appicon_windows.ico'), [16, 24, 32, 48, 64, 128, 256])),
-      names: ['appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg"', 'appicon_windows.svg"'].every((s) => count(targets, 'Include="$(SpixiNextIconDir)' + s) === 1),
+      names: ['appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg"', 'appicon_windows.svg"', 'appicon_ios.svg"'].every((s) => count(targets, 'Include="$(SpixiNextIconDir)' + s) === 1),
     };
   });
   row('n8', 'the build script: the key stays out of every text, and its marks are real ones', () => {
